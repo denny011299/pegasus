@@ -53,7 +53,7 @@ function showSoAccButtons() {
     $(".btn_acc, .btn_decline").removeClass("d-none").addClass("d-inline-flex");
     setSoModalMode("confirm");
 }
-/** Approval 2 tahap QC & Gudang / Kepala Operasional Î“Ã‡Ã¶ modal detail dipakai ulang sebagai
+/** Approval 2 tahap QC & Gudang / Kepala Operasional — modal detail dipakai ulang sebagai
  * "Konfirmasi Pengiriman" bertema hijau, sama seperti Customer_Return.js (Pengembalian), dan
  * TERPISAH dari .btn_acc/.btn_decline lama (endpoint /accSO, /declineSO) supaya tidak tabrakan. */
 function hideSoQcOpsButtons() {
@@ -171,7 +171,7 @@ var soDetailLoadToken = 0;
 
 // SOP: modal WAJIB terbuka instan saat tombol diklik; data menyusul, selama
 // menunggu tampilkan spinner di tabel produk (jangan blokir klik sampai AJAX selesai).
-// Tema modal mengikuti intent SEJAK frame pertama (confirm = hijau) â€” tidak boleh
+// Tema modal mengikuti intent SEJAK frame pertama (confirm = hijau) — tidak boleh
 // tampil sebagai modal view/form (biru) dulu lalu berubah.
 function openSalesOrderLoadingModal(intent) {
     soDetailLoadToken++;
@@ -213,7 +213,7 @@ function loadSalesOrderIntoModal(soId, intent) {
 function openSalesOrderRevisionModal(data) {
     products = [];
     mode = 2;
-    // Tampilkan alasan penolakan di sini juga Î“Ã‡Ã¶ staf yang merevisi perlu tahu kenapa
+    // Tampilkan alasan penolakan di sini juga — staf yang merevisi perlu tahu kenapa
     // ditolak sebelum mengedit ulang. updateSalesOrder() sendiri yang mengembalikan status ke
     // Pending saat disimpan, jadi banner ini otomatis tidak relevan lagi setelah submit.
     renderSoRejectBanner(data);
@@ -315,7 +315,7 @@ function openSalesOrderRevisionModal(data) {
 }
 
 /**
- * Banner alasan penolakan (approval 2 tahap) di modal Detail Pengiriman Î“Ã‡Ã¶ hanya tampil kalau
+ * Banner alasan penolakan (approval 2 tahap) di modal Detail Pengiriman — hanya tampil kalau
  * status Ditolak (3) DAN reject_reason terisi. reject_stage/reject_reason/rejected_at/
  * rejected_by_name dikirim SalesOrder::getSalesOrder() apa adanya (kolom sudah ada sejak
  * approval 2 tahap, lihat App\Support\ShipmentApproval).
@@ -347,7 +347,7 @@ function renderSoRejectBanner(data) {
             );
         }
     }
-    $("#so_reject_meta_text").text(metaParts.join(" Î“Ã‡Ã¶ "));
+    $("#so_reject_meta_text").text(metaParts.join(" — "));
 
     $("#so_reject_banner").show();
 }
@@ -449,7 +449,7 @@ function openSalesOrderDetailModal(data, intent) {
     renderSoRejectBanner(data);
 
     var soStatus = parseInt(data.status, 10);
-    // Terima true/1 Î“Ã‡Ã¶ sama pola renderSoAction() (JSON kadang kirim 1, bukan boolean true)
+    // Terima true/1 — sama pola renderSoAction() (JSON kadang kirim 1, bukan boolean true)
     var soCanApproveQc = data.can_approve_qc === true || data.can_approve_qc === 1;
     var soCanApproveOps = data.can_approve_ops === true || data.can_approve_ops === 1;
     var qcOpsMode =
@@ -516,7 +516,7 @@ function setupShipmentQcConfirmInputs(approveType) {
         var $qty = $(this).find(".so_qty");
         var $unit = $(this).find(".so_unit");
         var options = '<option value="" selected>Pilih Satuan</option>';
-        // Hanya satuan rantai konversi varian ini (confirm_units dari server) â€”
+        // Hanya satuan rantai konversi varian ini (confirm_units dari server) —
         // di luar itu konversi server pasti gagal. Fallback pr_unit bila kosong.
         var confirmUnits =
             p.confirm_units && p.confirm_units.length > 0 ? p.confirm_units : p.pr_unit || [];
@@ -849,7 +849,7 @@ function doScanAddSoProduct(data, qty) {
         $("#so_scan_barcode").val("").focus();
     }
 
-    // Cek stok dulu (default gudang aktif/utama). Stok kurang Î“Ã¥Ã† modal rekomendasi;
+    // Cek stok dulu (default gudang aktif/utama). Stok kurang → modal rekomendasi;
     // "Pakai Gudang Ini" menambah/update baris lewat pendingProduct (bukan skip cek).
     var whMeta = isActiveRetailWarehouse()
         ? activeRetailWarehouseMeta()
@@ -884,7 +884,7 @@ function doScanAddSoProduct(data, qty) {
                   so_qty: checkQty,
               };
 
-    // Eceran â‰  default @ utama: skip cek (flow lama) â€” cek saat pilih gudang eceran.
+    // Eceran ≠ default @ utama: skip cek (flow lama) — cek saat pilih gudang eceran.
     var scanPendingRetail =
         !isActiveRetailWarehouse() &&
         parseInt(data.retail_unit || 0, 10) > 0 &&
@@ -1082,7 +1082,7 @@ $(document).on("click", "#btn-add-product-so", function () {
         $("#so_qty_input").val(1);
     }
 
-    // Cek stok dulu (default gudang aktif/utama). Stok kurang Î“Ã¥Ã† modal rekomendasi;
+    // Cek stok dulu (default gudang aktif/utama). Stok kurang → modal rekomendasi;
     // "Pakai Gudang Ini" menambah/update baris lewat pendingProduct.
     var whMeta = isActiveRetailWarehouse()
         ? activeRetailWarehouseMeta()
@@ -1117,7 +1117,7 @@ $(document).on("click", "#btn-add-product-so", function () {
                   so_qty: checkQty,
               };
 
-    // Eceran â‰  default @ utama: skip cek (flow lama) â€” cek saat pilih gudang eceran.
+    // Eceran ≠ default @ utama: skip cek (flow lama) — cek saat pilih gudang eceran.
     var addPendingRetail =
         !isActiveRetailWarehouse() &&
         parseInt(temp.retail_unit || 0, 10) > 0 &&
@@ -1143,7 +1143,7 @@ $(document).on("click", "#btn-add-product-so", function () {
 
 /**
  * Cek stok sebelum baris masuk ke `products` (GitHub #116).
- * Stok cukup Î“Ã¥Ã† onOk(); kurang + recommendations Î“Ã¥Ã† showStockRecommendModal(pendingProduct).
+ * Stok cukup → onOk(); kurang + recommendations → showStockRecommendModal(pendingProduct).
  * pendingProduct: meta baris yang belum di-push (Tambah/Scan) agar "Pakai Gudang Ini" bisa menambah baris.
  * Submit akhir tetap tidak diblokir stok (GitHub #99).
  */
@@ -1226,7 +1226,7 @@ function soMainWarehousesFromDom() {
     return list;
 }
 
-/** Gudang utama untuk setup satuan eceran Î“Ã‡Ã¶ sama logika crMainWarehouse di Pengembalian. */
+/** Gudang utama untuk setup satuan eceran — sama logika crMainWarehouse di Pengembalian. */
 function soMainWarehouse() {
     var warehouses = soMainWarehousesFromDom();
     if (warehouses.length) {
@@ -1299,7 +1299,7 @@ function soProductDefaultUnitId(product) {
     return 0;
 }
 
-/** retail_unit === default â†’ SKU 1 satuan (boleh gudang utama). */
+/** retail_unit === default → SKU 1 satuan (boleh gudang utama). */
 function isSoRetailSameAsDefault(product) {
     var retail = parseInt((product && product.retail_unit) || 0, 10);
     var def = soProductDefaultUnitId(product);
@@ -1312,7 +1312,7 @@ function applyDefaultMainWarehouse(product) {
     }
     var retailUnit = parseInt(product.retail_unit || 0, 10);
     var unitId = parseInt(product.unit_id || 0, 10);
-    // Eceran â‰  default â†’ jangan isi utama (flow lama: pilih eceran dulu).
+    // Eceran ≠ default → jangan isi utama (flow lama: pilih eceran dulu).
     if (retailUnit > 0 && unitId === retailUnit && !isSoRetailSameAsDefault(product)) {
         return product;
     }
@@ -1680,7 +1680,7 @@ function renderSoShortageHint(row) {
     if (!row || !row.has_shortage_doc) return "";
     // Ikon segitiga peringatan saja; keterangan lewat tooltip hover.
     return (
-        '<span class="d-inline-flex align-items-center justify-content-center" data-bs-toggle="tooltip" data-bs-placement="top" title="Stok produk kurang â€” klik ikon printer untuk cetak Form Kekurangan Barang" style="width:22px;height:22px;border-radius:50%;background:#fef3c7;border:1px solid #fde68a;color:#b45309;cursor:help;flex-shrink:0;">' +
+        '<span class="d-inline-flex align-items-center justify-content-center" data-bs-toggle="tooltip" data-bs-placement="top" title="Stok produk kurang — klik ikon printer untuk cetak Form Kekurangan Barang" style="width:22px;height:22px;border-radius:50%;background:#fef3c7;border:1px solid #fde68a;color:#b45309;cursor:help;flex-shrink:0;">' +
         '<i class="fe fe-alert-triangle" style="font-size:12px;"></i></span>'
     );
 }
@@ -1714,7 +1714,7 @@ function renderSoStatus(status, row) {
                 row
             );
         }
-        // Menunggu Staf QC & Gudang â€” warna & ikon sama persis dengan Requested di Stock Transfer
+        // Menunggu Staf QC & Gudang — warna & ikon sama persis dengan Requested di Stock Transfer
         return wrapSoStatusCell(
             '<span class="badge" style="background-color: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px; white-space: nowrap;"><i class="fe fe-inbox me-1"></i> Requested</span>',
             row
@@ -1730,7 +1730,7 @@ function renderSoStatus(status, row) {
         return '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-circle me-1"></i> Ditolak</span>';
     }
     if (status === 4) {
-        // Dijadwalkan lewat External API (POST /shipments/scheduled) Î“Ã‡Ã¶ belum di-ACC, stok belum dipotong.
+        // Dijadwalkan lewat External API (POST /shipments/scheduled) — belum di-ACC, stok belum dipotong.
         return wrapSoStatusCell(
             '<span class="badge" style="background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-calendar me-1"></i> Dijadwalkan</span>',
             row
@@ -1751,7 +1751,7 @@ function renderSoStatus(status, row) {
         );
     }
     if (status === 7) {
-        // Dibatalkan lewat External API (PUT /shipments/{ref}/cancel) Î“Ã‡Ã¶ stok sudah dikembalikan kalau sebelumnya Berjalan.
+        // Dibatalkan lewat External API (PUT /shipments/{ref}/cancel) — stok sudah dikembalikan kalau sebelumnya Berjalan.
         return '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-octagon me-1"></i> Dibatalkan</span>';
     }
     return "-";
@@ -1773,8 +1773,8 @@ function renderSoAction(row) {
     var canPrintShortage = canView && !!row.has_shortage_doc;
     if (canApprove) {
         var approveLabel = canApproveQc ? "Konfirmasi (Staf QC & Gudang)" : "Konfirmasi (Kepala Operasional)";
-        // .btn-action-approve Î“Ã‡Ã¶ kelas standar (header.blade.php) yang sudah dipakai Customer_Return.js/
-        // Customer_Supply_Return.js/Stock_Transfer.js dkk. Inline style TIDAK dipakai lagi di sini Î“Ã‡Ã¶
+        // .btn-action-approve — kelas standar (header.blade.php) yang sudah dipakai Customer_Return.js/
+        // Customer_Supply_Return.js/Stock_Transfer.js dkk. Inline style TIDAK dipakai lagi di sini —
         // aturan dasar .btn-action-icon menimpa background/color dengan !important, jadi warna
         // custom lewat inline style tidak pernah kelihatan; kelas ini sudah dibuat khusus untuk
         // menembus itu.
@@ -1792,7 +1792,7 @@ function renderSoAction(row) {
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
     }
     if (canPrintShortage) {
-        // Warna warning supaya beda dari Lihat Î“Ã‡Ã¶ sinyal ada Form Kekurangan
+        // Warna warning supaya beda dari Lihat — sinyal ada Form Kekurangan
         soa +=
             '<a class="btn-action-icon btn_print_shortage" href="/shipmentShortage/' +
             row.so_id +
@@ -1800,7 +1800,7 @@ function renderSoAction(row) {
     }
     if (canDelete) {
         // btn_delete sudah punya warna sendiri dari .btn-action-icon.btn_delete di
-        // header.blade.php Î“Ã‡Ã¶ tidak diubah, sudah sesuai sebelum perubahan ini.
+        // header.blade.php — tidak diubah, sudah sesuai sebelum perubahan ini.
         soa +=
             '<a class="btn-action-icon btn_delete" data-id="' +
             row.so_id +
@@ -1808,12 +1808,12 @@ function renderSoAction(row) {
     }
     soa += "</div>";
     if (!canApprove && !canView && !canDelete && !canPrintShortage) {
-        return '<span class="text-muted small">Î“Ã‡Ã¶</span>';
+        return '<span class="text-muted small">—</span>';
     }
     return soa;
 }
 
-/** Alasan penolakan wajib (Tolak QC/Ops Pengiriman) Î“Ã‡Ã¶ sama pola dengan showKonfirmasiPhotoProof
+/** Alasan penolakan wajib (Tolak QC/Ops Pengiriman) — sama pola dengan showKonfirmasiPhotoProof
  * di Stock_Transfer.js: field disuntik ke #modalKonfirmasi yang dipakai bersama banyak halaman
  * lain, jadi selalu di-reset & disembunyikan lagi setelah dipakai. */
 var soRejectReasonRequired = false;
@@ -1844,7 +1844,7 @@ $(document).on("hidden.bs.modal", "#modalKonfirmasi", function () {
     hideKonfirmasiRejectReason();
 });
 
-// Ikon baris tidak lagi langsung buka popup konfirmasi kecil Î“Ã‡Ã¶ buka modal detail
+// Ikon baris tidak lagi langsung buka popup konfirmasi kecil — buka modal detail
 // (#add_sales_order dalam mode qcOps, lihat openSalesOrderDetailModal()) yang berisi Terima
 // dan Tolak di footernya, sama seperti Customer_Return.js (Pengembalian).
 $(document).on("click", ".btn-approve-shipment", function (e) {
@@ -1860,7 +1860,7 @@ $(document).on("click", ".btn-approve-shipment", function (e) {
 });
 
 // Dari dalam modal detail: Terima/Tolak menyembunyikan modal detail lalu membuka popup
-// konfirmasi kecil yang sama (#modalKonfirmasi) Î“Ã‡Ã¶ pola sama dengan Customer_Return.js
+// konfirmasi kecil yang sama (#modalKonfirmasi) — pola sama dengan Customer_Return.js
 // processRecord().
 $(document).on("click", ".btn-so-qcops-accept", function () {
     var $btn = $(this);
@@ -2125,7 +2125,7 @@ function inisialisasi() {
                 className: "text-center",
                 render: function (data) {
                     if (!data || data === "-") return "-";
-                    // Tanpa kotak badge â€” teks biasa, bold sebagai penekan nomor.
+                    // Tanpa kotak badge — teks biasa, bold sebagai penekan nomor.
                     return `<span class="fw-bold text-dark" style="white-space:nowrap;">${data}</span>`;
                 },
             },
@@ -2177,7 +2177,7 @@ function inisialisasi() {
             {
                 data: null,
                 className: "text-center align-middle",
-                // Diperlebar dari 11% Î“Ã‡Ã¶ Pending sekarang bisa menampilkan sampai 4 ikon aksi
+                // Diperlebar dari 11% — Pending sekarang bisa menampilkan sampai 4 ikon aksi
                 // sekaligus (Setujui/Tolak/Lihat/Hapus), 11% terlalu sempit dan bikin ikon
                 // meluber keluar sel.
                 width: "155px",
@@ -2217,7 +2217,7 @@ function refreshSalesOrder() {
 }
 
 /**
- * Sama seperti refreshSalesOrder(), tapi mengembalikan paginasi ke halaman pertama Î“Ã‡Ã¶ dipakai
+ * Sama seperti refreshSalesOrder(), tapi mengembalikan paginasi ke halaman pertama — dipakai
  * setiap kali FILTER berubah (tanggal/status/sumber/reset), supaya operator tidak nyasar di
  * halaman lama yang isinya sudah beda dengan filter baru. refreshSalesOrder() polos (tanpa reset
  * halaman) tetap dipakai di tempat lain (mis. sesudah aksi ACC/Tolak/simpan satu baris) supaya
@@ -2240,7 +2240,7 @@ function initSalesOrderFilters() {
                 showDropdowns: true,
                 locale: {
                     format: "DD-MM-YYYY",
-                    separator: " Î“Ã‡Ã¶ ",
+                    separator: " — ",
                     applyLabel: "Terapkan",
                     cancelLabel: "Hapus",
                     fromLabel: "Dari",
@@ -2285,7 +2285,7 @@ function initSalesOrderFilters() {
             soFilterState.date_to = picker.endDate.format("YYYY-MM-DD");
             $(this).val(
                 picker.startDate.format("DD-MM-YYYY") +
-                    " Î“Ã‡Ã¶ " +
+                    " — " +
                     picker.endDate.format("DD-MM-YYYY")
             );
             refreshSalesOrderResetPage();
@@ -2453,7 +2453,7 @@ function initSalesOrderWarehouseSelects() {
         }
         if (typeof autocompleteWarehouse === "function") {
             var p = products[parseInt($(this).data("index"), 10)] || {};
-            // Eceran â‰  default â†’ eceran only (lama). Eceran = default â†’ boleh utama.
+            // Eceran ≠ default → eceran only (lama). Eceran = default → boleh utama.
             var retailOnly = !isSoRetailSameAsDefault(p);
             autocompleteWarehouse(selector, "#add_sales_order .modal-content", {
                 retailOnly: retailOnly,
@@ -3214,7 +3214,7 @@ function collectRecommendWarehouses(res) {
     return opts;
 }
 
-// Popup error bertema PG (rounded-4/16px, tombol pg-btn-*) Î“Ã‡Ã¶ dipakai di alur ACC Pengiriman
+// Popup error bertema PG (rounded-4/16px, tombol pg-btn-*) — dipakai di alur ACC Pengiriman
 // supaya konsisten dengan pg-modal--danger, dan MUNCUL DI DEPAN #modalKonfirmasi (lihat
 // .swal2-container z-index di pg-modal-styles.blade.php) alih-alih notifikasi() polos yang
 // dulu tertutup modal konfirmasi hijau yang masih terbuka di belakangnya.
@@ -3236,7 +3236,7 @@ function showSoErrorModal(header, message) {
         buttonsStyling: false,
     }).then(function () {
         // Tutup #modalKonfirmasi juga begitu popup error ditutup (tombol Tutup, klik luar,
-        // atau Esc) Î“Ã‡Ã¶ kalau tidak, user harus klik dua kali: sekali untuk popup error, sekali
+        // atau Esc) — kalau tidak, user harus klik dua kali: sekali untuk popup error, sekali
         // lagi untuk modal konfirmasi hijau yang masih terbuka di belakangnya. Aman dipanggil
         // walau modal itu tidak sedang terbuka (mis. dipanggil dari alur tambah/update).
         $("#modalKonfirmasi").modal("hide");
@@ -3246,7 +3246,7 @@ function showSoErrorModal(header, message) {
 /**
  * @param {Object} res - response stok kurang + recommendations
  * @param {Object|null} pendingProduct - baris kandidat dari alur Tambah/Scan (belum di `products`).
- *   ACC/update/qty/warehouse-change tidak kirim ini Î“Ã‡Ã¶ baris sudah ada di `products`.
+ *   ACC/update/qty/warehouse-change tidak kirim ini — baris sudah ada di `products`.
  */
 function showStockRecommendModal(res, pendingProduct) {
     var opts = collectRecommendWarehouses(res);
@@ -3318,7 +3318,7 @@ function showStockRecommendModal(res, pendingProduct) {
             return val;
         },
     }).then(function (result) {
-        // Sama seperti showSoErrorModal() Î“Ã‡Ã¶ tutup #modalKonfirmasi begitu popup ini ditutup,
+        // Sama seperti showSoErrorModal() — tutup #modalKonfirmasi begitu popup ini ditutup,
         // apa pun jalan keluarnya (pilih gudang, Batal, klik luar, Esc), supaya user tidak
         // perlu klik dua kali. Aman dipanggil walau modal itu tidak sedang terbuka (mis.
         // dipanggil dari alur tambah/update, bukan ACC).
@@ -3361,7 +3361,7 @@ function showStockRecommendModal(res, pendingProduct) {
             refreshTableProduct();
             return;
         }
-        // Pending ADD (cek gagal sebelum push) Î“Ã‡Ã¶ tambah baris dengan gudang rekomendasi
+        // Pending ADD (cek gagal sebelum push) — tambah baris dengan gudang rekomendasi
         if (pendingProduct && pendingProduct.product_variant_id) {
             var line = Object.assign({}, pendingProduct);
             line.warehouse_id = whId;
