@@ -1,4 +1,4 @@
-﻿var mode = 1;
+var mode = 1;
 var table;
 var products = [];
 var list_photo;
@@ -3066,14 +3066,14 @@ function openSalesOrderEditModal(data) {
 }
 
 //edit
-$(document).on("click", "#tableSalesOrder-wrap .btn_edit", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_edit, #tableSalesOrderScheduled-wrap .btn_edit", function (e) {
     e.preventDefault();
     var soId = parseInt($(this).attr("data-id"), 10);
     if (!soId) return;
     loadSalesOrderWithItems(soId, openSalesOrderEditModal);
 });
 
-$(document).on("click", "#tableSalesOrder-wrap .btn_view", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderScheduled-wrap .btn_view", function (e) {
     e.preventDefault();
     if (!soHasAccess("Pengiriman", "view")) {
         notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses melihat Pengiriman.");
@@ -3084,7 +3084,7 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_view", function (e) {
     loadSalesOrderIntoModal(soId, "view");
 });
 
-$(document).on("click", "#tableSalesOrder-wrap .btn_confirm", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_confirm, #tableSalesOrderScheduled-wrap .btn_confirm", function (e) {
     e.preventDefault();
     if (!soHasAccess("Pengiriman", "view")) {
         notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Konfirmasi Pengiriman.");
@@ -3096,7 +3096,7 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_confirm", function (e) {
 });
 
 //delete
-$(document).on("click", "#tableSalesOrder-wrap .btn_delete", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_delete, #tableSalesOrderScheduled-wrap .btn_delete", function (e) {
     e.preventDefault();
     var soId = parseInt($(this).attr("data-id"), 10);
     if (!soId) return;
