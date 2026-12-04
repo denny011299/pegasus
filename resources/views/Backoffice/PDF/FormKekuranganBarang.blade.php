@@ -288,7 +288,7 @@
             color: #1e293b;
         }
 
-        /* Signature ΓÇö langsung di bawah tabel (bukan fixed ke bawah halaman) */
+        /* Signature — langsung di bawah tabel (bukan fixed ke bawah halaman) */
         .sign-container {
             width: 100%;
             margin-top: 10px;
@@ -375,7 +375,7 @@
             <td style="vertical-align: middle; padding-left: 6px; text-align: left;">
                 <div class="company-name">{{ $company_name ?? 'PEGASUS HIKARI INDONESIA' }}</div>
                 <div class="company-address">{{ $company_address ?? 'Pergudangan Meiko Abadi 2, Blok A8 - 9, Jl. Industri, Buduran, Sidoarjo' }}</div>
-                <div class="company-contact">{{ $company_contact ?? 'Sidoarjo, Jawa Timur ΓÇó Sistem ERP Pegasus' }}</div>
+                <div class="company-contact">{{ $company_contact ?? 'Sidoarjo, Jawa Timur • Sistem ERP Pegasus' }}</div>
             </td>
             <td class="header-right" style="width: 220px; vertical-align: middle;">
                 <div class="doc-code">FORM-OPS-BG</div>
@@ -416,24 +416,24 @@
                     <tr>
                         <td class="meta-label">No. Pengiriman (SO)</td>
                         <td class="meta-separator">:</td>
-                        <td class="meta-value highlight">{{ $so_number ?? 'ΓÇö' }}</td>
+                        <td class="meta-value highlight">{{ $so_number ?? '—' }}</td>
                     </tr>
                     <tr>
                         <td class="meta-label">Tanggal Kirim</td>
                         <td class="meta-separator">:</td>
-                        <td class="meta-value">{{ $so_date ?? 'ΓÇö' }}</td>
+                        <td class="meta-value">{{ $so_date ?? '—' }}</td>
                     </tr>
                     <tr>
                         <td class="meta-label">Armada / Pengemudi</td>
                         <td class="meta-separator">:</td>
                         <td class="meta-value">
-                            {{ $armada_name ?? 'ΓÇö' }}
+                            {{ $armada_name ?? '—' }}
                             @if (!empty($armada_code))
                                 <span style="font-weight: normal; color: #64748b;">({{ $armada_code }})</span>
                             @endif
                         </td>
                     </tr>
-                    @if (!empty($ref_shipment_id) && $ref_shipment_id !== 'ΓÇö')
+                    @if (!empty($ref_shipment_id) && $ref_shipment_id !== '—')
                     <tr>
                         <td class="meta-label">Ref. Pengiriman ID</td>
                         <td class="meta-separator">:</td>
@@ -505,7 +505,7 @@
         </div>
     @endif
 
-    <!-- Signature ΓÇö langsung setelah tabel -->
+    <!-- Signature — langsung setelah tabel -->
     <div class="sign-container">
         <div class="sign-date-row">
             {{ $company_city ?? 'Sidoarjo' }}, {{ $doc_date }}
@@ -540,10 +540,10 @@
     <table class="doc-footer">
         <tr>
             <td class="footer-left">
-                Dicetak oleh: {{ $printed_by ?? '-' }} ΓÇó {{ $printed_at ?? '' }} ΓÇó Sistem ERP Pegasus
+                Dicetak oleh: {{ $printed_by ?? '-' }} • {{ $printed_at ?? '' }} • Sistem ERP Pegasus
             </td>
             <td class="footer-right">
-                FORM-OPS-BG ΓÇó Dokumen Sah {{ $company_name ?? 'Pegasus' }}
+                FORM-OPS-BG • Dokumen Sah {{ $company_name ?? 'Pegasus' }}
             </td>
         </tr>
     </table>
