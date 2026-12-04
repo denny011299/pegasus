@@ -328,6 +328,12 @@
                         </button>
                     </li>
                     <li class="nav-item flex-shrink-0" role="presentation">
+                        <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="scheduled-tab" data-bs-toggle="tab"
+                            data-bs-target="#scheduled-pane" type="button" role="tab">
+                            <i class="fe fe-calendar"></i> Dijadwalkan
+                        </button>
+                    </li>
+                    <li class="nav-item flex-shrink-0" role="presentation">
                         <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
                             data-bs-target="#customer-return-pane" type="button" role="tab">
                             <i class="fe fe-rotate-ccw"></i> Pengembalian
@@ -444,6 +450,35 @@
                                     <tbody></tbody>
                                 </table>
                             </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="scheduled-pane" role="tabpanel">
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <div class="card-table">
+                                <div class="card-body">
+                                    {{-- Status PMO 4 (Dijadwalkan), ditarik dari /getSalesOrder dengan status dikunci --}}
+                                    <div class="table-responsive position-relative dt-pending" id="tableSalesOrderScheduled-wrap">
+                                        <table class="table table-center table-hover" id="tableSalesOrderScheduled">
+                                            <thead class="thead-light">
+                                                <tr>
+                                                    <th>Nama Armada</th>
+                                                    <th>Tanggal</th>
+                                                    <th class="text-center">No. Invoice</th>
+                                                    <th class="text-center">No. Referensi</th>
+                                                    <th class="text-center">Status</th>
+                                                    <th>Dibuat Oleh</th>
+                                                    <th>Disetujui Oleh</th>
+                                                    <th class="no-sort text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
                                 </div>
                             </div>
                         </div>

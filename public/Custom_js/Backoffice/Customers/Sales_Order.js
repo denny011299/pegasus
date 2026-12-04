@@ -1,4 +1,4 @@
-﻿var mode = 1;
+var mode = 1;
 var table;
 var products = [];
 var list_photo;
@@ -117,6 +117,7 @@ $(document).ready(function () {
     if (!isNaN(qConfirmId) && qConfirmId > 0) confirmSoId = qConfirmId;
     initSalesOrderProductInput();
     inisialisasi();
+    initScheduledTab();
     initSalesOrderFilters();
 });
 
@@ -1624,7 +1625,7 @@ function applyDefaultRetailWarehouse(product) {
     return product;
 }
 
-function salesOrderAjax(data, callback) {
+function salesOrderAjax(data, callback, opts) {
     if (soXhr && soXhr.readyState !== 4) {
         soXhr.abort();
     }
@@ -1650,7 +1651,7 @@ function salesOrderAjax(data, callback) {
             active_warehouse_id: warehouseId,
             date_from: soFilterState.date_from || "",
             date_to: soFilterState.date_to || "",
-            status: $("#so_filter_status").val() || "",
+            status: opts && opts.status !== undefined ? opts.status : $("#so_filter_status").val() || "",
             source: $("#so_filter_source").val() || "",
         }),
         beforeSend: function () {
@@ -2059,11 +2060,24 @@ function maybeOpenDeepLinkModals() {
 }
 
 function inisialisasi() {
-    table = $("#tableSalesOrder").DataTable({
+    table = createSalesOrderDataTable($("#tableSalesOrder"), null);
+}
+
+// Tab "Dijadwalkan" = status PMO 4; dikunci di sini karena filter status di UI menyembunyikannya.
+var tableScheduled = null;
+function inisialisasiScheduled() {
+    if (tableScheduled) return;
+    tableScheduled = createSalesOrderDataTable($("#tableSalesOrderScheduled"), "4");
+}
+
+// fixedStatus null = tabel utama (pakai filter UI); selain itu tabel satu status, tanpa search box.
+function createSalesOrderDataTable($el, fixedStatus) {
+    var isMain = !fixedStatus;
+    var dt = $el.DataTable({
         processing: true,
         serverSide: true,
         deferRender: true,
-        bFilter: true,
+        bFilter: isMain,
         sDom: "fBtlpi",
         lengthMenu: [10, 25, 50, 100],
         pageLength: 10,
@@ -2090,7 +2104,7 @@ function inisialisasi() {
             },
         },
         ajax: function (data, callback) {
-            salesOrderAjax(data, callback);
+            salesOrderAjax(data, callback, fixedStatus ? { status: fixedStatus } : null);
         },
         columns: [
             {
@@ -2189,31 +2203,45 @@ function inisialisasi() {
             },
         ],
         initComplete: function () {
-            var $filter = $(".dataTables_filter").last();
-            $filter.appendTo("#tableSearch");
-            $filter.appendTo(".search-input");
-            if (!$filter.find("label .fa-search").length) {
-                $filter.find("label").prepend('<i class="fa fa-search"></i> ');
+            if (isMain) {
+                var $filter = $(".dataTables_filter").last();
+                $filter.appendTo("#tableSearch");
+                $filter.appendTo(".search-input");
+                if (!$filter.find("label .fa-search").length) {
+                    $filter.find("label").prepend('<i class="fa fa-search"></i> ');
+                }
             }
-            $("#tableSalesOrder-wrap")
-                .removeClass("dt-pending")
-                .addClass("dt-ready");
-            if (table) table.columns.adjust();
+            $el.closest(".table-responsive").removeClass("dt-pending").addClass("dt-ready");
+            dt.columns.adjust();
         },
         drawCallback: function () {
             setSalesOrderTableLoading(false);
             if (typeof feather !== "undefined") feather.replace();
-            if (table) table.columns.adjust();
-            maybeOpenDeepLinkModals();
+            dt.columns.adjust();
+            if (isMain) maybeOpenDeepLinkModals();
         },
     });
 
-    bindSalesOrderLoadingEvents($("#tableSalesOrder"));
+    bindSalesOrderLoadingEvents($el);
+    return dt;
 }
 
 function refreshSalesOrder() {
     if (!table) return;
     table.ajax.reload(null, false);
+    if (tableScheduled) tableScheduled.ajax.reload(null, false);
+}
+
+// Tab Dijadwalkan dibuat saat pertama kali dibuka, lalu di-reload tiap dibuka lagi.
+function initScheduledTab() {
+    $("#scheduled-tab").on("shown.bs.tab", function () {
+        if (!tableScheduled) {
+            inisialisasiScheduled();
+        } else {
+            tableScheduled.ajax.reload(null, false);
+            tableScheduled.columns.adjust();
+        }
+    });
 }
 
 /**
@@ -2226,6 +2254,7 @@ function refreshSalesOrder() {
 function refreshSalesOrderResetPage() {
     if (!table) return;
     table.ajax.reload(null, true);
+    if (tableScheduled) tableScheduled.ajax.reload(null, true);
 }
 
 function initSalesOrderFilters() {
@@ -3037,14 +3066,14 @@ function openSalesOrderEditModal(data) {
 }
 
 //edit
-$(document).on("click", "#tableSalesOrder-wrap .btn_edit", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_edit, #tableSalesOrderScheduled-wrap .btn_edit", function (e) {
     e.preventDefault();
     var soId = parseInt($(this).attr("data-id"), 10);
     if (!soId) return;
     loadSalesOrderWithItems(soId, openSalesOrderEditModal);
 });
 
-$(document).on("click", "#tableSalesOrder-wrap .btn_view", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderScheduled-wrap .btn_view", function (e) {
     e.preventDefault();
     if (!soHasAccess("Pengiriman", "view")) {
         notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses melihat Pengiriman.");
@@ -3055,7 +3084,7 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_view", function (e) {
     loadSalesOrderIntoModal(soId, "view");
 });
 
-$(document).on("click", "#tableSalesOrder-wrap .btn_confirm", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_confirm, #tableSalesOrderScheduled-wrap .btn_confirm", function (e) {
     e.preventDefault();
     if (!soHasAccess("Pengiriman", "view")) {
         notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Konfirmasi Pengiriman.");
@@ -3067,7 +3096,7 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_confirm", function (e) {
 });
 
 //delete
-$(document).on("click", "#tableSalesOrder-wrap .btn_delete", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_delete, #tableSalesOrderScheduled-wrap .btn_delete", function (e) {
     e.preventDefault();
     var soId = parseInt($(this).attr("data-id"), 10);
     if (!soId) return;
