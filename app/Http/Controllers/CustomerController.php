@@ -84,7 +84,7 @@ class CustomerController extends Controller
                 })
                 ->get(['unit_id', 'ref_unit_id', 'unit_name', 'unit_short_name']);
             foreach ($unitRows as $u) {
-                $label = trim((string) ($u->unit_short_name ?: $u->unit_name)) ?: 'ΓÇö';
+                $label = trim((string) ($u->unit_short_name ?: $u->unit_name)) ?: '—';
                 $unitsById->put((int) $u->unit_id, $label);
                 if ($u->ref_unit_id !== null && $u->ref_unit_id !== '') {
                     $unitsByRef->put((int) $u->ref_unit_id, $label);
@@ -117,11 +117,11 @@ class CustomerController extends Controller
         foreach ($doc->items ?? [] as $row) {
             $sku = (string) ($row['sku'] ?? '');
             $unitKey = isset($row['unit_id']) ? (int) $row['unit_id'] : null;
-            $unitLabel = 'ΓÇö';
+            $unitLabel = '—';
             if ($unitKey !== null) {
                 $unitLabel = $unitsByRef->get($unitKey)
                     ?: $unitsById->get($unitKey)
-                    ?: 'ΓÇö';
+                    ?: '—';
             }
             $req = (int) ($row['requested'] ?? 0);
             $avail = (int) ($row['available'] ?? 0);
@@ -132,8 +132,8 @@ class CustomerController extends Controller
             $totalShortage += $short;
 
             $items[] = [
-                'sku' => $sku !== '' ? $sku : 'ΓÇö',
-                'nama' => $namesBySku->get($sku) ?: $sku ?: 'ΓÇö',
+                'sku' => $sku !== '' ? $sku : '—',
+                'nama' => $namesBySku->get($sku) ?: $sku ?: '—',
                 'unit' => $unitLabel,
                 'requested' => $req,
                 'available' => $avail,
@@ -159,7 +159,7 @@ class CustomerController extends Controller
         $printedBy = $u ? ($u->staff_name ?? $u->name ?? 'Admin') : 'Admin';
         $printedAt = Carbon::now()->translatedFormat('d F Y H:i');
 
-        // Company Setting (settings table) ΓÇö logo + identitas perusahaan
+        // Company Setting (settings table) — logo + identitas perusahaan
         $setting = (new Setting())->getSetting([
             'select' => [
                 'logo',
@@ -183,18 +183,18 @@ class CustomerController extends Controller
             'Sistem ERP Pegasus',
         ]));
         $companyContact = $companyContactParts !== []
-            ? implode(' ΓÇó ', $companyContactParts)
-            : 'Sidoarjo, Jawa Timur ΓÇó Sistem ERP Pegasus';
+            ? implode(' • ', $companyContactParts)
+            : 'Sidoarjo, Jawa Timur • Sistem ERP Pegasus';
         $companyCity = $city !== '' ? $city : 'Sidoarjo';
 
-        // Logo dari Company Setting (settings.logo ΓÇö path upload hasil Simpan Perubahan)
+        // Logo dari Company Setting (settings.logo — path upload hasil Simpan Perubahan)
         $logoBase64 = $this->resolveCompanyLogoBase64(
             (string) ($setting['logo'] ?? $setting['company_logo'] ?? '')
         );
 
         $docDate = $doc->created_at ? Carbon::parse($doc->created_at)->translatedFormat('d F Y') : Carbon::now()->translatedFormat('d F Y');
         $docTime = $doc->created_at ? Carbon::parse($doc->created_at)->format('H:i') : Carbon::now()->format('H:i');
-        $soDate = $so->so_date ? Carbon::parse($so->so_date)->translatedFormat('d F Y') : 'ΓÇö';
+        $soDate = $so->so_date ? Carbon::parse($so->so_date)->translatedFormat('d F Y') : '—';
 
         $param = [
             'company_name' => $companyName,
@@ -205,16 +205,16 @@ class CustomerController extends Controller
             'doc_date' => $docDate,
             'doc_time' => $docTime,
             'doc_created_at' => $doc->created_at,
-            'so_number' => $so->so_number ?? 'ΓÇö',
+            'so_number' => $so->so_number ?? '—',
             'so_date' => $soDate,
-            'armada_name' => $so->armada_name ?? 'ΓÇö',
+            'armada_name' => $so->armada_name ?? '—',
             'armada_code' => $so->armada_code ?? '',
             // Tanda tangan: nama PIC. Fallback parse "(Nama)" dari notes kalau pic kosong (data demo lama).
             'armada_pic' => $this->resolveArmadaPicName(
                 trim((string) ($so->armada_pic ?? '')),
                 trim((string) ($so->armada_name ?? ''))
             ),
-            'ref_shipment_id' => $so->ref_shipment_id ?? $doc->ref_shipment_id ?? 'ΓÇö',
+            'ref_shipment_id' => $so->ref_shipment_id ?? $doc->ref_shipment_id ?? '—',
             'warehouse_name' => $warehouseName,
             'kepala_gudang_name' => $kepalaGudangName,
             'notes' => $doc->notes ?? $so->notes ?? null,
@@ -250,7 +250,7 @@ class CustomerController extends Controller
 
     /**
      * Logo PDF dari Company Setting (settings.logo / company_logo).
-     * WebP dikonversi ke PNG base64 ΓÇö DomPDF tidak andal render .webp.
+     * WebP dikonversi ke PNG base64 — DomPDF tidak andal render .webp.
      */
     private function resolveCompanyLogoBase64(string $settingPath): ?string
     {
