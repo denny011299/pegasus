@@ -431,6 +431,7 @@ class CashPaymentController extends Controller
 
             // Potongan barang (PMO issue #28) — lihat catatan kelas.
             'ref_shipment_id' => ['nullable', 'string', 'max:100'],
+            'ref_shipment_no_doc' => ['nullable', 'string', 'max:100'],
             'items.*.goods' => ['required_if:items.*.kind,'.self::KIND_POTONGAN_BARANG, 'prohibited_unless:items.*.kind,'.self::KIND_POTONGAN_BARANG, 'array'],
             'items.*.goods.item_type' => ['required_with:items.*.goods', 'integer', Rule::in([1, 2])],
             'items.*.goods.ref_id' => ['required_with:items.*.goods'],
@@ -469,6 +470,19 @@ class CashPaymentController extends Controller
         $data['_return_groups'] = $this->prepareReturnGroups($data);
 
         return $data;
+    }
+
+    /** Ref. Pengiriman header untuk baris armada; kosong disimpan NULL. Sales tidak menyimpannya. */
+    private function refShipmentId(array $data): ?string
+    {
+        return $this->trimmedOrNull($data, 'ref_shipment_id');
+    }
+
+    private function trimmedOrNull(array $data, string $key): ?string
+    {
+        $value = trim((string) ($data[$key] ?? ''));
+
+        return $value !== '' ? $value : null;
     }
 
     /** ref_payment_number kosong ("" / spasi) disimpan sebagai NULL, bukan string kosong. */
@@ -672,6 +686,8 @@ class CashPaymentController extends Controller
             'ref_direction' => self::DIRECTION_OPERASIONAL,
             'ref_payload_hash' => $this->payloadHash($items),
             'ref_payment_number' => $this->refPaymentNumber($data),
+            'ref_shipment_id' => $this->refShipmentId($data),
+            'ref_shipment_no_doc' => $this->trimmedOrNull($data, 'ref_shipment_no_doc'),
             'customer_id' => (int) $customer->customer_id,
             'cash_id' => 0,
             'cr_date' => $data['payment_date'],
@@ -733,6 +749,8 @@ class CashPaymentController extends Controller
             'ref_direction' => self::DIRECTION_KELUAR1,
             'ref_payload_hash' => $this->payloadHash($items),
             'ref_payment_number' => $number,
+            'ref_shipment_id' => $this->refShipmentId($data),
+            'ref_shipment_no_doc' => $this->trimmedOrNull($data, 'ref_shipment_no_doc'),
             'customer_id' => (int) $customer->customer_id,
             'cash_id' => $cashId,
             'cr_date' => $data['payment_date'],
@@ -1170,6 +1188,8 @@ class CashPaymentController extends Controller
         return [
             'ref_payment_id' => $payment->ref_payment_id,
             'ref_payment_number' => $payment->ref_payment_number,
+            'ref_shipment_id' => $isArmada ? $payment->ref_shipment_id : null,
+            'ref_shipment_no_doc' => $isArmada ? $payment->ref_shipment_no_doc : null,
             'payment_id' => (int) $id,
             'payment_type' => $paymentType,
             'payment_date' => (string) ($isArmada ? $payment->cr_date : $payment->cs_date),

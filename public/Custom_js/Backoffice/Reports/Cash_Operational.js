@@ -59,6 +59,10 @@
 
     function beginCashTableLoad() {
         var $wrap = $('#tableCash-wrap');
+        if (!cashTableReady) {
+            $wrap.removeClass('dt-ready is-loading').addClass('dt-pending');
+            return;
+        }
         $wrap.removeClass('dt-pending').addClass('dt-ready');
         setCashTableLoading(true);
     }
@@ -84,7 +88,7 @@
             defaultContent: '',
             render: function (_data, _type, row) {
                 if (!row.detail || !row.detail.length) return '';
-                return '<i class="fe fe-plus-circle text-primary"></i>';
+                return '<i class="fe fe-plus-circle text-primary" title="Tampilkan / sembunyikan detail"></i>';
             },
             width: '1.5rem',
         };
@@ -101,7 +105,7 @@
     function personColumn() {
         return {
             data: null,
-            width: '12%',
+            width: '10%',
             render: function (_data, _type, row) {
                 if (type === 'armada') return row.customer_notes || '-';
                 return row.staff_name || '-';
@@ -112,8 +116,8 @@
     function notesColumn() {
         return {
             data: null,
-            // Sedikit lebih lebar: deskripsi detail/parent sering panjang (faktur / No. Pengiriman).
-            width: '28%',
+            // Proporsi fleksibel: deskripsi detail/parent sering panjang (faktur / No. Pengiriman).
+            width: '17%',
             render: function (_data, _type, row) {
                 if (type === 'admin') return row.ca_notes || '';
                 if (type === 'gudang') return row.cg_notes || '';
@@ -127,12 +131,15 @@
     // GitHub #216: Ref. Pembayaran (PB/… dari API). Hanya Dompet Virtual Armada/Sales;
     // Kas Admin/Gudang disembunyikan (syncRefPaymentNumberColumn).
     var REF_PAYMENT_NUMBER_COLUMN = 5;
+    var REF_SHIPMENT_COLUMN = 6;
 
     function refPaymentNumberColumn() {
         return {
             data: 'ref_payment_number',
             defaultContent: '-',
-            width: '12%',
+            className: 'col-cash-nowrap',
+            width: '10%',
+            visible: type === 'armada' || type === 'sales',
             render: function (data) {
                 if (!data) return '<span class="text-muted">-</span>';
                 return $('<div>').text(data).html();
@@ -140,9 +147,26 @@
         };
     }
 
+    function refShipmentColumn() {
+        return {
+            data: 'ref_shipment_no_doc',
+            defaultContent: '-',
+            className: 'col-cash-nowrap',
+            width: '10%',
+            visible: type === 'armada',
+            render: function (data, typeName, row) {
+                var val = data || (row && row.ref_shipment_id) || '';
+                if (!val) return '<span class="text-muted">-</span>';
+                return $('<div>').text(val).html();
+            },
+        };
+    }
+
     function syncRefPaymentNumberColumn() {
         if (!table) return;
         table.column(REF_PAYMENT_NUMBER_COLUMN).visible(type === 'armada' || type === 'sales', false);
+        table.column(REF_SHIPMENT_COLUMN).visible(type === 'armada', false);
+        table.columns.adjust();
     }
 
     function setCashRefPaymentNumber(modal, value) {
@@ -156,10 +180,12 @@
     });
 
     function setupCashTypeUi() {
+        $('#tableCash-wrap').attr('data-cash-type', type || 'admin');
+
         if (type === 'admin' || type === 'gudang') {
             $('#tableCash thead th').eq(3).text('Staff');
             $('.filter_person').html(`
-                <label class="form-label mb-1">Staff</label>
+                <label class="form-label" for="filter_staff_id">Staff</label>
                 <select class="form-select" id="filter_staff_id"></select>
             `);
             autocompleteStaff('#filter_staff_id');
@@ -170,13 +196,13 @@
         if (type === 'armada') {
             $('#tableCash thead th').eq(3).text('Armada');
             $('.filter_person').html(`
-                <label class="form-label mb-1">Armada</label>
+                <label class="form-label" for="filter_customer_id">Armada</label>
                 <select class="form-select" id="filter_customer_id"></select>
             `);
             $('.info_card').html(`
-                <div class="fw-bold text-end text-black p-0">
-                    <i class="fe fe-dollar-sign"></i> Kas Armada : <span id="totalArmada">Rp 0</span>
-                </div>
+                <span class="cash-summary-icon"><i class="fe fe-dollar-sign"></i></span>
+                <span class="cash-summary-label">Kas Armada :</span>
+                <span class="cash-summary-value" id="totalArmada">Rp 0</span>
             `);
             autocompleteCustomer('#filter_customer_id');
             $('.total-summary').show();
@@ -186,13 +212,13 @@
         if (type === 'sales') {
             $('#tableCash thead th').eq(3).text('Sales');
             $('.filter_person').html(`
-                <label class="form-label mb-1">Sales</label>
+                <label class="form-label" for="filter_sales_id">Sales</label>
                 <select class="form-select" id="filter_sales_id"></select>
             `);
             $('.info_card').html(`
-                <div class="fw-bold text-end text-black p-0">
-                    <i class="fe fe-dollar-sign"></i> Kas Sales : <span id="totalSales">Rp 0</span>
-                </div>
+                <span class="cash-summary-icon"><i class="fe fe-dollar-sign"></i></span>
+                <span class="cash-summary-label">Kas Sales :</span>
+                <span class="cash-summary-value" id="totalSales">Rp 0</span>
             `);
             autocompleteStaffSales('#filter_sales_id');
             $('.total-summary').show();
@@ -339,7 +365,7 @@
             },
             complete: function (_xhr, status) {
                 if (status === 'abort') return;
-                if (!cashTableReady) hideCashSkeleton();
+                if (cashTableReady) setCashTableLoading(false);
             },
         });
     }
@@ -873,21 +899,23 @@
 
         var column = [
             cashControlColumn(),
-            { data: 'date', width: '12%' },
-            { data: 'status_text', width: '13%' },
+            { data: 'date', className: 'col-cash-nowrap', width: '8%' },
+            { data: 'status_text', width: '9%' },
             personColumn(),
             notesColumn(),
             refPaymentNumberColumn(),
-            { data: 'debit_text', className: 'text-end', width: '15%' },
-            { data: 'credit_text', className: 'text-end', width: '15%' },
-            { data: 'created_by_name', defaultContent: '-', render: function (data) { return typeof renderCreatedByName === 'function' ? renderCreatedByName(data) : data; } },
-            { data: 'acc_by_name', defaultContent: '-' },
-            { data: 'action', className: 'd-flex align-items-center', width: '80px' },
+            refShipmentColumn(),
+            { data: 'debit_text', className: 'text-end col-cash-nowrap', width: '9%' },
+            { data: 'credit_text', className: 'text-end col-cash-nowrap', width: '9%' },
+            { data: 'created_by_name', width: '6%', defaultContent: '-', render: function (data) { return typeof renderCreatedByName === 'function' ? renderCreatedByName(data) : data; } },
+            { data: 'acc_by_name', width: '6%', defaultContent: '-' },
+            { data: 'action', className: 'd-flex align-items-center', width: '84px' },
         ];
         var searchText = getCashSearchText();
 
         table = $('#tableCash').DataTable({
             destroy: true,
+            autoWidth: false,
             processing: true,
             serverSide: true,
             deferRender: true,
@@ -915,9 +943,15 @@
                 cashOperasionalAjax(data, callback);
             },
             initComplete: function () {
-                $('.dataTables_filter').appendTo('#tableSearch');
-                $('.dataTables_filter').appendTo('.search-input');
-                $('.dataTables_filter label').prepend('<i class="fa fa-search"></i> ');
+                var $filter = $('#tableCash_wrapper .dataTables_filter');
+                if ($('#tableSearch').length) {
+                    $filter.appendTo('#tableSearch');
+                } else if ($('.search-input').length) {
+                    $filter.appendTo('.search-input');
+                }
+                if (!$filter.find('label i.fa-search').length) {
+                    $filter.find('label').prepend('<i class="fa fa-search"></i> ');
+                }
                 hideCashSkeleton();
             },
             drawCallback: function () {
@@ -935,8 +969,9 @@
                 beginCashTableLoad();
             })
             .on('xhr.dt.cashLoad', function () {
-                setCashTableLoading(false);
-                hideCashSkeleton();
+                if (cashTableReady) {
+                    setCashTableLoading(false);
+                }
             });
     }
 
@@ -3160,32 +3195,74 @@
         }
     });
 
-    $(document).on('change', '#start_date', function(){
-        dates = [];
-        var start = $('#start_date').val();
-        var end = $('#end_date').val();
-        dates.push(start);
-        dates.push(end);
-        if (type=="admin") refreshCashAdmin();
-        else if (type=="gudang") refreshCashGudang();
-        else if (type=="armada") refreshCashArmada();
-        else if (type=="sales") refreshCashSales();
-    })
-    $(document).on('change', '#end_date', function(){
-        dates = [];
-        var start = $('#start_date').val();
-        var end = $('#end_date').val();
-        dates.push(start);
-        dates.push(end);
-        if (type=="admin") refreshCashAdmin();
-        else if (type=="gudang") refreshCashGudang();
-        else if (type=="armada") refreshCashArmada();
-        else if (type=="sales") refreshCashSales();
-    })
+    function initCashDateRangePicker() {
+        var $dr = $('#filter_date_range');
+        if (!$dr.length || typeof $dr.daterangepicker !== 'function' || typeof moment !== 'function') return;
+        $dr.daterangepicker(
+            {
+                autoUpdateInput: false,
+                alwaysShowCalendars: true,
+                showDropdowns: true,
+                locale: {
+                    format: 'DD-MM-YYYY',
+                    separator: ' — ',
+                    applyLabel: 'Terapkan',
+                    cancelLabel: 'Hapus',
+                    fromLabel: 'Dari',
+                    toLabel: 'Sampai',
+                    customRangeLabel: 'Kustom',
+                    daysOfWeek: ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'],
+                    monthNames: [
+                        'Januari',
+                        'Februari',
+                        'Maret',
+                        'April',
+                        'Mei',
+                        'Juni',
+                        'Juli',
+                        'Agustus',
+                        'September',
+                        'Oktober',
+                        'November',
+                        'Desember',
+                    ],
+                    firstDay: 1,
+                },
+                ranges: {
+                    'Hari Ini': [moment(), moment()],
+                    Kemarin: [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                    '7 Hari Terakhir': [moment().subtract(6, 'days'), moment()],
+                    '30 Hari Terakhir': [moment().subtract(29, 'days'), moment()],
+                    'Bulan Ini': [moment().startOf('month'), moment().endOf('month')],
+                    'Bulan Lalu': [
+                        moment().subtract(1, 'month').startOf('month'),
+                        moment().subtract(1, 'month').endOf('month'),
+                    ],
+                },
+            },
+            function (startDate, endDate) {
+                dates = [startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD')];
+            }
+        );
+        $dr.on('apply.daterangepicker', function (ev, picker) {
+            $(this).val(picker.startDate.format('DD-MM-YYYY') + ' — ' + picker.endDate.format('DD-MM-YYYY'));
+            dates = [picker.startDate.format('YYYY-MM-DD'), picker.endDate.format('YYYY-MM-DD')];
+            reloadCashOperationalTable();
+        });
+        $dr.on('cancel.daterangepicker', function () {
+            $(this).val('');
+            dates = null;
+            reloadCashOperationalTable();
+        });
+        $dr.val('');
+    }
+    $(function () {
+        initCashDateRangePicker();
+    });
+
     $(document).on('click', '.btn-clear', function(){
         dates = null;
-        $('#start_date').val("");
-        $('#end_date').val("");
+        $('#filter_date_range').val('');
         $('#filter_staff_id').empty();
         $('#filter_customer_id').empty();
         $('#filter_sales_id').empty();

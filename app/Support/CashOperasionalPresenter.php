@@ -237,6 +237,8 @@ class CashOperasionalPresenter
             'cr_notes' => $row->cr_notes ?? '',
             'ref_payment_id' => $row->ref_payment_id ?? null,
             'ref_payment_number' => $row->ref_payment_number ?? null,
+            'ref_shipment_id' => $row->ref_shipment_id ?? null,
+            'ref_shipment_no_doc' => $row->ref_shipment_no_doc ?? null,
             'ref_direction' => isset($row->ref_direction) ? (int) $row->ref_direction : null,
             'cr_type' => (int) ($row->cr_type ?? 0),
             'cr_aksi' => (int) ($row->cr_aksi ?? 0),

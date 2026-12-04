@@ -121,6 +121,8 @@ class CashOperasionalDataTable
             'cash_id' => null,
             'cr_id' => null,
             'dates' => null,
+            'ref_payment_number' => null,
+            'ref_shipment' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -140,6 +142,18 @@ class CashOperasionalDataTable
         }
         if ($data['cr_id']) {
             $base->where('cr_id', '=', $data['cr_id']);
+        }
+        $refPayment = trim((string) ($data['ref_payment_number'] ?? ''));
+        if ($refPayment !== '') {
+            $base->where('ref_payment_number', 'like', '%' . $refPayment . '%');
+        }
+        $refShipment = trim((string) ($data['ref_shipment'] ?? ''));
+        if ($refShipment !== '') {
+            $likeShp = '%' . $refShipment . '%';
+            $base->where(function ($q) use ($likeShp) {
+                $q->where('ref_shipment_no_doc', 'like', $likeShp)
+                    ->orWhere('ref_shipment_id', 'like', $likeShp);
+            });
         }
         self::applyDateFilter($base, 'cr_date', $data['dates']);
 
@@ -188,6 +202,7 @@ class CashOperasionalDataTable
             'cash_id' => null,
             'cs_id' => null,
             'dates' => null,
+            'ref_payment_number' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -204,6 +219,10 @@ class CashOperasionalDataTable
         }
         if ($data['cs_id']) {
             $base->where('cs_id', '=', $data['cs_id']);
+        }
+        $refPayment = trim((string) ($data['ref_payment_number'] ?? ''));
+        if ($refPayment !== '') {
+            $base->where('ref_payment_number', 'like', '%' . $refPayment . '%');
         }
         self::applyDateFilter($base, 'cs_date', $data['dates']);
 
@@ -321,6 +340,8 @@ class CashOperasionalDataTable
             $q->where('cr_notes', 'like', $like)
                 // GitHub #216: Ref. Pembayaran (PB/…) bisa dicari.
                 ->orWhere('ref_payment_number', 'like', $like)
+                ->orWhere('ref_shipment_no_doc', 'like', $like)
+                ->orWhere('ref_shipment_id', 'like', $like)
                 ->orWhereExists(function ($sq) use ($like) {
                     $sq->select(DB::raw(1))
                         ->from('customers')

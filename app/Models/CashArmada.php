@@ -123,6 +123,9 @@ class CashArmada extends Model
         $t->ref_payload_hash = $data["ref_payload_hash"] ?? null;
         // No. Dokumen Pembayaran PMO (GitHub #216) — opsional, juga hanya dari External API.
         $t->ref_payment_number = $data["ref_payment_number"] ?? null;
+        // Ref. Pengiriman PMO — hanya dari header POST /payments/cash (payment_type 1).
+        $t->ref_shipment_id = $data["ref_shipment_id"] ?? null;
+        $t->ref_shipment_no_doc = $data["ref_shipment_no_doc"] ?? null;
         $t->customer_id = $data["customer_id"];
         $t->cash_id = $data["cash_id"];
         $t->cr_date = $data['cr_date'] ?? now();
