@@ -328,15 +328,15 @@
                         </button>
                     </li>
                     <li class="nav-item flex-shrink-0" role="presentation">
-                        <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="scheduled-tab" data-bs-toggle="tab"
-                            data-bs-target="#scheduled-pane" type="button" role="tab">
-                            <i class="fe fe-calendar"></i> Dijadwalkan
-                        </button>
-                    </li>
-                    <li class="nav-item flex-shrink-0" role="presentation">
                         <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
                             data-bs-target="#customer-return-pane" type="button" role="tab">
                             <i class="fe fe-rotate-ccw"></i> Pengembalian
+                        </button>
+                    </li>
+                    <li class="nav-item flex-shrink-0" role="presentation">
+                        <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="scheduled-tab" data-bs-toggle="tab"
+                            data-bs-target="#scheduled-pane" type="button" role="tab">
+                            <i class="fe fe-calendar"></i> Dijadwalkan
                         </button>
                     </li>
                 </ul>
