@@ -147,6 +147,8 @@
         };
     }
 
+    // Dompet Virtual Armada: tampilkan nomor dokumen saja (ref_shipment_no_doc),
+    // jangan fallback ke ref_shipment_id (id internal PMO).
     function refShipmentColumn() {
         return {
             data: 'ref_shipment_no_doc',
@@ -154,8 +156,8 @@
             className: 'col-cash-nowrap',
             width: '10%',
             visible: type === 'armada',
-            render: function (data, typeName, row) {
-                var val = data || (row && row.ref_shipment_id) || '';
+            render: function (data) {
+                var val = (data || '').toString().trim();
                 if (!val) return '<span class="text-muted">-</span>';
                 return $('<div>').text(val).html();
             },
