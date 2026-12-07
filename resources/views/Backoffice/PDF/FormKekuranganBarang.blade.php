@@ -378,7 +378,7 @@
                 <div class="company-contact">{{ $company_contact ?? 'Sidoarjo, Jawa Timur • Sistem ERP Pegasus' }}</div>
             </td>
             <td class="header-right" style="width: 220px; vertical-align: middle;">
-                <div class="doc-code">FORM-OPS-BG</div>
+                <div class="doc-code">FORM-OPS-37</div>
                 <div class="doc-title">FORM KEKURANGAN BARANG</div>
                 <div class="doc-no">No. Dokumen: <span>{{ $doc_number }}</span></div>
             </td>
@@ -543,7 +543,7 @@
                 Dicetak oleh: {{ $printed_by ?? '-' }} • {{ $printed_at ?? '' }} • Sistem ERP Pegasus
             </td>
             <td class="footer-right">
-                FORM-OPS-BG • Dokumen Sah {{ $company_name ?? 'Pegasus' }}
+                FORM-OPS-37 • Dokumen Sah {{ $company_name ?? 'Pegasus' }}
             </td>
         </tr>
     </table>
