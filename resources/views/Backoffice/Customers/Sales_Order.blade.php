@@ -38,6 +38,65 @@
             background: #dce8f6;
         }
 
+        /* Footer modal Detail Pengiriman — tombol cetak bergaya Production Planning (.pg-btn-print--soft) */
+        #add_sales_order .pg-modal-footer .btn-so-print-detail,
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 42px;
+            padding: 0 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-detail i,
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage i {
+            font-size: 14px;
+            line-height: 1;
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-detail {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            box-shadow: 0 1px 2px rgba(29, 78, 216, 0.06);
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-detail:hover,
+        #add_sales_order .pg-modal-footer .btn-so-print-detail:focus {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e40af;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.14);
+            transform: translateY(-1px);
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-detail:active {
+            transform: translateY(0);
+            background: #bfdbfe;
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage {
+            background: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            box-shadow: 0 1px 2px rgba(180, 83, 9, 0.06);
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage:hover,
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage:focus {
+            background: #fef3c7;
+            border-color: #fcd34d;
+            color: #92400e;
+            box-shadow: 0 4px 10px rgba(217, 119, 6, 0.16);
+            transform: translateY(-1px);
+        }
+        #add_sales_order .pg-modal-footer .btn-so-print-shortage:active {
+            transform: translateY(0);
+            background: #fde68a;
+        }
+
         /* Filter Card Styling */
         .sales-order-filter,
         .customer-return-filter {
@@ -85,6 +144,7 @@
         }
 
         #tableSalesOrder tbody td a.btn-action-icon,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon,
         #tableCustomerReturn tbody td a.btn-action-icon {
             width: 34px !important;
             height: 34px !important;
@@ -93,15 +153,101 @@
             border-radius: 8px !important;
         }
 
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail {
+            background-color: #f5f3ff !important;
+            border: 1px solid #ddd6fe !important;
+            color: #7c3aed !important;
+        }
+
+        /* Badge penanda kekurangan stok di kolom Status (status 4 + has_shortage_doc) */
+        #tableSalesOrder tbody td .badge.so-shortage-badge,
+        #tableSalesOrderScheduled tbody td .badge.so-shortage-badge {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 4px;
+            background-color: #fff7ed;
+            color: #c2410c;
+            border: 1px solid #fdba74;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 11px;
+            line-height: 1.1;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            cursor: help;
+            box-shadow: 0 1px 2px rgba(194, 65, 12, 0.08);
+            transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        #tableSalesOrder tbody td .badge.so-shortage-badge:hover,
+        #tableSalesOrderScheduled tbody td .badge.so-shortage-badge:hover {
+            background-color: #ffedd5;
+            border-color: #fb923c;
+            box-shadow: 0 2px 6px rgba(194, 65, 12, 0.14);
+        }
+        #tableSalesOrder tbody td .badge.so-shortage-badge i,
+        #tableSalesOrderScheduled tbody td .badge.so-shortage-badge i {
+            font-size: 11px;
+            line-height: 1;
+        }
+
+        /* Highlight lembut baris dengan kekurangan stok (tidak ganggu baris normal) */
+        #tableSalesOrder tbody tr:has(.so-shortage-badge),
+        #tableSalesOrderScheduled tbody tr:has(.so-shortage-badge) {
+            background-color: rgba(255, 247, 237, 0.45);
+        }
+        #tableSalesOrder tbody tr:has(.so-shortage-badge) td:first-child,
+        #tableSalesOrderScheduled tbody tr:has(.so-shortage-badge) td:first-child {
+            box-shadow: inset 3px 0 0 #fb923c;
+        }
+        #tableSalesOrder tbody tr:has(.so-shortage-badge):hover,
+        #tableSalesOrderScheduled tbody tr:has(.so-shortage-badge):hover {
+            background-color: rgba(255, 237, 213, 0.55) !important;
+        }
+
+        /* Form Kekurangan — ikon PDF merah pastel (gaya soft Production Planning) */
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_shortage,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_shortage {
+            background-color: #fef2f2 !important;
+            border: 1px solid #fecaca !important;
+            color: #dc2626 !important;
+            box-shadow: 0 1px 2px rgba(220, 38, 38, 0.08);
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+        }
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_shortage:hover,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_shortage:hover,
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_shortage:focus,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_shortage:focus {
+            background-color: #fee2e2 !important;
+            border-color: #f87171 !important;
+            color: #b91c1c !important;
+            box-shadow: 0 4px 10px rgba(220, 38, 38, 0.16);
+            transform: translateY(-1px);
+        }
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_shortage:active,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_shortage:active {
+            transform: translateY(0);
+            background-color: #fecaca !important;
+        }
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail:hover,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail:hover {
+            background-color: #7c3aed !important;
+            border-color: #7c3aed !important;
+            color: #ffffff !important;
+        }
+
         /* DataTable styling — match standard Pegasus / Kanakku theme */
         /* min-width >= total lebar kolom (JS columns.width) supaya wrapper scroll, bukan menyempit lalu tumpang-tindih */
         #tableSalesOrder,
+        #tableSalesOrderScheduled,
         #tableCustomerReturn {
             width: 100% !important;
             table-layout: fixed;
         }
 
-        #tableSalesOrder {
+        #tableSalesOrder,
+        #tableSalesOrderScheduled {
             min-width: 1290px; /* >= total lebar kolom JS (columns.width) */
         }
 
@@ -111,6 +257,8 @@
 
         #tableSalesOrder th,
         #tableSalesOrder td,
+        #tableSalesOrderScheduled th,
+        #tableSalesOrderScheduled td,
         #tableCustomerReturn th,
         #tableCustomerReturn td {
             white-space: normal !important;
@@ -121,6 +269,7 @@
         }
 
         #tableSalesOrder tbody td .badge,
+        #tableSalesOrderScheduled tbody td .badge,
         #tableCustomerReturn tbody td .badge {
             display: inline-block;
             max-width: 100%;
@@ -131,13 +280,16 @@
         }
 
         #tableSalesOrder tbody td,
+        #tableSalesOrderScheduled tbody td,
         #tableCustomerReturn tbody td {
             color: #475569;
             font-size: 13px;
         }
 
         #tableSalesOrder td:last-child,
-        #tableSalesOrder th:last-child {
+        #tableSalesOrder th:last-child,
+        #tableSalesOrderScheduled td:last-child,
+        #tableSalesOrderScheduled th:last-child {
             white-space: nowrap !important;
             width: 155px !important; /* muat 4 ikon aksi @34px + gap, sama JS columns.width */
             text-align: center;
@@ -155,22 +307,40 @@
         }
 
         #tableSalesOrder td:last-child,
+        #tableSalesOrderScheduled td:last-child,
         #tableCustomerReturn td:last-child {
             overflow: visible;
         }
 
         #tableSalesOrder td:last-child a,
+        #tableSalesOrderScheduled td:last-child a,
         #tableCustomerReturn td:last-child a {
             display: inline-flex !important;
             align-items: center;
         }
 
         #tableSalesOrder tbody tr,
+        #tableSalesOrderScheduled tbody tr,
         #tableCustomerReturn tbody tr {
             border-bottom: 1px solid #f1f5f9;
         }
 
+        /* Search/length DataTables di dalam wrap — jangan sampai float pecah layout */
+        #tableSalesOrder_wrapper .dataTables_filter,
+        #tableSalesOrderScheduled_wrapper .dataTables_filter,
+        #tableSalesOrder_wrapper .dataTables_length,
+        #tableSalesOrderScheduled_wrapper .dataTables_length {
+            float: none;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        #tableSalesOrder_wrapper,
+        #tableSalesOrderScheduled_wrapper {
+            width: 100%;
+        }
+
         #tableSalesOrder-wrap,
+        #tableSalesOrderScheduled-wrap,
         #tableCustomerReturn-wrap {
             position: relative;
             border: 1px solid #e2e8f0;
@@ -180,12 +350,14 @@
         }
 
         #tableSalesOrder-wrap.is-loading tbody,
+        #tableSalesOrderScheduled-wrap.is-loading tbody,
         #tableCustomerReturn-wrap.is-loading tbody {
             opacity: 0.45;
             pointer-events: none;
         }
 
         #tableSalesOrder_wrapper .dataTables_processing,
+        #tableSalesOrderScheduled_wrapper .dataTables_processing,
         #tableCustomerReturn_wrapper .dataTables_processing {
             position: absolute !important;
             top: 0 !important;
@@ -210,16 +382,19 @@
         }
 
         #tableSalesOrder-wrap:not(.is-loading) .dataTables_processing,
+        #tableSalesOrderScheduled-wrap:not(.is-loading) .dataTables_processing,
         #tableCustomerReturn-wrap:not(.is-loading) .dataTables_processing {
             display: none !important;
         }
 
         #tableSalesOrder-wrap.is-loading .dataTables_processing,
+        #tableSalesOrderScheduled-wrap.is-loading .dataTables_processing,
         #tableCustomerReturn-wrap.is-loading .dataTables_processing {
             display: flex !important;
         }
 
         #tableSalesOrder_wrapper .dataTables_processing > div,
+        #tableSalesOrderScheduled_wrapper .dataTables_processing > div,
         #tableCustomerReturn_wrapper .dataTables_processing > div {
             display: inline-flex;
             align-items: center;
@@ -242,6 +417,14 @@
 
         #tableSalesModal .so-retail-warehouse + .select2-container {
             min-width: 200px;
+        }
+
+        /* QC buta: baris error (qty/satuan salah) — highlight seluruh row */
+        #add_sales_order #tableSalesModal tr.so-confirm-row-error > td {
+            background-color: #fef2f2 !important;
+        }
+        #add_sales_order #tableSalesModal tr.so-confirm-row-error:hover > td {
+            background-color: #fee2e2 !important;
         }
 
         #tableSalesModal .so-main-warehouse {
@@ -463,6 +646,35 @@
                                 <div class="card-body">
                                     {{-- Status PMO 4 (Dijadwalkan), ditarik dari /getSalesOrder dengan status dikunci --}}
                                     <div class="table-responsive position-relative dt-pending" id="tableSalesOrderScheduled-wrap">
+                                        <div class="dt-skeleton" aria-hidden="true">
+                                            <div style="padding: 16px 25px;">
+                                                <span class="skel-text" style="width: 250px; height: 38px; border-radius: 20px;"></span>
+                                            </div>
+                                            <div class="dt-skeleton-head" style="grid-template-columns: 17% 11% 10% 15% 15% 11% 11% 10%;">
+                                                <span style="width:50%"></span>
+                                                <span style="width:60%"></span>
+                                                <span style="width:50%"></span>
+                                                <span style="width:60%"></span>
+                                                <span style="width:50%"></span>
+                                                <span style="width:60%"></span>
+                                                <span style="width:60%"></span>
+                                                <span style="width:50%"></span>
+                                            </div>
+                                            <div class="dt-skeleton-body">
+                                                @for ($i = 0; $i < 5; $i++)
+                                                    <div class="dt-skeleton-row" style="grid-template-columns: 17% 11% 10% 15% 15% 11% 11% 10%;">
+                                                        <span class="skel-text" style="width:70%"></span>
+                                                        <span class="skel-text" style="width:70%"></span>
+                                                        <span class="skel-text" style="width:60%"></span>
+                                                        <span class="skel-text" style="width:80%"></span>
+                                                        <span class="skel-badge" style="width:60%;justify-self:center"></span>
+                                                        <span class="skel-text" style="width:60%"></span>
+                                                        <span class="skel-text" style="width:60%"></span>
+                                                        <span class="skel-text" style="width:50%"></span>
+                                                    </div>
+                                                @endfor
+                                            </div>
+                                        </div>
                                         <table class="table table-center table-hover" id="tableSalesOrderScheduled">
                                             <thead class="thead-light">
                                                 <tr>

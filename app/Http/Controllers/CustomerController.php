@@ -61,7 +61,9 @@ class CustomerController extends Controller
                 'sales_orders.so_id',
                 'sales_orders.so_number',
                 'sales_orders.so_date',
+                'sales_orders.status',
                 'sales_orders.ref_shipment_id',
+                'sales_orders.so_ref_number',
                 'sales_orders.retail_warehouse_id',
                 'sales_orders.notes',
                 'c.customer_notes as armada_name',
@@ -71,6 +73,10 @@ class CustomerController extends Controller
             ->first();
         if (! $so) {
             abort(404, 'Pengiriman tidak ditemukan.');
+        }
+        // Form Kekurangan hanya untuk pengiriman yang masih Dijadwalkan.
+        if ((int) $so->status !== 4) {
+            abort(404, 'Form Kekurangan hanya tersedia untuk pengiriman berstatus Dijadwalkan.');
         }
 
         $unitIds = collect($doc->items ?? [])->pluck('unit_id')->filter()->unique()->values()->all();
@@ -189,7 +195,7 @@ class CustomerController extends Controller
 
         // Logo dari Company Setting (settings.logo — path upload hasil Simpan Perubahan)
         $logoBase64 = $this->resolveCompanyLogoBase64(
-            (string) ($setting['logo'] ?? $setting['company_logo'] ?? '')
+            $this->resolveCompanyLogoSettingPath($setting)
         );
 
         $docDate = $doc->created_at ? Carbon::parse($doc->created_at)->translatedFormat('d F Y') : Carbon::now()->translatedFormat('d F Y');
@@ -214,7 +220,8 @@ class CustomerController extends Controller
                 trim((string) ($so->armada_pic ?? '')),
                 trim((string) ($so->armada_name ?? ''))
             ),
-            'ref_shipment_id' => $so->ref_shipment_id ?? $doc->ref_shipment_id ?? '—',
+            // Tampilkan no dokumen pengiriman (so_ref_number), bukan id internal PMO.
+            'ref_shipment_no' => trim((string) ($so->so_ref_number ?? '')) ?: '—',
             'warehouse_name' => $warehouseName,
             'kepala_gudang_name' => $kepalaGudangName,
             'notes' => $doc->notes ?? $so->notes ?? null,
@@ -233,6 +240,149 @@ class CustomerController extends Controller
         return $pdf->stream('Form_Kekurangan_Barang_'.$doc->doc_number.'.pdf');
     }
 
+    /** PDF detail lengkap satu pengiriman (semua item). Kode dokumen sementara FORM-OPS-DETAIL. */
+    public function printShipmentDetail(int $soId)
+    {
+        $so = SalesOrder::query()
+            ->from('sales_orders')
+            ->leftJoin('customers as c', 'c.customer_id', '=', 'sales_orders.so_customer')
+            ->where('sales_orders.so_id', $soId)
+            ->where('sales_orders.status', '>=', 1)
+            ->select([
+                'sales_orders.so_id',
+                'sales_orders.so_number',
+                'sales_orders.so_invoice_no',
+                'sales_orders.so_ref_number',
+                'sales_orders.so_date',
+                'sales_orders.ref_shipment_id',
+                'sales_orders.retail_warehouse_id',
+                'sales_orders.notes',
+                'c.customer_notes as armada_name',
+                'c.customer_code as armada_code',
+                'c.customer_pic as armada_pic',
+            ])
+            ->first();
+        if (! $so) {
+            abort(404, 'Pengiriman tidak ditemukan.');
+        }
+
+        $details = (new SalesOrderDetail())->enrichDetailsCollection(
+            SalesOrderDetail::query()
+                ->where('so_id', $soId)
+                ->where('status', 1)
+                ->orderBy('sod_id')
+                ->get()
+        );
+
+        $items = [];
+        $totalQty = 0;
+        foreach ($details as $d) {
+            $qty = (float) ($d->sod_qty ?? 0);
+            $totalQty += $qty;
+            $nama = trim((string) ($d->sod_nama ?? ''));
+            $variant = trim((string) ($d->sod_variant ?? ''));
+            if ($variant !== '' && stripos($nama, $variant) === false) {
+                $nama = trim($nama.' '.$variant);
+            }
+            $unitLabel = trim((string) ($d->unit_name ?? ''));
+            if ($unitLabel === '') {
+                $unitLabel = '—';
+            }
+            $sku = trim((string) ($d->sod_sku ?? ''));
+            $items[] = [
+                'sku' => $sku !== '' ? $sku : '—',
+                'nama' => $nama !== '' ? $nama : ($sku !== '' ? $sku : '—'),
+                'unit' => $unitLabel,
+                'qty' => $qty,
+            ];
+        }
+
+        $warehouseId = (int) ($so->retail_warehouse_id ?? 0);
+        if ($warehouseId <= 0) {
+            $warehouseId = (int) ProductStock::resolveWarehouseId(null);
+        }
+        $warehouseName = 'Gudang Pusat / Utama';
+        if ($warehouseId > 0) {
+            $wh = Warehouse::query()->whereKey($warehouseId)->first();
+            if ($wh && ! empty($wh->warehouse_name)) {
+                $warehouseName = $wh->warehouse_name;
+            }
+        }
+        $kepalaGudangName = Warehouse::kepalaCabangName($warehouseId > 0 ? $warehouseId : null, true);
+
+        $u = session()->get('user') ?? Session::get('user');
+        $printedBy = $u ? ($u->staff_name ?? $u->name ?? 'Admin') : 'Admin';
+        $printedAt = Carbon::now()->translatedFormat('d F Y H:i');
+
+        $setting = (new Setting())->getSetting([
+            'select' => [
+                'logo',
+                'company_logo',
+                'company_name',
+                'company_address',
+                'company_phone',
+                'company_email',
+                'city_name',
+                'state_name',
+            ],
+        ]);
+        $companyName = trim((string) ($setting['company_name'] ?? '')) ?: 'PEGASUS HIKARI INDONESIA';
+        $companyAddress = trim((string) ($setting['company_address'] ?? '')) ?: 'Pergudangan Meiko Abadi 2, Blok A8 - 9, Jl. Industri, Buduran, Sidoarjo';
+        $city = trim((string) ($setting['city_name'] ?? ''));
+        $state = trim((string) ($setting['state_name'] ?? ''));
+        $phone = trim((string) ($setting['company_phone'] ?? ''));
+        $companyContactParts = array_values(array_filter([
+            $city !== '' || $state !== '' ? trim($city.($city && $state ? ', ' : '').$state) : null,
+            $phone !== '' ? 'Telp. '.$phone : null,
+            'Sistem ERP Pegasus',
+        ]));
+        $companyContact = $companyContactParts !== []
+            ? implode(' • ', $companyContactParts)
+            : 'Sidoarjo, Jawa Timur • Sistem ERP Pegasus';
+        $companyCity = $city !== '' ? $city : 'Sidoarjo';
+        $logoBase64 = $this->resolveCompanyLogoBase64(
+            $this->resolveCompanyLogoSettingPath($setting)
+        );
+
+        $soDate = $so->so_date ? Carbon::parse($so->so_date)->translatedFormat('d F Y') : '—';
+        $docNumber = 'SO-'.(string) ($so->so_number ?: $so->so_id);
+
+        $param = [
+            'company_name' => $companyName,
+            'company_address' => $companyAddress,
+            'company_contact' => $companyContact,
+            'company_city' => $companyCity,
+            'doc_number' => $docNumber,
+            'doc_date' => Carbon::now()->translatedFormat('d F Y'),
+            'doc_time' => Carbon::now()->format('H:i'),
+            'so_number' => $so->so_number ?? '—',
+            'so_invoice_no' => $so->so_invoice_no ?? '—',
+            'so_ref_number' => $so->so_ref_number ?? '—',
+            'so_date' => $soDate,
+            'armada_name' => $so->armada_name ?? '—',
+            'armada_code' => $so->armada_code ?? '',
+            'armada_pic' => $this->resolveArmadaPicName(
+                trim((string) ($so->armada_pic ?? '')),
+                trim((string) ($so->armada_name ?? ''))
+            ),
+            // Tampilkan no dokumen pengiriman (so_ref_number), bukan id internal PMO.
+            'ref_shipment_no' => trim((string) ($so->so_ref_number ?? '')) ?: '—',
+            'warehouse_name' => $warehouseName,
+            'kepala_gudang_name' => $kepalaGudangName,
+            'notes' => $so->notes ?? null,
+            'items' => $items,
+            'total_qty' => $totalQty,
+            'logo_base64' => $logoBase64,
+            'printed_by' => $printedBy,
+            'printed_at' => $printedAt,
+        ];
+
+        $pdf = Pdf::loadView('Backoffice.PDF.FormDetailPengiriman', $param)
+            ->setPaper('a5', 'portrait');
+
+        return $pdf->stream('Form_Detail_Pengiriman_'.$docNumber.'.pdf');
+    }
+
     /** Nama sopir untuk tanda tangan: customer_pic, atau isi kurung terakhir di notes. */
     private function resolveArmadaPicName(string $pic, string $notes): ?string
     {
@@ -249,6 +399,24 @@ class CustomerController extends Controller
     }
 
     /**
+     * Path logo dari tabel settings (logo / company_logo).
+     * Abaikan nilai kosong / "undefined" / "null" (sering tersimpan dari UI).
+     */
+    private function resolveCompanyLogoSettingPath(array $setting): string
+    {
+        foreach (['logo', 'company_logo'] as $key) {
+            $raw = trim(str_replace('\\', '/', (string) ($setting[$key] ?? '')));
+            if ($raw === '' || in_array(strtolower($raw), ['undefined', 'null', 'none'], true)) {
+                continue;
+            }
+
+            return $raw;
+        }
+
+        return '';
+    }
+
+    /**
      * Logo PDF dari Company Setting (settings.logo / company_logo).
      * WebP dikonversi ke PNG base64 — DomPDF tidak andal render .webp.
      */
@@ -256,7 +424,7 @@ class CustomerController extends Controller
     {
         $candidates = [];
         $path = trim(str_replace('\\', '/', $settingPath));
-        if ($path !== '') {
+        if ($path !== '' && ! in_array(strtolower($path), ['undefined', 'null', 'none'], true)) {
             $path = ltrim($path, '/');
             if (str_starts_with($path, 'public/')) {
                 $path = substr($path, 7);

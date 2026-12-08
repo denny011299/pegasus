@@ -14,7 +14,8 @@ var soConfirmEnteredItems = [];
 var soConfirmInvalidIds = [];
 var soConfirmMismatchIds = [];
 var soConfirmSoId = null;
-var soXhr = null;
+var soXhrMain = null;
+var soXhrScheduled = null;
 var soFilterState = { date_from: "", date_to: "" };
 var soFilterClearing = false;
 // GitHub #136: select yang HARUS luput dari `$(".form-select").not(...).empty()` tiap kali
@@ -82,7 +83,25 @@ function setSoModalMode(kind) {
 function hideSoSaveButton() {
     $(".btn-save").removeClass("d-inline-flex").addClass("d-none");
 }
+function hideSoPrintButtons() {
+    $(".btn-so-print-detail, .btn-so-print-shortage")
+        .addClass("d-none")
+        .attr("href", "#");
+}
+/** Footer modal Lihat: Cetak Detail saja. Form Kekurangan → ikon PDF merah di kolom Aksi (Dijadwalkan). */
+function showSoPrintButtons(data) {
+    var soId = data && data.so_id ? data.so_id : null;
+    if (!soId) {
+        hideSoPrintButtons();
+        return;
+    }
+    $(".btn-so-print-detail")
+        .attr("href", "/shipmentDetail/" + soId + "/print")
+        .removeClass("d-none");
+    $(".btn-so-print-shortage").addClass("d-none").attr("href", "#");
+}
 function showSoSaveButton(label) {
+    hideSoPrintButtons();
     if (label) {
         if ($("#btn_save_text").length) {
             $("#btn_save_text").text(label);
@@ -181,6 +200,7 @@ function openSalesOrderLoadingModal(intent) {
     hideSoAccButtons();
     hideSoQcOpsButtons();
     hideSoSaveButton();
+    hideSoPrintButtons();
     if (intent === "confirm") {
         setSoModalMode("confirm");
         $("#add_sales_order .modal-title").html("Konfirmasi Pengiriman");
@@ -491,6 +511,11 @@ function openSalesOrderDetailModal(data, intent) {
 
     $(".is-invalid").removeClass("is-invalid");
     hideSoSaveButton();
+    if (intent === "view") {
+        showSoPrintButtons(data);
+    } else {
+        hideSoPrintButtons();
+    }
     if (qcOpsMode) {
         setupShipmentQcConfirmInputs(approveType);
     }
@@ -556,6 +581,18 @@ function setupShipmentQcConfirmInputs(approveType) {
     restoreShipmentQcConfirmInputs();
 }
 
+function syncShipmentQcConfirmRowError(sodId) {
+    var id = parseInt(sodId, 10);
+    if (!id) return;
+    var $qty = $('.so-confirm-qty[data-sod-id="' + id + '"]');
+    var $row = $qty.closest("tr");
+    if (!$row.length) return;
+    var hasError =
+        $qty.hasClass("is-invalid") ||
+        $('.so-confirm-unit[data-sod-id="' + id + '"]').hasClass("is-invalid");
+    $row.toggleClass("so-confirm-row-error", hasError);
+}
+
 function setShipmentQcConfirmFieldError($field, msgSel, on, text) {
     var sodId = $field.attr("data-sod-id");
     $field.toggleClass("is-invalid", !!on);
@@ -565,6 +602,7 @@ function setShipmentQcConfirmFieldError($field, msgSel, on, text) {
     if ($msg.length) {
         $msg.text(on ? text || "" : "");
     }
+    syncShipmentQcConfirmRowError(sodId);
 }
 
 function clearShipmentQcConfirmFieldError($field, msgSel) {
@@ -667,9 +705,11 @@ function collectShipmentQcConfirmInputs() {
 
 $(document).on("input", ".so-confirm-qty", function () {
     clearShipmentQcConfirmFieldError($(this), ".so-confirm-qty-msg");
+    syncShipmentQcConfirmRowError($(this).attr("data-sod-id"));
 });
 $(document).on("change", ".so-confirm-unit", function () {
     clearShipmentQcConfirmFieldError($(this), ".so-confirm-unit-msg");
+    syncShipmentQcConfirmRowError($(this).attr("data-sod-id"));
 });
 
 function initSalesOrderProductInput() {
@@ -1190,8 +1230,11 @@ function checkSoStockThenAdd(candidateProducts, onOk, $btn, onFail, pendingProdu
     });
 }
 
-function setSalesOrderTableLoading(isLoading) {
-    var $wrap = $("#tableSalesOrder-wrap");
+function setSalesOrderTableLoading(isLoading, $table) {
+    var $wrap =
+        $table && $table.length
+            ? $table.closest(".table-responsive")
+            : $("#tableSalesOrder-wrap");
     if (!$wrap.length) return;
     $wrap.toggleClass("is-loading", !!isLoading);
 }
@@ -1199,14 +1242,16 @@ function setSalesOrderTableLoading(isLoading) {
 function bindSalesOrderLoadingEvents($table) {
     $table
         .on("preXhr.dt", function () {
-            setSalesOrderTableLoading(true);
+            setSalesOrderTableLoading(true, $table);
         })
         .on("xhr.dt", function () {
             setTimeout(function () {
-                setSalesOrderTableLoading(false);
+                setSalesOrderTableLoading(false, $table);
             }, 0);
         });
 }
+
+/** Search dibiarkan di dalam wrapper DataTables (sDom f…) — jangan dipindah ke .table-top (merusak layout). */
 
 function soMainWarehousesFromDom() {
     var list = [];
@@ -1626,8 +1671,14 @@ function applyDefaultRetailWarehouse(product) {
 }
 
 function salesOrderAjax(data, callback, opts) {
-    if (soXhr && soXhr.readyState !== 4) {
-        soXhr.abort();
+    var isScheduled =
+        opts && opts.status !== undefined && String(opts.status) === "4";
+    var $table = isScheduled
+        ? $("#tableSalesOrderScheduled")
+        : $("#tableSalesOrder");
+    var prevXhr = isScheduled ? soXhrScheduled : soXhrMain;
+    if (prevXhr && prevXhr.readyState !== 4) {
+        prevXhr.abort();
     }
 
     var warehouseId =
@@ -1644,7 +1695,7 @@ function salesOrderAjax(data, callback, opts) {
         return;
     }
 
-    soXhr = $.ajax({
+    var xhr = $.ajax({
         url: "/getSalesOrder",
         type: "GET",
         data: $.extend({}, data, {
@@ -1655,7 +1706,7 @@ function salesOrderAjax(data, callback, opts) {
             source: $("#so_filter_source").val() || "",
         }),
         beforeSend: function () {
-            setSalesOrderTableLoading(true);
+            setSalesOrderTableLoading(true, $table);
         },
         success: function (json) {
             callback(json);
@@ -1672,17 +1723,20 @@ function salesOrderAjax(data, callback, opts) {
             });
         },
         complete: function () {
-            setSalesOrderTableLoading(false);
+            setSalesOrderTableLoading(false, $table);
         },
     });
+    if (isScheduled) soXhrScheduled = xhr;
+    else soXhrMain = xhr;
 }
 
 function renderSoShortageHint(row) {
-    if (!row || !row.has_shortage_doc) return "";
-    // Ikon segitiga peringatan saja; keterangan lewat tooltip hover.
+    // Form Kekurangan hanya relevan saat masih Dijadwalkan (status 4).
+    if (!row || !row.has_shortage_doc || parseInt(row.status, 10) !== 4) return "";
+    // Badge pastel — penanda ada kekurangan barang (styling di Sales_Order.blade.php).
     return (
-        '<span class="d-inline-flex align-items-center justify-content-center" data-bs-toggle="tooltip" data-bs-placement="top" title="Stok produk kurang — klik ikon printer untuk cetak Form Kekurangan Barang" style="width:22px;height:22px;border-radius:50%;background:#fef3c7;border:1px solid #fde68a;color:#b45309;cursor:help;flex-shrink:0;">' +
-        '<i class="fe fe-alert-triangle" style="font-size:12px;"></i></span>'
+        '<span class="badge so-shortage-badge" data-bs-toggle="tooltip" data-bs-placement="top" title="Stok kurang — klik ikon PDF merah di kolom Aksi untuk cetak Form Kekurangan Barang">' +
+        '<i class="fe fe-alert-triangle"></i><span>Kurang</span></span>'
     );
 }
 
@@ -1770,8 +1824,9 @@ function renderSoAction(row) {
     // Satu ikon buka modal konfirmasi (Terima+Tolak di footer) — pola Pengembalian.
     var canApprove = canApproveQc || canApproveOps;
     var canDelete = pending && soRowFlag(row, "can_delete", "delete");
-    // Punya dokumen BG → cetak Form Kekurangan (print saja, tidak masuk PP)
-    var canPrintShortage = canView && !!row.has_shortage_doc;
+    // Dijadwalkan + dokumen BG → cetak Form Kekurangan di kolom Aksi (ikon PDF merah).
+    var canPrintShortage =
+        canView && status === 4 && !!row.has_shortage_doc;
     if (canApprove) {
         var approveLabel = canApproveQc ? "Konfirmasi (Staf QC & Gudang)" : "Konfirmasi (Kepala Operasional)";
         // .btn-action-approve — kelas standar (header.blade.php) yang sudah dipakai Customer_Return.js/
@@ -1793,11 +1848,10 @@ function renderSoAction(row) {
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
     }
     if (canPrintShortage) {
-        // Warna warning supaya beda dari Lihat — sinyal ada Form Kekurangan
         soa +=
             '<a class="btn-action-icon btn_print_shortage" href="/shipmentShortage/' +
             row.so_id +
-            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Form Kekurangan Barang" style="background:#fef3c7;border-color:#fde68a;color:#b45309;"><i class="fe fe-printer" style="font-size:14px;"></i></a>';
+            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Form Kekurangan Barang (PDF)"><i class="fe fe-file-text" style="font-size:14px;"></i></a>';
     }
     if (canDelete) {
         // btn_delete sudah punya warna sendiri dari .btn-action-icon.btn_delete di
@@ -2077,7 +2131,7 @@ function createSalesOrderDataTable($el, fixedStatus) {
         processing: true,
         serverSide: true,
         deferRender: true,
-        bFilter: isMain,
+        bFilter: true,
         sDom: "fBtlpi",
         lengthMenu: [10, 25, 50, 100],
         pageLength: 10,
@@ -2092,10 +2146,14 @@ function createSalesOrderDataTable($el, fixedStatus) {
         language: {
             search: " ",
             sLengthMenu: "_MENU_",
-            searchPlaceholder: "Cari Pengiriman",
+            searchPlaceholder: isMain ? "Cari Pengiriman" : "Cari Dijadwalkan",
             info: "_START_ - _END_ of _TOTAL_ items",
-            emptyTable: "Tidak ada data pengiriman",
-            zeroRecords: "Pengiriman tidak ditemukan",
+            emptyTable: isMain
+                ? "Tidak ada data pengiriman"
+                : "Tidak ada pengiriman dijadwalkan",
+            zeroRecords: isMain
+                ? "Pengiriman tidak ditemukan"
+                : "Pengiriman dijadwalkan tidak ditemukan",
             processing:
                 '<div><span class="spinner-border spinner-border-sm text-primary" role="status"></span><span>Memuat pengiriman...</span></div>',
             paginate: {
@@ -2203,19 +2261,11 @@ function createSalesOrderDataTable($el, fixedStatus) {
             },
         ],
         initComplete: function () {
-            if (isMain) {
-                var $filter = $(".dataTables_filter").last();
-                $filter.appendTo("#tableSearch");
-                $filter.appendTo(".search-input");
-                if (!$filter.find("label .fa-search").length) {
-                    $filter.find("label").prepend('<i class="fa fa-search"></i> ');
-                }
-            }
             $el.closest(".table-responsive").removeClass("dt-pending").addClass("dt-ready");
             dt.columns.adjust();
         },
         drawCallback: function () {
-            setSalesOrderTableLoading(false);
+            setSalesOrderTableLoading(false, $el);
             if (typeof feather !== "undefined") feather.replace();
             dt.columns.adjust();
             if (isMain) maybeOpenDeepLinkModals();
@@ -2241,6 +2291,9 @@ function initScheduledTab() {
             tableScheduled.ajax.reload(null, false);
             tableScheduled.columns.adjust();
         }
+    });
+    $("#shipping-tab").on("shown.bs.tab", function () {
+        if (table) table.columns.adjust();
     });
 }
 

@@ -138,8 +138,8 @@ class SyncShipmentsStep extends ShipmentFlowStep
             $result->skipped++;
             $result->addNotice(
                 $label.': sudah tersentuh approval (atau statusnya sudah maju/Ditolak) di sisi IPM — '
-                .'dilewati, TIDAK ditimpa dari Sync. Hanya shipment yang masih Pending dan belum ada '
-                .'approval sama sekali yang boleh ditulis ulang dari PMO.'
+                .'dilewati, TIDAK ditimpa dari Sync. Hanya shipment Dijadwalkan atau Pending tanpa '
+                .'approval yang boleh ditulis ulang dari PMO.'
             );
 
             return;
