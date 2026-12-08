@@ -131,9 +131,18 @@ class SalesOrder extends Model
         $hasApprovalCols = Schema::hasColumn($this->getTable(), 'qc_approved_by');
         $approvalWh = $hasApprovalCols ? SalesOrderStock::mainWarehouseId() : 0;
         $activeWh = (int) (Session::get('active_warehouse_id') ?? 0);
+        $shortageSoIds = $result->isEmpty()
+            ? []
+            : ShipmentShortageDocument::query()
+                ->whereIn('so_id', $result->pluck('so_id')->all())
+                ->where('status', 1)
+                ->pluck('so_id')
+                ->map(static fn ($id) => (int) $id)
+                ->all();
         foreach ($result as $value) {
             $value->can_view = $canViewAccess;
             $value->can_delete = $canDeleteAccess && (int) $value->status === 1;
+            $value->has_shortage_doc = in_array((int) $value->so_id, $shortageSoIds, true);
             $value->can_approve_qc = false;
             $value->can_approve_ops = false;
             if ($hasApprovalCols && $canViewAccess && (int) $value->status === 1 && $approvalWh > 0 && $approvalUser) {

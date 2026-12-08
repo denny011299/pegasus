@@ -61,7 +61,9 @@ class CustomerController extends Controller
                 'sales_orders.so_id',
                 'sales_orders.so_number',
                 'sales_orders.so_date',
+                'sales_orders.status',
                 'sales_orders.ref_shipment_id',
+                'sales_orders.so_ref_number',
                 'sales_orders.retail_warehouse_id',
                 'sales_orders.notes',
                 'c.customer_notes as armada_name',
@@ -71,6 +73,10 @@ class CustomerController extends Controller
             ->first();
         if (! $so) {
             abort(404, 'Pengiriman tidak ditemukan.');
+        }
+        // Form Kekurangan hanya untuk pengiriman yang masih Dijadwalkan.
+        if ((int) $so->status !== 4) {
+            abort(404, 'Form Kekurangan hanya tersedia untuk pengiriman berstatus Dijadwalkan.');
         }
 
         $unitIds = collect($doc->items ?? [])->pluck('unit_id')->filter()->unique()->values()->all();
@@ -189,7 +195,7 @@ class CustomerController extends Controller
 
         // Logo dari Company Setting (settings.logo — path upload hasil Simpan Perubahan)
         $logoBase64 = $this->resolveCompanyLogoBase64(
-            (string) ($setting['logo'] ?? $setting['company_logo'] ?? '')
+            $this->resolveCompanyLogoSettingPath($setting)
         );
 
         $docDate = $doc->created_at ? Carbon::parse($doc->created_at)->translatedFormat('d F Y') : Carbon::now()->translatedFormat('d F Y');
@@ -214,7 +220,8 @@ class CustomerController extends Controller
                 trim((string) ($so->armada_pic ?? '')),
                 trim((string) ($so->armada_name ?? ''))
             ),
-            'ref_shipment_id' => $so->ref_shipment_id ?? $doc->ref_shipment_id ?? '—',
+            // Tampilkan no dokumen pengiriman (so_ref_number), bukan id internal PMO.
+            'ref_shipment_no' => trim((string) ($so->so_ref_number ?? '')) ?: '—',
             'warehouse_name' => $warehouseName,
             'kepala_gudang_name' => $kepalaGudangName,
             'notes' => $doc->notes ?? $so->notes ?? null,
@@ -334,7 +341,7 @@ class CustomerController extends Controller
             : 'Sidoarjo, Jawa Timur • Sistem ERP Pegasus';
         $companyCity = $city !== '' ? $city : 'Sidoarjo';
         $logoBase64 = $this->resolveCompanyLogoBase64(
-            (string) ($setting['logo'] ?? $setting['company_logo'] ?? '')
+            $this->resolveCompanyLogoSettingPath($setting)
         );
 
         $soDate = $so->so_date ? Carbon::parse($so->so_date)->translatedFormat('d F Y') : '—';
@@ -358,7 +365,8 @@ class CustomerController extends Controller
                 trim((string) ($so->armada_pic ?? '')),
                 trim((string) ($so->armada_name ?? ''))
             ),
-            'ref_shipment_id' => $so->ref_shipment_id ?? '—',
+            // Tampilkan no dokumen pengiriman (so_ref_number), bukan id internal PMO.
+            'ref_shipment_no' => trim((string) ($so->so_ref_number ?? '')) ?: '—',
             'warehouse_name' => $warehouseName,
             'kepala_gudang_name' => $kepalaGudangName,
             'notes' => $so->notes ?? null,
@@ -391,6 +399,24 @@ class CustomerController extends Controller
     }
 
     /**
+     * Path logo dari tabel settings (logo / company_logo).
+     * Abaikan nilai kosong / "undefined" / "null" (sering tersimpan dari UI).
+     */
+    private function resolveCompanyLogoSettingPath(array $setting): string
+    {
+        foreach (['logo', 'company_logo'] as $key) {
+            $raw = trim(str_replace('\\', '/', (string) ($setting[$key] ?? '')));
+            if ($raw === '' || in_array(strtolower($raw), ['undefined', 'null', 'none'], true)) {
+                continue;
+            }
+
+            return $raw;
+        }
+
+        return '';
+    }
+
+    /**
      * Logo PDF dari Company Setting (settings.logo / company_logo).
      * WebP dikonversi ke PNG base64 — DomPDF tidak andal render .webp.
      */
@@ -398,7 +424,7 @@ class CustomerController extends Controller
     {
         $candidates = [];
         $path = trim(str_replace('\\', '/', $settingPath));
-        if ($path !== '') {
+        if ($path !== '' && ! in_array(strtolower($path), ['undefined', 'null', 'none'], true)) {
             $path = ltrim($path, '/');
             if (str_starts_with($path, 'public/')) {
                 $path = substr($path, 7);

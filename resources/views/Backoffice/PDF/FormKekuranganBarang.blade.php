@@ -433,11 +433,11 @@
                             @endif
                         </td>
                     </tr>
-                    @if (!empty($ref_shipment_id) && $ref_shipment_id !== '—')
+                    @if (!empty($ref_shipment_no) && $ref_shipment_no !== '—')
                     <tr>
-                        <td class="meta-label">Ref. Pengiriman ID</td>
+                        <td class="meta-label">Ref. Pengiriman</td>
                         <td class="meta-separator">:</td>
-                        <td class="meta-value mono">{{ $ref_shipment_id }}</td>
+                        <td class="meta-value mono">{{ $ref_shipment_no }}</td>
                     </tr>
                     @endif
                 </table>
