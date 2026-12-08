@@ -309,16 +309,17 @@ class ShipmentController extends Controller
      *   - ref_shipment_id BELUM ada -> buat baris sales_orders + sales_order_details baru,
      *     status SELALU "Pending" (terlepas dari shortage stok) — menunggu approval 2 tahap
      *     admin (Staf QC & Gudang lalu Kepala Operasional) sebelum stok benar-benar dipotong.
+     *   - ref_shipment_id SUDAH ada dan status "Dijadwalkan" (4, hasil PUT /shipments/scheduled)
+     *     -> baris yang SAMA dipromote ke "Pending" (1). Di mata PMO = Berjalan (ipm_status 2).
+     *     Wajib kirim status="onprocess" + ref_shipment_id yang SAMA + items/armada/shipment_date.
      *   - ref_shipment_id SUDAH ada, status "Pending" DAN belum ada satu pun approval/reject
      *     tercatat -> baris yang sama diperbarui (bukan bikin baru), status TETAP "Pending".
      *     Beda antara data tersimpan vs permintaan ditangani lewat detail_handler:
      *       - "force" (bawaan): timpa (armada_code/shipment_date/notes/photos/items).
      *       - "validate": TOLAK dengan galat informatif shipment_detail_mismatch, tidak ada yang
      *         berubah.
-     *   - ref_shipment_id SUDAH ada TAPI sudah pernah di-approve/ditolak sebagian atau
-     *     seluruhnya oleh admin (atau statusnya sudah maju dari "Pending") -> DITOLAK
-     *     SHIPMENT_NOT_UPDATABLE (409), TIDAK menimpa apa pun — begitu proses approval admin
-     *     sudah berjalan, riwayatnya tidak lagi bisa ditulis ulang dari sisi PMO.
+     *   - ref_shipment_id SUDAH ada TAPI sudah pernah di-approve/ditolak / status sudah maju
+     *     (bukan Dijadwalkan/Pending-tanpa-approval) -> DITOLAK SHIPMENT_NOT_UPDATABLE (409).
      *
      * Potong stok TIDAK LAGI terjadi di endpoint ini — itu sekarang murni tanggung jawab
      * approval tahap kedua (Kepala Operasional) di sisi admin Pengiriman.
@@ -412,8 +413,10 @@ class ShipmentController extends Controller
                 $httpStatus = 201;
             } else {
                 $mismatch = $this->diffAgainstExisting($so, $data, $customer, $resolvedItems);
-                if ($mismatch !== []) {
-                    if ($detailHandler === 'validate') {
+                // Dijadwalkan (4) selalu di-promote ke Pending walau items/armada sama.
+                $mustWrite = $mismatch !== [] || (int) $so->status === self::STATUS_SCHEDULED;
+                if ($mustWrite) {
+                    if ($mismatch !== [] && $detailHandler === 'validate') {
                         $photos->cleanup();
 
                         return $this->mismatchError($mismatch);
@@ -437,10 +440,11 @@ class ShipmentController extends Controller
                 }
 
                 $mismatch = $this->diffAgainstExisting($raced, $data, $customer, $resolvedItems);
+                $mustWrite = $mismatch !== [] || (int) $raced->status === self::STATUS_SCHEDULED;
                 if ($mismatch !== [] && $detailHandler === 'validate') {
                     return $this->mismatchError($mismatch);
                 }
-                $so = $mismatch !== []
+                $so = $mustWrite
                     ? DB::transaction(fn () => $this->upsertShippedSo($raced, $data, $customer, $resolvedItems, $photos))
                     : $raced;
             } else {
@@ -475,9 +479,10 @@ class ShipmentController extends Controller
     }
 
     /**
-     * Boleh diupdate lewat POST /shipments/shipped: masih "Pending" DAN belum ada satu pun
-     * approval/reject tercatat dari admin. Begitu approval tahap mana pun sudah jalan (atau
-     * status sudah maju/Ditolak), PMO tidak boleh lagi menulis ulang lewat endpoint ini.
+     * Boleh diupdate lewat POST /shipments/shipped:
+     *   - status "Dijadwalkan" (4), ATAU
+     *   - status "Pending" (1) DAN belum ada approval/reject.
+     * Setelah ACC/tolak / status maju → ditolak.
      */
     private function isShippedUpdatable(SalesOrder $so): bool
     {
@@ -503,8 +508,8 @@ class ShipmentController extends Controller
         return ApiResponse::error(
             ErrorCatalog::SHIPMENT_NOT_UPDATABLE,
             'Pengiriman dengan referensi '.$so->ref_shipment_id.' sudah berstatus "'.$stageLabel.'" di sisi IPM '
-                .'dan tidak bisa diperbarui lagi lewat endpoint ini — hanya bisa selama masih "Pending" dan '
-                .'belum ada approval/penolakan sama sekali dari admin.',
+                .'dan tidak bisa diperbarui lagi lewat endpoint ini — hanya bisa selama masih "Dijadwalkan" '
+                .'atau "Pending" tanpa approval/penolakan dari admin.',
             409,
         );
     }
@@ -856,6 +861,8 @@ class ShipmentController extends Controller
         $so->so_date = $data['shipment_date'];
         $so->notes = $data['notes'] ?? null;
         $so->so_ref_number = $this->normalizeRefNumber($data);
+        // Promote Dijadwalkan (4) → Pending (1); Pending tetap Pending.
+        $so->status = self::STATUS_PENDING;
         $so->save();
 
         $this->replaceDetails($so, $resolvedItems);

@@ -185,6 +185,13 @@
             {{-- ── FOOTER ── --}}
             <div class="modal-footer pg-modal-footer">
               <button type="button" data-bs-dismiss="modal" class="btn pg-btn-cancel">Batal</button>
+              {{-- Cetak PDF: tampil di mode Lihat (Sales_Order.js showSoPrintButtons) --}}
+              <a href="#" target="_blank" rel="noopener" class="btn pg-btn-print pg-btn-print--soft btn-so-print-detail d-none">
+                <i class="fe fe-file-text"></i><span>Cetak Detail Pengiriman</span>
+              </a>
+              <a href="#" target="_blank" rel="noopener" class="btn pg-btn-print pg-btn-print--soft-warning btn-so-print-shortage d-none">
+                <i class="fe fe-printer"></i><span>Cetak Form Kekurangan</span>
+              </a>
               @roleCan('Pengiriman', 'others')
                 <button type="button" class="btn pg-btn-decline btn_decline d-none"><i class="fe fe-x me-1"></i>Tolak</button>
                 <button type="button" class="btn pg-btn-accept btn_acc d-none"><i class="fe fe-check-circle me-1"></i>Terima</button>

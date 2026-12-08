@@ -119,8 +119,13 @@
         }
         $(".cr-table-filter").toggle(active === "customer-return");
         $(".shipping-table-filter").toggle(active === "shipping");
-        $(".sales-order-filter").toggle(active === "shipping");
+        // Filter tanggal/sumber dipakai Pengiriman + Dijadwalkan (status dikunci di tab Dijadwalkan).
+        $(".sales-order-filter").toggle(active === "shipping" || active === "scheduled");
         $(".customer-return-filter").toggle(active === "customer-return");
+        var $soStatus = $("#so_filter_status").closest(".col-xl-3, .col-lg-3, .col-md-6");
+        if ($soStatus.length) {
+            $soStatus.toggle(active === "shipping");
+        }
     }
 
     function setTableLoading(loading) {
@@ -1820,6 +1825,11 @@
             $(".btnAdd").removeClass("d-none");
             setActiveTableFilter("shipping");
             if (window.table) window.table.columns.adjust();
+        });
+        $("#scheduled-tab").on("shown.bs.tab", function () {
+            $(".btnAdd").addClass("d-none");
+            setActiveTableFilter("scheduled");
+            if (window.tableScheduled) window.tableScheduled.columns.adjust();
         });
 
         $("#cr-add").on("click", function () {

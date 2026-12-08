@@ -377,6 +377,9 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/shipmentShortage/{soId}/print', [CustomerController::class, 'printShipmentShortage'])
             ->whereNumber('soId')
             ->name('shipmentShortage.print');
+        Route::get('/shipmentDetail/{soId}/print', [CustomerController::class, 'printShipmentDetail'])
+            ->whereNumber('soId')
+            ->name('shipmentDetail.print');
         Route::get('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'index'])->name('customerSupplyReturns.index');
         Route::get('/customerSupplyReturns/context', [CustomerSupplyReturnController::class, 'context'])->name('customerSupplyReturns.context');
         Route::get('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'show'])->name('customerSupplyReturns.show');
