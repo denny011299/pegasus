@@ -540,4 +540,63 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
         $so = SalesOrder::where('ref_shipment_id', $refShipmentId)->firstOrFail();
         $this->assertSame(self::STATUS_PENDING, (int) $so->status);
     }
+
+    /** PMO: scheduled (Dijadwalkan) lalu shipped (onprocess) → SO yang sama jadi Pending/Berjalan. */
+    public function test_shipped_promotes_a_scheduled_shipment_to_pending_berjalan(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $stock = $this->createStock($fx['variant'], $unit->unit_id, 100);
+        $refShipmentId = 'SHP-'.uniqid();
+
+        $scheduled = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => $refShipmentId,
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'ref_number' => '09703/FLMNT/10/2026',
+            'items' => [
+                ['sku' => $fx['sku'], 'qty' => 24, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $scheduled->assertStatus(201)->assertJson([
+            'success' => true,
+            'data' => [
+                'ref_shipment_id' => $refShipmentId,
+                'ipm_status' => 1,
+                'ipm_status_label' => 'Dijadwalkan',
+            ],
+        ]);
+        $soId = (int) $scheduled->json('data.shipment_internal_id');
+        $this->assertSame(4, (int) SalesOrder::findOrFail($soId)->status);
+
+        $shipped = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            $refShipmentId,
+            $armada->customer_code,
+            [$this->itemPayload($fx['sku'], $refUnitId, qty: 24)],
+            [
+                'shipment_date' => '2026-07-26',
+                'ref_number' => '09703/FLMNT/10/2026',
+                'status' => 'onprocess',
+            ],
+        ), $headers);
+
+        $shipped->assertStatus(200)->assertJson([
+            'success' => true,
+            'data' => [
+                'ref_shipment_id' => $refShipmentId,
+                'shipment_internal_id' => $soId,
+                'ipm_status' => 2,
+                'ipm_status_label' => 'Berjalan',
+            ],
+        ]);
+
+        $so = SalesOrder::findOrFail($soId);
+        $this->assertSame(self::STATUS_PENDING, (int) $so->status);
+        $this->assertSame('2026-07-26', (string) $so->so_date);
+        $this->assertSame(100, (int) $stock->fresh()->ps_stock, 'promote tidak boleh potong stok');
+    }
 }

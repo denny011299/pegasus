@@ -36,11 +36,11 @@ class ShipmentShippedDoc extends ApiEndpointDoc
 
     public function description(): string
     {
-        return 'Satu-satunya pintu masuk shipment dari sisi kami sejak POST /shipments/scheduled '
-            .'dinonaktifkan. Membuat shipment baru (bila ref_shipment_id belum ada) atau '
-            .'memperbarui shipment yang sudah ada, dengan status hasil selalu "Pending" — '
-            .'menunggu proses persetujuan 2 tahap secara internal sebelum stok benar-benar '
-            .'dipotong. Stok TIDAK dipotong oleh permintaan ini.';
+        return 'Membuat shipment baru (bila ref_shipment_id belum ada) ATAU memperbarui / '
+            .'mempromosikan shipment yang sudah ada (termasuk yang masih "Dijadwalkan" dari '
+            .'PUT /shipments/scheduled) menjadi "Pending"/Berjalan. Status hasil selalu '
+            .'"Pending" — menunggu persetujuan 2 tahap internal sebelum stok dipotong. '
+            .'Stok TIDAK dipotong oleh permintaan ini. Wajib status="onprocess".';
     }
 
     public function bodyParameters(): array
@@ -137,9 +137,10 @@ class ShipmentShippedDoc extends ApiEndpointDoc
     public function notes(): array
     {
         return [
-            'Sejak pembaruan ini, POST /shipments/scheduled dinonaktifkan — endpoint ini SATU-SATUNYA pintu masuk shipment. Dipanggil saat shipment yang tadinya "Dijadwalkan" berubah menjadi "Berjalan".',
-            'Hasil insert maupun update SELALU ipm_status "Berjalan" (2), TAPI stok BELUM dipotong sama sekali — shipment menunggu proses persetujuan internal 2 tahap sebelum benar-benar dipotong. status="onprocess" di permintaan hanya kewajiban kontrak, bukan berarti stok langsung diproses.',
-            'Update HANYA diterima selama shipment ini belum tersentuh proses persetujuan sama sekali. Begitu proses persetujuan sudah berjalan (sebagian atau seluruhnya), atau shipment sudah lanjut/berubah status, permintaan update ditolak SHIPMENT_NOT_UPDATABLE — riwayatnya tidak bisa ditulis ulang dari sisi ini lagi.',
+            'Alur 2 langkah dengan PUT /shipments/scheduled: (1) scheduled membuat SO status Dijadwalkan + cek stok/shortage; (2) shipped dengan ref_shipment_id SAMA + status="onprocess" mempromosikan baris itu ke Pending (ipm_status Berjalan). Boleh juga dipanggil langsung tanpa scheduled (buat baru Pending).',
+            'Parameter kunci promote Dijadwalkan→Berjalan: ref_shipment_id (sama dengan scheduled), status="onprocess" (wajib), shipment_date, armada_code, items[] (bentuk shipped: variant_sku/qty/unit_id/product_name). detail_handler "force" (bawaan) menimpa beda data; "validate" menolak kalau beda.',
+            'Hasil insert maupun update/promote SELALU ipm_status "Berjalan" (2) / internal Pending, TAPI stok BELUM dipotong — menunggu ACC QC lalu Ops. status="onprocess" hanya kewajiban kontrak.',
+            'Update/promote HANYA diterima jika status masih Dijadwalkan, atau Pending tanpa approval/tolak. Sudah ACC/tolak/status maju → SHIPMENT_NOT_UPDATABLE.',
             'auto_create_shortage_doc dihitung terhadap stok TERSEDIA SAAT INI, murni untuk info operasional — bukan jaminan stok masih tersedia saat proses persetujuan selesai nanti. Kalau ternyata stok tidak cukup di tahap akhir persetujuan, shipment tetap "Pending" (menunggu stok) sampai persetujuan berhasil, ini terjadi di luar permintaan ini.',
             'items[].product_name/variant_name dipakai apa adanya dari permintaan (tidak di-lookup ke database produk).',
             'Gudang yang dipakai tiap item, maupun perhitungan stoknya, selalu gudang utama — endpoint ini tidak menerima parameter gudang.',
