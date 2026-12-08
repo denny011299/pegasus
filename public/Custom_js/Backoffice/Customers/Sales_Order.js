@@ -1772,6 +1772,8 @@ function renderSoAction(row) {
     var canDelete = pending && soRowFlag(row, "can_delete", "delete");
     // Punya dokumen BG → cetak Form Kekurangan (print saja, tidak masuk PP)
     var canPrintShortage = canView && !!row.has_shortage_doc;
+    // Semua SO yang bisa dilihat → cetak PDF detail pengiriman (FORM-OPS-DETAIL)
+    var canPrintDetail = canView;
     if (canApprove) {
         var approveLabel = canApproveQc ? "Konfirmasi (Staf QC & Gudang)" : "Konfirmasi (Kepala Operasional)";
         // .btn-action-approve — kelas standar (header.blade.php) yang sudah dipakai Customer_Return.js/
@@ -1792,6 +1794,13 @@ function renderSoAction(row) {
             row.so_id +
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
     }
+    if (canPrintDetail) {
+        // Biru + fe-file-text = PDF detail pengiriman; beda dari printer kuning Form Kekurangan
+        soa +=
+            '<a class="btn-action-icon btn_print_detail" href="/shipmentDetail/' +
+            row.so_id +
+            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Detail Pengiriman (PDF)" style="background:#eff6ff;border-color:#bfdbfe;color:#2563eb;"><i class="fe fe-file-text" style="font-size:14px;"></i></a>';
+    }
     if (canPrintShortage) {
         // Warna warning supaya beda dari Lihat — sinyal ada Form Kekurangan
         soa +=
@@ -1808,7 +1817,7 @@ function renderSoAction(row) {
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Hapus"><i class="fe fe-trash-2" style="font-size:14px;"></i></a>';
     }
     soa += "</div>";
-    if (!canApprove && !canView && !canDelete && !canPrintShortage) {
+    if (!canApprove && !canView && !canDelete && !canPrintShortage && !canPrintDetail) {
         return '<span class="text-muted small">—</span>';
     }
     return soa;
