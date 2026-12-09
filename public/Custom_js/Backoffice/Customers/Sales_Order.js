@@ -35,11 +35,13 @@ function soHasAccess(moduleName, action) {
 }
 
 /** Flag aksi dari server (RoleAccess) — fallback soHasAccess kalau field belum ada. */
-function soRowFlag(row, key, fallbackAccess) {
+function soRowFlag(row, key, fallbackAccess, fallbackModule) {
     if (row && row[key] !== undefined && row[key] !== null) {
         return row[key] === true || row[key] === 1;
     }
-    return fallbackAccess ? soHasAccess("Pengiriman", fallbackAccess) : false;
+    return fallbackAccess
+        ? soHasAccess(fallbackModule || "Pengiriman", fallbackAccess)
+        : false;
 }
 
 autocompleteCustomer("#so_customer", "#add_sales_order .modal-content");
@@ -1823,8 +1825,8 @@ function renderSoAction(row) {
         '<div class="d-flex justify-content-center align-items-center gap-1">';
     var status = parseInt(row.status, 10);
     var pending = status === 1;
-    // can_view / can_delete / can_approve_* dari server (RoleAccess + actor) — mirror Stock Transfer.
-    var canView = soRowFlag(row, "can_view", "view");
+    // can_view = Pengiriman|view_detail; can_approve_* = Pengiriman|others (Acc) + actor.
+    var canView = soRowFlag(row, "can_view", "view_detail", "Pengiriman");
     var canApproveQc = pending && soRowFlag(row, "can_approve_qc");
     var canApproveOps = pending && soRowFlag(row, "can_approve_ops");
     // Satu ikon buka modal konfirmasi (Terima+Tolak di footer) — pola Pengembalian.
@@ -1917,9 +1919,9 @@ $(document).on("hidden.bs.modal", "#modalKonfirmasi", function () {
 // dan Tolak di footernya, sama seperti Customer_Return.js (Pengembalian).
 $(document).on("click", ".btn-approve-shipment", function (e) {
     e.preventDefault();
-    // Tombol seharusnya sudah disembunyikan tanpa can_approve_*; guard ulang di klik.
-    if (!soHasAccess("Pengiriman", "view")) {
-        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Konfirmasi Pengiriman.");
+    // Tombol seharusnya sudah disembunyikan tanpa can_approve_*; Acc = Pengiriman|others.
+    if (!soHasAccess("Pengiriman", "others")) {
+        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Acc Konfirmasi Pengiriman.");
         return;
     }
     var soId = parseInt($(this).attr("data-id"), 10);
@@ -2113,13 +2115,13 @@ function maybeOpenDeepLinkModals() {
             cleanConfirmQueryParam();
             if (soHasAccess("Pengiriman", "others")) {
                 openSalesOrderDetailModal(data, "confirm");
-            } else if (soHasAccess("Pengiriman", "view")) {
+            } else if (soHasAccess("Pengiriman", "view_detail")) {
                 openSalesOrderDetailModal(data, "view");
             } else {
                 notifikasi(
                     "error",
                     "Akses Ditolak",
-                    "Role ini tidak punya akses konfirmasi pengiriman.",
+                    "Role ini tidak punya akses Acc / Lihat Detail Pengiriman.",
                 );
             }
         });
@@ -3141,8 +3143,8 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_edit, #tableSalesOrderSchedu
 
 $(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderScheduled-wrap .btn_view", function (e) {
     e.preventDefault();
-    if (!soHasAccess("Pengiriman", "view")) {
-        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses melihat Pengiriman.");
+    if (!soHasAccess("Pengiriman", "view_detail")) {
+        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Lihat Detail Pengiriman.");
         return;
     }
     var soId = parseInt($(this).attr("data-id"), 10);
@@ -3152,8 +3154,8 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderSchedu
 
 $(document).on("click", "#tableSalesOrder-wrap .btn_confirm, #tableSalesOrderScheduled-wrap .btn_confirm", function (e) {
     e.preventDefault();
-    if (!soHasAccess("Pengiriman", "view")) {
-        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Konfirmasi Pengiriman.");
+    if (!soHasAccess("Pengiriman", "others")) {
+        notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Acc Konfirmasi Pengiriman.");
         return;
     }
     var soId = parseInt($(this).attr("data-id"), 10);
