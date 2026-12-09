@@ -117,7 +117,8 @@ class ExternalApiCashPaymentCancelFlowTest extends TestCase
         ], $headers)->assertStatus(201);
 
         $cr = CashArmada::where('ref_payment_id', $ref)->firstOrFail();
-        $this->assertSame(3, (int) $cr->ref_direction);
+        $this->assertSame(1, (int) $cr->ref_direction);
+        $this->assertSame(-75000, (int) $cr->cr_nominal);
         $this->assertGreaterThan(0, (int) $cr->cash_id);
         $cashId = (int) $cr->cash_id;
 
