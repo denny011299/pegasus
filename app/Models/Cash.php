@@ -124,14 +124,14 @@ class Cash extends Model
             if (in_array((int) $value->cash_type, [1, 2, 3], true) && (int) $value->cash_tujuan === 3) {
                 $rows = $armadaByCustomer->get((int) $value->person_id, collect());
 
-                // Header+anakan Keluar 1 HANYA External API (satu dokumen pembayaran:
-                // ref_payment_id + ref_direction=3). Manual Keluar 1 tetap baris polos.
+                // Header+anakan Keluar 1 HANYA External API (ref_direction=1 gabungan atau 3 legacy).
+                // Manual Keluar 1 tetap baris polos.
                 if ((int) $value->cash_type === 3) {
                     $linked = $rows->first(
                         fn ($row) => (int) $row->cash_id === (int) $value->cash_id
-                            && (int) $row->status === 2
+                            && in_array((int) $row->status, [1, 2], true)
                             && ! empty($row->ref_payment_id)
-                            && (int) ($row->ref_direction ?? 0) === 3
+                            && in_array((int) ($row->ref_direction ?? 0), [1, 3], true)
                     );
                     if ($linked) {
                         $value->armada_penyerahan = collect();
@@ -222,14 +222,14 @@ class Cash extends Model
             else if (in_array((int) $value->cash_type, [1, 2, 3], true) && (int) $value->cash_tujuan === 4) {
                 $rows = $salesByStaff->get((int) $value->person_id, collect());
 
-                // Header+anakan Keluar 1 HANYA External API (satu dokumen pembayaran:
-                // ref_payment_id + ref_direction=3). Manual Keluar 1 tetap baris polos.
+                // Header+anakan Keluar 1 HANYA External API (ref_direction=1 gabungan atau 3 legacy).
+                // Manual Keluar 1 tetap baris polos.
                 if ((int) $value->cash_type === 3) {
                     $linked = $rows->first(
                         fn ($row) => (int) $row->cash_id === (int) $value->cash_id
-                            && (int) $row->status === 2
+                            && in_array((int) $row->status, [1, 2], true)
                             && ! empty($row->ref_payment_id)
-                            && (int) ($row->ref_direction ?? 0) === 3
+                            && in_array((int) ($row->ref_direction ?? 0), [1, 3], true)
                     );
                     if ($linked) {
                         $value->sales_penyerahan = collect();
@@ -442,14 +442,23 @@ class Cash extends Model
                 ->groupBy('ca_id');
 
         foreach ($result as $value) {
+            $isKeluar1 = (int) $value->cash_type === 3;
             if (!empty($value->armada_operasional)) {
                 foreach ($value->armada_operasional as $row) {
-                    $row->detail_armada = $armadaDetailsByCrId->get($row->cr_id, collect())->values();
+                    $lines = $armadaDetailsByCrId->get($row->cr_id, collect());
+                    $row->detail_armada = ($isKeluar1
+                        ? $lines->filter(fn ($d) => (int) ($d->crd_type ?? 0) === 3)
+                        : $lines
+                    )->values();
                 }
             }
             if (!empty($value->sales_operasional)) {
                 foreach ($value->sales_operasional as $row) {
-                    $row->detail_armada = $salesDetailsByCsId->get($row->cs_id, collect())->values();
+                    $lines = $salesDetailsByCsId->get($row->cs_id, collect());
+                    $row->detail_armada = ($isKeluar1
+                        ? $lines->filter(fn ($d) => (int) ($d->csd_type ?? 0) === 3)
+                        : $lines
+                    )->values();
                 }
             }
             if (!empty($value->admin_operasional)) {
