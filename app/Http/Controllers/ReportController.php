@@ -1735,6 +1735,25 @@ class ReportController extends Controller
     {
         $data = $req->all();
 
+        // Form manual tidak punya kunci External API — strip supaya tidak bentrok idempotensi PMO.
+        unset(
+            $data['ref_payment_id'],
+            $data['ref_direction'],
+            $data['ref_payload_hash'],
+            $data['ref_payment_number'],
+            $data['ref_shipment_id'],
+            $data['ref_shipment_no_doc']
+        );
+
+        // Manajemen Saldo Kas armada = Setor ke Bank saja (mirror Sales cs_aksi=2).
+        if (($data['oc_transaksi'] ?? null) == "manajemen_saldo" && (int) ($data['cr_nominal'] ?? 0) < 0) {
+            return response()->json([
+                "status" => -1,
+                "header" => "Gagal Insert",
+                "message" => "Setor ke Bank tidak boleh minus"
+            ]);
+        }
+
         $total = 0;
         $customer = Customer::find($data['customer_id']);
         if ($data['oc_transaksi'] == "operasional"){
@@ -1794,7 +1813,23 @@ class ReportController extends Controller
             }
             $data['cr_nominal'] = $total;
             $data['cash_id'] = 0;
+            $data['bank_id'] = 0;
             $data['cr_aksi'] = 2;
+        } elseif ($data['oc_transaksi'] == "manajemen_saldo") {
+            $notes = $data['cr_notes'] . " dari armada " . $customer->customer_notes;
+            $cash_id = (new Cash())->insertCash([
+                "person_id" => $data['customer_id'],
+                "cash_date" => $data['cr_date'] ?? now(),
+                "cash_description" => $notes,
+                "cash_nominal" => $data['cr_nominal'],
+                "cash_type" => 3, // Keluar 1 — sama Sales Setor ke Bank
+                "cash_tujuan" => 3, // Armada
+                "status" => 1
+            ]);
+            $data['cash_id'] = $cash_id;
+            $data['bank_id'] = (int) ($data['bank_id'] ?? 0);
+            $data['cr_type'] = 3;
+            $data['cr_aksi'] = 3; // Manajemen Saldo Kas (Setor Bank)
         } else {
             $notes = $data['cr_notes'] . " dari armada " . $customer->customer_notes;
             $type = 1;
@@ -1815,6 +1850,7 @@ class ReportController extends Controller
             ]);
     
             $data['cash_id'] = $cash_id;
+            $data['bank_id'] = 0;
             $data['cr_aksi'] = 1;
         }
 
@@ -1851,6 +1887,14 @@ class ReportController extends Controller
         $id = [];
         $customer = Customer::find($data['customer_id'])->customer_notes;
 
+        if (($data['oc_transaksi'] ?? null) == "manajemen_saldo" && (int) ($data['cr_nominal'] ?? 0) < 0) {
+            return response()->json([
+                "status" => -1,
+                "header" => "Gagal Update",
+                "message" => "Setor ke Bank tidak boleh minus"
+            ]);
+        }
+
         if ($data['oc_transaksi'] == "operasional"){
             $total = 0;
             $item = json_decode($data['items'], true);
@@ -1861,10 +1905,19 @@ class ReportController extends Controller
     
             $data['cr_notes'] = "Pengeluaran armada " . $customer;
             $data['cr_nominal'] = $total;
+            $data['bank_id'] = 0;
         }
 
-        if ($data['oc_transaksi'] == "saldo") $data['cr_aksi'] = 1;
-        else if ($data['oc_transaksi'] == "operasional") $data['cr_aksi'] = 2;
+        if ($data['oc_transaksi'] == "saldo") {
+            $data['cr_aksi'] = 1;
+            $data['bank_id'] = 0;
+        } elseif ($data['oc_transaksi'] == "manajemen_saldo") {
+            $data['cr_aksi'] = 3;
+            $data['cr_type'] = 3;
+            $data['bank_id'] = (int) ($data['bank_id'] ?? 0);
+        } elseif ($data['oc_transaksi'] == "operasional") {
+            $data['cr_aksi'] = 2;
+        }
         $cr_id = (new CashArmada())->updateCashArmada($data);
 
         if ($data['oc_transaksi'] == "saldo"){
@@ -1883,6 +1936,18 @@ class ReportController extends Controller
                 "cash_nominal" => $nominal,
                 "cash_type" => $type, // debit (pengembalian kas)
                 "cash_tujuan" => 3, // Armada
+                "status" => 1
+            ]);
+        } elseif ($data['oc_transaksi'] == "manajemen_saldo") {
+            $notes = $data['cr_notes'] . " dari armada " . $customer;
+            (new Cash())->updateCash([
+                "cash_id" => $data['cash_id'],
+                "person_id" => $data['customer_id'],
+                "cash_date" => $data['cr_date'] ?? now(),
+                "cash_description" => $notes,
+                "cash_nominal" => $data['cr_nominal'],
+                "cash_type" => 3,
+                "cash_tujuan" => 3,
                 "status" => 1
             ]);
         }
@@ -1921,8 +1986,8 @@ class ReportController extends Controller
         foreach ($detail as $key => $value) {
             (new CashArmadaDetail())->deleteCashArmadaDetail($value);
         }
-        // Kalau manajemen saldo, maka hapus dari kas juga
-        if ($ca->cr_aksi == 1) (new Cash())->deleteCash($ca);
+        // Pengembalian Dana Langsung (1) + Manajemen Saldo/Setor Bank (3) punya baris Kas Besar
+        if (in_array((int) $ca->cr_aksi, [1, 3], true)) (new Cash())->deleteCash($ca);
     }
 
     function acceptCashArmada(Request $req)
@@ -1994,6 +2059,16 @@ class ReportController extends Controller
     function insertCashSales(Request $req)
     {
         $data = $req->all();
+
+        // Form manual tidak punya kunci External API — strip supaya tidak bentrok idempotensi PMO.
+        unset(
+            $data['ref_payment_id'],
+            $data['ref_direction'],
+            $data['ref_payload_hash'],
+            $data['ref_payment_number'],
+            $data['ref_shipment_id'],
+            $data['ref_shipment_no_doc']
+        );
 
         // GitHub #130 (item 39): "Setor ke Bank" (cs_aksi==2) defaults its nominal from the sales
         // rep's staff_saldo, which can itself be negative — but a bank deposit can never sensibly

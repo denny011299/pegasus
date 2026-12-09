@@ -753,7 +753,7 @@ return [
         'cash_gudangs.cg_type' => [1 => 'Manajemen Saldo Kas', 2 => 'Aktivitas Operasional'],
         'cash_gudangs.cg_aksi' => [0 => '-', 1 => 'Pengajuan', 2 => 'Pengembalian'],
         'cash_armadas.cr_type' => [1 => 'Masuk', 2 => 'Keluar', 3 => 'Keluar 1'],
-        'cash_armadas.cr_aksi' => [0 => '-', 1 => 'Pengembalian Dana Langsung', 2 => 'Aktivitas Operasional'],
+        'cash_armadas.cr_aksi' => [0 => '-', 1 => 'Pengembalian Dana Langsung', 2 => 'Aktivitas Operasional', 3 => 'Manajemen Saldo Kas'],
         'cash_sales.cs_type' => [1 => 'Pemasukan', 2 => 'Setor ke Bank', 3 => 'Pengembalian'],
         'cash_sales.cs_aksi' => [0 => '-', 1 => 'Manajemen Saldo Kas', 2 => 'Aktivitas Operasional'],
         'cash_armada_details.crd_type' => [1 => 'Masuk', 2 => 'Keluar', 3 => 'Keluar 1'],

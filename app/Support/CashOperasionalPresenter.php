@@ -219,7 +219,11 @@ class CashOperasionalPresenter
         if (!$hideView && self::can($user, 'view', 'armada')) {
             $action .= '<a class="me-2 btn-action-icon btn-action-view p-2 btn_view_armada" data-id="' . (int) $row->cr_id . '" data-bs-target="#view-cash"><i class="fe fe-eye"></i></a>';
         }
-        if ((int) $row->status === 1 && (int) ($row->cr_aksi ?? 0) === 2 && self::can($user, 'others', 'armada')) {
+        // Operasional (2) + Manajemen Saldo/Setor Bank (3) butuh ACC di Dompet Armada.
+        // API Keluar 1 (ref_direction=3) sudah status aktif — jangan tampilkan ACC.
+        $aksi = (int) ($row->cr_aksi ?? 0);
+        $isApiKeluar1 = ! empty($row->ref_payment_id) && (int) ($row->ref_direction ?? 0) === 3;
+        if ((int) $row->status === 1 && ! $isApiKeluar1 && in_array($aksi, [2, 3], true) && self::can($user, 'others', 'armada')) {
             // GitHub #117/#130: see the same note in adminRow() above.
             $action .= '<a class="me-2 btn-action-icon btn-action-approve p-2 btn_acc" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Terima" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-check"></i></a>';
             $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';
@@ -243,6 +247,8 @@ class CashOperasionalPresenter
             'cr_type' => (int) ($row->cr_type ?? 0),
             'cr_aksi' => (int) ($row->cr_aksi ?? 0),
             'cr_nominal' => $nominal,
+            'bank_id' => (int) ($row->bank_id ?? 0),
+            'bank_kode' => $row->bank_kode ?? null,
             'customer_notes' => $row->customer_notes ?? '',
             'customer_saldo' => (int) ($row->customer_saldo ?? 0),
             'total_all' => (int) ($row->total_all ?? 0),
@@ -288,7 +294,10 @@ class CashOperasionalPresenter
             $action .= '<a class="me-2 btn-action-icon btn-action-view p-2 btn_view_sales" data-id="' . (int) $row->cs_id . '" data-bs-target="#view-cash"><i class="fe fe-eye"></i></a>';
         }
         // Manual: ACC hanya cs_aksi=1 (saldo). API operasional (ref_direction=1): juga perlu ACC.
+        // API Keluar 1 (ref_direction=3) sudah aktif — jangan ACC.
+        $isApiKeluar1 = ! empty($row->ref_payment_id) && (int) ($row->ref_direction ?? 0) === 3;
         $showSalesAcc = (int) $row->status === 1
+            && ! $isApiKeluar1
             && self::can($user, 'others', 'sales')
             && ($isApiOperasional || (int) ($row->cs_aksi ?? 0) === 1);
         if ($showSalesAcc) {

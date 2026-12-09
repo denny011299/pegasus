@@ -78,7 +78,7 @@ class CashSales extends Model
             ? collect()
             : CashSalesDetail::where('status', 1)
                 ->whereIn('cs_id', $csIds)
-                ->orderBy('created_at', 'desc')
+                ->orderBy('csd_id', 'asc')
                 ->get()
                 ->groupBy('cs_id');
 

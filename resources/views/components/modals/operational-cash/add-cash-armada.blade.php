@@ -24,6 +24,7 @@
                     <label>Jenis Aktivitas</label>
                     <select class="form-select" id="jenis_input_armada">
                       <option value="saldo">Pengembalian Dana Langsung</option>
+                      <option value="manajemen_saldo">Manajemen Saldo Kas</option>
                       <option value="operasional" selected>Aktivitas Operasional</option>
                     </select>
                   </div>
@@ -31,6 +32,14 @@
                 <div class="col-lg-6 col-12 mb-lg-4 mb-0"></div>
                 <div class="col-12">
                 <div class="row g-2" id="inputModal">
+                  <div class="col-12 col-lg-6 manajemen_saldo_kas">
+                    <div class="input-block mb-3">
+                      <label>Aksi Dana<span class="text-danger">*</span></label>
+                      <select class="form-select fill" id="aksi_armada" disabled>
+                        <option value="2" selected>Setor ke Bank</option>
+                      </select>
+                    </div>
+                  </div>
                   <div class="col-12 col-lg-6">
                     <div class="input-block mb-3">
                       <label>Tanggal<span class="text-danger">*</span></label>
@@ -61,9 +70,15 @@
                     </div>
                     <input type="hidden" name="" id="bukti_armada">
                   </div>
+                  <div class="col-lg-6 col-12 manajemen_saldo_kas">
+                    <div class="input-block mb-3" id="row-bank-armada">
+                      <label>Bank Account<span class="text-danger">*</span></label>
+                      <select class="form-select fill" id="bank_account_armada"></select>
+                    </div>
+                  </div>
                   <div class="col-lg-6 col-12 saldo_kas">
                     <div class="input-block mb-3">
-                      <label>Nominal Pengembalian<span class="text-danger">*</span></label>
+                      <label id="label_nominal_armada">Nominal Pengembalian<span class="text-danger">*</span></label>
                       <div class="input-group fix-nominal">
                         <span class="input-group-text">Rp </span>
                         <input class="form-control fill number-minus nominal_minus saldos" id="oc_nominal_armada"

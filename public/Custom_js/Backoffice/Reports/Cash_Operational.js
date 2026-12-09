@@ -3,10 +3,21 @@
     var type, list_photo;
     var items = [];
     // Khusus record dari API (PMO): detail campuran Masuk+Keluar disimpan absolut per
-    // crd_type, jadi tampilkan bertanda (+ hijau / − merah) dan total = neto. Input
-    // manual TIDAK memakai mode ini (nominal manual sudah bertanda dari input user).
+    // crd_type, jadi tampilkan bertanda (+ hijau / − merah) dan total = neto (= header).
+    // Manual TIDAK memakai mode ini (nominal sudah bertanda dari input user).
     var armadaSignedDetail = false;
     var salesSignedDetail = false; // sama seperti armada, khusus record API Sales
+
+    // API row = ada ref_payment_id (arah 1 operasional / 3 Keluar 1). Manual = null.
+    function isApiCashRow(data) {
+        return !!(data && data.ref_payment_id);
+    }
+
+    function formatSignedCashTotalHtml(total, signed) {
+        var n = parseInt(total, 10) || 0;
+        if (!signed) return `Rp ${formatRupiahMinus(n)}`;
+        return (n < 0 ? '− Rp ' : 'Rp ') + formatRupiahMinus(Math.abs(n));
+    }
     var sisa_kas = 0;
     var dates = null;
     var cashLoadXhr = null;
@@ -548,16 +559,30 @@
     })
     $(document).on('change', '#jenis_input_armada', function(){
         items = [];
-        if ($(this).val() == "saldo") {
+        var jenis = $(this).val();
+        if (jenis == "saldo") {
             $('.saldo_kas').show();
+            $('.manajemen_saldo_kas').hide();
             $('.operasional').hide();
-        } else if ($(this).val() == "operasional") {
+            $('#label_nominal_armada').html('Nominal Pengembalian<span class="text-danger">*</span>');
+            $('#oc_notes_armada').attr('placeholder', 'Contoh: Pengembalian kas harian').attr('disabled', false);
+        } else if (jenis == "manajemen_saldo") {
+            $('.saldo_kas').show();
+            $('.manajemen_saldo_kas').show();
+            $('.operasional').hide();
+            $('#label_nominal_armada').html('Nominal<span class="text-danger">*</span>');
+            $('#aksi_armada').val(2);
+            autocompleteRekening('#bank_account_armada', '#add_cash_armada .modal-body');
+            $('#oc_notes_armada').attr('placeholder', 'Contoh: Setor ke bank').attr('disabled', true);
+        } else if (jenis == "operasional") {
             $('.saldo_kas').hide();
+            $('.manajemen_saldo_kas').hide();
             $('.operasional').show();
         }
         $('#add_cash_armada input').val("");
         $("#oc_date_armada").val(todayStr).attr('disabled', false);
         $('#customer_id_armada').empty(null).trigger('change');
+        $('#bank_account_armada').empty(null).trigger('change');
         $('.is-invalid').removeClass('is-invalid');
         $('.is-invalids').removeClass('is-invalids');
         $('#oc_transaksi_armada').val(1);
@@ -573,7 +598,7 @@
         $('#btn-lihat-bukti-armada').hide();
         $('#check_foto_armada').hide();
 
-        if ($(this).val() == "operasional") $('#tableDetailArmada tr.row-detail').remove();
+        if (jenis == "operasional") $('#tableDetailArmada tr.row-detail').remove();
     })
     $(document).on('change', '#jenis_input_sales', function(){
         items = [];
@@ -681,6 +706,7 @@
             $('#jenis_input_armada').attr('disabled', false).trigger('change');
             $('#oc_transaksi_armada').val(1).attr('disabled', false).show().trigger('change');
             $('#cc_id').empty(null).attr('disabled', false);
+            $('#bank_account_armada').empty(null).attr('disabled', false);
             $('#add_cash_armada .modal-title').html("Tambah Aktivitas Armada");
             $('#customer_id_armada').empty(null).attr('disabled', false);
             $('#jenis_input_armada').val("operasional").attr('disabled', false).trigger('change');
@@ -761,7 +787,9 @@
     })
 
     $(document).on('change', '#customer_id_armada', function(){
-        if (mode == 1 && $('#jenis_input_armada').val() == "saldo"){
+        var jenis = $('#jenis_input_armada').val();
+        // Pengembalian Dana Langsung + Manajemen Saldo (Setor Bank): isi nominal dari saldo terkini.
+        if (mode == 1 && (jenis == "saldo" || jenis == "manajemen_saldo")){
             var customerId = $(this).val();
             if (customerId){
                 // GitHub #130 (item 37): jangan pakai select2("data") di sini — kalau opsi ini
@@ -788,6 +816,17 @@
             } else {
                 $('#oc_nominal_armada').val("").attr('disabled', false);
             }
+        }
+    })
+
+    $(document).on('change', '#bank_account_armada, #oc_date_armada', function () {
+        if ($('#jenis_input_armada').val() != "manajemen_saldo") return;
+        if ($('#bank_account_armada').val()) {
+            var temp = $('#bank_account_armada').select2('data')[0];
+            var date = moment($('#oc_date_armada').val()).format('D MMM YYYY');
+            $('#oc_notes_armada').val(`Setor ke bank ${temp.bank_kode} - ${date}`);
+        } else {
+            $('#oc_notes_armada').val("");
         }
     })
 
@@ -1753,7 +1792,7 @@
             }
         }
 
-        $('.total_armada').html(`Rp ${formatRupiahMinus(armadaItemsTotal())}`)
+        $('.total_armada').html(formatSignedCashTotalHtml(armadaItemsTotal(), armadaSignedDetail));
 
         addRowArmada();
         pgPopupTableScrollToEdge($('#tableDetailArmada').closest('.pg-popup-table-scroll'));
@@ -1823,7 +1862,7 @@
 
         items.splice(index, 1);
 
-        $('.total_armada').html(`Rp ${formatRupiahMinus(armadaItemsTotal())}`)
+        $('.total_armada').html(formatSignedCashTotalHtml(armadaItemsTotal(), armadaSignedDetail));
 
         addRowArmada();
     });
@@ -1836,7 +1875,7 @@
 
         var jenis_input = $('#jenis_input_armada').val();
         $("#add_cash_armada .fill").each(function(){
-            if (jenis_input == "saldo"){
+            if (jenis_input == "saldo" || jenis_input == "manajemen_saldo"){
                 if($(this).val()==null||$(this).val()=="null"||$(this).val()==""){
                     if ($(this).hasClass("saldos")){
                         valid=-1;
@@ -1865,6 +1904,11 @@
             $('#row-cash .select2-selection--single').addClass('is-invalids');
         }
 
+        if (jenis_input == "manajemen_saldo" && ($('#bank_account_armada').val()==null||$('#bank_account_armada').val()=="null"||$('#bank_account_armada').val()=="")){
+            valid=-1;
+            $('#row-bank-armada .select2-selection--single').addClass('is-invalids');
+        }
+
         if(valid==-1){
             notifikasi('error', "Gagal Insert", 'Silahkan cek kembali inputan anda');
             ResetLoadingButton('.btn-save-armada', mode == 1?"Tambah Aktivitas" : "Update Aktivitas");
@@ -1883,12 +1927,20 @@
             return false;
         }
 
+        var crNominalSave = convertToAngkaMinus($('#oc_nominal_armada').val());
+        if (jenis_input == "manajemen_saldo" && crNominalSave < 0){
+            notifikasi('error', "Gagal Insert", 'Setor ke Bank tidak boleh minus');
+            ResetLoadingButton('.btn-save-armada', mode == 1?"Tambah Aktivitas" : "Update Aktivitas");
+            return false;
+        }
+
         param = {
             cr_date: $('#oc_date_armada').val(),
             customer_id:$('#customer_id_armada').val(),
             oc_transaksi: $('#jenis_input_armada').val(),
             cr_notes: $('#oc_notes_armada').val(),
-            cr_nominal: convertToAngkaMinus($('#oc_nominal_armada').val()),
+            cr_nominal: crNominalSave,
+            bank_id: (jenis_input == "manajemen_saldo" ? $('#bank_account_armada').val() : 0),
             items: JSON.stringify(items),
             _token:token
         };
@@ -1983,7 +2035,7 @@
             }
         }
 
-        $('.total_sales').html(`Rp ${formatRupiahMinus(salesItemsTotal())}`)
+        $('.total_sales').html(formatSignedCashTotalHtml(salesItemsTotal(), salesSignedDetail));
 
         addRowSales();
         pgPopupTableScrollToEdge($('#tableDetailSales').closest('.pg-popup-table-scroll'));
@@ -2049,7 +2101,7 @@
 
         items.splice(index, 1);
 
-        $('.total_sales').html(`Rp ${formatRupiahMinus(salesItemsTotal())}`)
+        $('.total_sales').html(formatSignedCashTotalHtml(salesItemsTotal(), salesSignedDetail));
 
         addRowSales();
     });
@@ -2486,8 +2538,8 @@
         var data = $('#tableCash').DataTable().row($(this).parents('tr')).data();//ambil data dari table
         mode=2;
         items = [];
-        // Kriteria API sama dengan CashOperasionalPresenter::isApiOperasional.
-        armadaSignedDetail = !!data.ref_payment_id && parseInt(data.ref_direction, 10) === 1;
+        // API = signed net (= cr_nominal); manual tetap jumlah apa adanya.
+        armadaSignedDetail = isApiCashRow(data);
         console.log(data);
         $('#add_cash_armada .modal-title').html("Update Aktivitas Armada");
         setCashRefPaymentNumber('#add_cash_armada', data.ref_payment_number);
@@ -2504,7 +2556,7 @@
                     "crd_type" : e.crd_type
                 });
             })
-            $('.total_armada').html(`Rp ${formatRupiahMinus(armadaItemsTotal())}`)
+            $('.total_armada').html(formatSignedCashTotalHtml(armadaItemsTotal(), armadaSignedDetail));
             addRowArmada();
             
             $('#oc_date_armada').val(data.cr_date).attr('disabled', false);
@@ -2527,6 +2579,17 @@
             }
             $('#bukti_armada').val(data.cr_img);
             
+        } else if (parseInt(data.cr_aksi, 10) === 3) {
+            $('.foto').hide();
+            $('#jenis_input_armada').val("manajemen_saldo").trigger('change').attr('disabled', true);
+            $('#aksi_armada').val(2).attr('disabled', true);
+            $('#bank_account_armada').empty();
+            if (data.bank_id) {
+                $('#bank_account_armada').append(`<option value="${data.bank_id}">${data.bank_kode || data.bank_id}</option>`).attr('disabled', true);
+            }
+            $('#oc_notes_armada').val(data.cr_notes).attr('disabled', true);
+            $('#oc_nominal_armada').val(formatRupiahMinus(data.cr_nominal)).attr('disabled', false);
+            $('#oc_date_armada').val(data.cr_date).attr('disabled', false);
         } else {
             $('.foto').hide();
             $('#jenis_input_armada').val("saldo").trigger('change').attr('disabled', true);
@@ -2552,8 +2615,8 @@
         var data = $('#tableCash').DataTable().row($(this).parents('tr')).data();//ambil data dari table
         mode=3;
         items = [];
-        // Kriteria API sama dengan CashOperasionalPresenter::isApiOperasional.
-        armadaSignedDetail = !!data.ref_payment_id && parseInt(data.ref_direction, 10) === 1;
+        // API = signed net (= cr_nominal); manual tetap jumlah apa adanya.
+        armadaSignedDetail = isApiCashRow(data);
         console.log(data);
         $('#add_cash_armada .modal-title').html("Lihat Aktivitas Armada");
         setCashRefPaymentNumber('#add_cash_armada', data.ref_payment_number);
@@ -2570,7 +2633,7 @@
                     "crd_type" : e.crd_type
                 });
             })
-            $('.total_armada').html(`Rp ${formatRupiahMinus(armadaItemsTotal())}`)
+            $('.total_armada').html(formatSignedCashTotalHtml(armadaItemsTotal(), armadaSignedDetail));
             addRowArmada();
             
             $('#oc_date_armada').val(data.cr_date).attr('disabled', true);
@@ -2593,19 +2656,23 @@
             }
             $('#bukti_armada').val(data.cr_img);
             
+        } else if (parseInt(data.cr_aksi, 10) === 3) {
+            $('.foto').hide();
+            $('#jenis_input_armada').val("manajemen_saldo").trigger('change').attr('disabled', true);
+            $('#aksi_armada').val(2).attr('disabled', true);
+            $('#bank_account_armada').empty();
+            if (data.bank_id) {
+                $('#bank_account_armada').append(`<option value="${data.bank_id}">${data.bank_kode || data.bank_id}</option>`).attr('disabled', true);
+            }
+            $('#oc_notes_armada').val(data.cr_notes).attr('disabled', true);
+            $('#oc_date_armada').val(data.cr_date).attr('disabled', true);
+            $('#oc_nominal_armada').val(formatRupiahMinus(data.cr_nominal)).attr('disabled', true);
         } else {
             $('.foto').hide();
             $('#jenis_input_armada').val("saldo").trigger('change').attr('disabled', true);
             $('#oc_transaksi_armada').val(data.cr_aksi).attr('disabled', true);
             $('#oc_notes_armada').val(data.cr_notes).attr('disabled', true);
             $('#oc_date_armada').val(data.cr_date).attr('disabled', true);
-            // var nominalVal = data.cr_nominal.toString();
-            // var optionAda = $('#jenis_nominal option[value="' + nominalVal + '"]').length > 0;
-            // if (optionAda) {
-            //     $('#jenis_nominal').val(nominalVal).trigger('change').attr('disabled', true);
-            // } else {
-            //     $('#jenis_nominal').val('manual').trigger('change').attr('disabled', true);
-            // }
             $('#oc_nominal_armada').val(formatRupiahMinus(data.cr_nominal)).attr('disabled', true);
         }
 
@@ -2654,7 +2721,7 @@
         mode=2;
         items = [];
         // Kriteria API sama dengan CashOperasionalPresenter::isApiOperasional.
-        salesSignedDetail = !!data.ref_payment_id && parseInt(data.ref_direction, 10) === 1;
+        salesSignedDetail = isApiCashRow(data);
         console.log(data);
         $('#add_cash_sales .modal-title').html("Update Aktivitas Sales");
         setCashRefPaymentNumber('#add_cash_sales', data.ref_payment_number);
@@ -2671,7 +2738,7 @@
                     "csd_type" : e.csd_type
                 });
             })
-            $('.total_sales').html(`Rp ${formatRupiahMinus(salesItemsTotal())}`)
+            $('.total_sales').html(formatSignedCashTotalHtml(salesItemsTotal(), salesSignedDetail));
             addRowSales();
             
             $('.foto').show();
@@ -2718,8 +2785,7 @@
         var data = $('#tableCash').DataTable().row($(this).parents('tr')).data();//ambil data dari table
         mode=3;
         items = [];
-        // Kriteria API sama dengan CashOperasionalPresenter::isApiOperasional.
-        salesSignedDetail = !!data.ref_payment_id && parseInt(data.ref_direction, 10) === 1;
+        salesSignedDetail = isApiCashRow(data);
         console.log(data);
         $('#add_cash_sales .modal-title').html("Lihat Aktivitas Sales");
         setCashRefPaymentNumber('#add_cash_sales', data.ref_payment_number);
@@ -2736,7 +2802,7 @@
                     "csd_type" : e.csd_type
                 });
             })
-            $('.total_sales').html(`Rp ${formatRupiahMinus(salesItemsTotal())}`)
+            $('.total_sales').html(formatSignedCashTotalHtml(salesItemsTotal(), salesSignedDetail));
             addRowSales();
             
             $('.foto').show();

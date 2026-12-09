@@ -72,7 +72,7 @@ class CashArmada extends Model
             ? collect()
             : CashArmadaDetail::where('status', 1)
                 ->whereIn('cr_id', $crIds)
-                ->orderBy('created_at', 'desc')
+                ->orderBy('crd_id', 'asc')
                 ->get()
                 ->groupBy('cr_id');
 
@@ -128,6 +128,9 @@ class CashArmada extends Model
         $t->ref_shipment_no_doc = $data["ref_shipment_no_doc"] ?? null;
         $t->customer_id = $data["customer_id"];
         $t->cash_id = $data["cash_id"];
+        if (Schema::hasColumn('cash_armadas', 'bank_id')) {
+            $t->bank_id = (int) ($data["bank_id"] ?? 0);
+        }
         $t->cr_date = $data['cr_date'] ?? now();
         $t->cr_nominal = $data["cr_nominal"];
         $t->cr_notes = $data["cr_notes"];
@@ -152,6 +155,9 @@ class CashArmada extends Model
     {
         $t = CashArmada::find($data["cr_id"]);
         $t->customer_id = $data["customer_id"];
+        if (Schema::hasColumn('cash_armadas', 'bank_id') && array_key_exists('bank_id', $data)) {
+            $t->bank_id = (int) ($data["bank_id"] ?? 0);
+        }
         $t->cr_date = $data['cr_date'] ?? now();
         $t->cr_nominal = $data["cr_nominal"];
         $t->cr_notes = $data["cr_notes"];
