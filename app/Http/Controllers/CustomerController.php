@@ -240,7 +240,7 @@ class CustomerController extends Controller
         return $pdf->stream('Form_Kekurangan_Barang_'.$doc->doc_number.'.pdf');
     }
 
-    /** PDF detail lengkap satu pengiriman (semua item). Kode dokumen sementara FORM-OPS-DETAIL. */
+    /** PDF detail lengkap satu pengiriman (semua item). Kode dokumen FORM-OPS-37. */
     public function printShipmentDetail(int $soId)
     {
         $so = SalesOrder::query()
