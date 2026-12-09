@@ -230,11 +230,30 @@
             transform: translateY(0);
             background-color: #fecaca !important;
         }
+
+        /* Form Detail — ikon printer slate (bedakan dari PDF kekurangan merah) */
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail {
+            background-color: #f1f5f9 !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #0f172a !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+        }
         #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail:hover,
-        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail:hover {
-            background-color: #7c3aed !important;
-            border-color: #7c3aed !important;
-            color: #ffffff !important;
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail:hover,
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail:focus,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail:focus {
+            background-color: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
+            color: #020617 !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+            transform: translateY(-1px);
+        }
+        #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail:active,
+        #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail:active {
+            transform: translateY(0);
+            background-color: #cbd5e1 !important;
         }
 
         /* DataTable styling — match standard Pegasus / Kanakku theme */

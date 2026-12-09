@@ -88,10 +88,16 @@ function hideSoPrintButtons() {
         .addClass("d-none")
         .attr("href", "#");
 }
-/** Footer modal Lihat: Cetak Detail saja. Form Kekurangan → ikon PDF merah di kolom Aksi (Dijadwalkan). */
+/** Footer modal Lihat: Cetak Detail (tab lain). Dijadwalkan → print Detail + Kekurangan di kolom Aksi. */
 function showSoPrintButtons(data) {
     var soId = data && data.so_id ? data.so_id : null;
+    var status = data && data.status != null ? parseInt(data.status, 10) : null;
     if (!soId) {
+        hideSoPrintButtons();
+        return;
+    }
+    // Status 4: print sudah di kolom Aksi — jangan dobel di footer modal.
+    if (status === 4) {
         hideSoPrintButtons();
         return;
     }
@@ -1824,7 +1830,8 @@ function renderSoAction(row) {
     // Satu ikon buka modal konfirmasi (Terima+Tolak di footer) — pola Pengembalian.
     var canApprove = canApproveQc || canApproveOps;
     var canDelete = pending && soRowFlag(row, "can_delete", "delete");
-    // Dijadwalkan + dokumen BG → cetak Form Kekurangan di kolom Aksi (ikon PDF merah).
+    // Dijadwalkan: cetak Detail + Kekurangan di kolom Aksi (bukan di footer modal).
+    var canPrintDetail = canView && status === 4;
     var canPrintShortage =
         canView && status === 4 && !!row.has_shortage_doc;
     if (canApprove) {
@@ -1847,11 +1854,17 @@ function renderSoAction(row) {
             row.so_id +
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
     }
+    if (canPrintDetail) {
+        soa +=
+            '<a class="btn-action-icon btn_print_detail" href="/shipmentDetail/' +
+            row.so_id +
+            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Form Detail Pengiriman (FORM-OPS-37)"><i class="fe fe-printer" style="font-size:14px;"></i></a>';
+    }
     if (canPrintShortage) {
         soa +=
             '<a class="btn-action-icon btn_print_shortage" href="/shipmentShortage/' +
             row.so_id +
-            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Form Kekurangan Barang (PDF)"><i class="fe fe-file-text" style="font-size:14px;"></i></a>';
+            '/print" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="Cetak Form Kekurangan Barang (FORM-OPS-37)"><i class="fe fe-file-text" style="font-size:14px;"></i></a>';
     }
     if (canDelete) {
         // btn_delete sudah punya warna sendiri dari .btn-action-icon.btn_delete di
@@ -1862,7 +1875,7 @@ function renderSoAction(row) {
             '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Hapus"><i class="fe fe-trash-2" style="font-size:14px;"></i></a>';
     }
     soa += "</div>";
-    if (!canApprove && !canView && !canDelete && !canPrintShortage) {
+    if (!canApprove && !canView && !canDelete && !canPrintDetail && !canPrintShortage) {
         return '<span class="text-muted small">—</span>';
     }
     return soa;
