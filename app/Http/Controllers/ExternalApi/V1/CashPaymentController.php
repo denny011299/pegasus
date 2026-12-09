@@ -59,9 +59,10 @@ use Illuminate\Validation\Rule;
  *     nama berkas di kolom cr_img / cs_img
  *
  * POTONGAN (PMO issue #28, 2026-10-07): items[].kind membedakan uang tunai ("cash", default)
- * dari potongan nominal ("potongan", mis. cash diskon 3%) dan potongan barang
- * ("potongan_barang", mis. jerigen). Semua jenis ikut dihitung di payment_amount dan tersimpan
- * sebagai rincian kas (crd_kind/csd_kind), supaya total terbayar di IPM sama dengan PMO.
+ * dari potongan nominal ("potongan", mis. cash diskon 3%), potongan barang
+ * ("potongan_barang", mis. jerigen), dan uang sangu/uang jalan ("uang_sangu", type wajib 2).
+ * Semua jenis ikut dihitung di payment_amount dan tersimpan sebagai rincian kas
+ * (crd_kind/csd_kind), supaya total terbayar di IPM sama dengan PMO.
  * Potongan boleh di alur kas mana pun (Masuk/Keluar/Keluar 1) — diterima sementara sampai
  * client mencoba di live (keputusan 2026-10-08). Setiap potongan_barang membawa
  * goods{item_type, ref_id, qty, satuan_id, armada_code, ref_shipment_id}; IPM membuat SATU
@@ -76,8 +77,8 @@ use Illuminate\Validation\Rule;
  * ITEM CAMPURAN ARAH (revisi 2026-10-16): items[].type boleh campuran.
  *   - type 1+2 → SATU dokumen Kas Operasional (ref_direction=1), nominal net = masuk−keluar,
  *     rincian tetap per type; ACC dompet wajib (kecuali auto_accept).
- *   - type 3 → langsung Kas Besar kolom Keluar 1 (cash_type=3, status aktif), tanpa ACC;
- *     marker idempotensi di cash_armadas/cash_sales ref_direction=3 (disembunyikan di list operasional).
+ *   - type 3 → Kas Besar Keluar 1 (cash_type=3, status aktif, tanpa ACC) + baris Dompet
+ *     Operasional (cash_armadas/cash_sales ref_direction=3, status ACC langsung) dengan rincian item.
  * Kunci idempotensi: ref_payment_id + penerima + ref_direction (1 atau 3).
  *
  * EXACTLY-ONCE untuk retry PMO (2026-10-16): PMO mengirim ulang payload identik sampai mendapat
@@ -104,6 +105,8 @@ class CashPaymentController extends Controller
     private const KIND_CASH = 'cash';
     private const KIND_POTONGAN = 'potongan';
     private const KIND_POTONGAN_BARANG = 'potongan_barang';
+    /** Uang sangu / uang jalan / bekal armada — PMO kirim nominal; type wajib 2 (Keluar). */
+    private const KIND_UANG_SANGU = 'uang_sangu';
 
     /**
      * POST /api/external/v1/payments/cash
@@ -427,12 +430,21 @@ class CashPaymentController extends Controller
             'items.*.notes' => ['nullable', 'string', 'max:255'],
             'items.*.type' => ['required', 'integer', Rule::in([1, 2, 3])],
             'items.*.ref_nota_id' => ['nullable', 'string', 'max:100'],
-            'items.*.kind' => ['nullable', 'string', Rule::in([self::KIND_CASH, self::KIND_POTONGAN, self::KIND_POTONGAN_BARANG])],
+            'items.*.kind' => ['nullable', 'string', Rule::in([
+                self::KIND_CASH,
+                self::KIND_POTONGAN,
+                self::KIND_POTONGAN_BARANG,
+                self::KIND_UANG_SANGU,
+            ])],
 
             // Potongan barang (PMO issue #28) — lihat catatan kelas.
             'ref_shipment_id' => ['nullable', 'string', 'max:100'],
             'ref_shipment_no_doc' => ['nullable', 'string', 'max:100'],
-            'items.*.goods' => ['required_if:items.*.kind,'.self::KIND_POTONGAN_BARANG, 'prohibited_unless:items.*.kind,'.self::KIND_POTONGAN_BARANG, 'array'],
+            'items.*.goods' => [
+                'required_if:items.*.kind,'.self::KIND_POTONGAN_BARANG,
+                'prohibited_unless:items.*.kind,'.self::KIND_POTONGAN_BARANG,
+                'array',
+            ],
             'items.*.goods.item_type' => ['required_with:items.*.goods', 'integer', Rule::in([1, 2])],
             'items.*.goods.ref_id' => ['required_with:items.*.goods'],
             'items.*.goods.qty' => ['required_with:items.*.goods', 'integer', 'min:1'],
@@ -458,6 +470,7 @@ class CashPaymentController extends Controller
         ]);
 
         $this->assertReferencedRecordExists($data);
+        $this->assertUangSanguItems($data);
 
         // Id internal penerima, dipakai findExisting() sebagai bagian kunci idempotensi (#208).
         if ((int) $data['payment_type'] === self::TYPE_ARMADA) {
@@ -470,6 +483,31 @@ class CashPaymentController extends Controller
         $data['_return_groups'] = $this->prepareReturnGroups($data);
 
         return $data;
+    }
+
+    /**
+     * Uang sangu/uang jalan: PMO kirim di items (bukan lookup Kas Gudang di sini).
+     * Wajib type=2 (Keluar) supaya masuk net operasional sebagai pengurang, bukan setoran.
+     */
+    private function assertUangSanguItems(array $data): void
+    {
+        foreach ($data['items'] as $index => $item) {
+            if ($this->kindOf($item) !== self::KIND_UANG_SANGU) {
+                continue;
+            }
+            if ((int) $item['type'] !== 2) {
+                $this->fail(
+                    "items.$index.type",
+                    'uang_sangu wajib type=2 (Keluar).'
+                );
+            }
+            if ((int) $item['amount'] < 0) {
+                $this->fail(
+                    "items.$index.amount",
+                    'uang_sangu amount tidak boleh negatif.'
+                );
+            }
+        }
     }
 
     /** Ref. Pengiriman header untuk baris armada; kosong disimpan NULL. Sales tidak menyimpannya. */

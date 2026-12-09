@@ -295,4 +295,53 @@ class ExternalApiCashPaymentPotonganFlowTest extends TestCase
             ->assertJsonPath('data.0.items.0.kind', 'cash')
             ->assertJsonPath('meta.returns', []);
     }
+
+    public function test_uang_sangu_item_is_stored_as_keluar(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $ref = 'G-USG-'.uniqid();
+
+        $this->postJson(self::URL, [
+            'ref_payment_id' => $ref,
+            'payment_type' => 1,
+            'armada_code' => $armada->customer_code,
+            'payment_date' => '2026-10-07',
+            'ref_shipment_id' => 'SHIP-USG-1',
+            'payment_amount' => 1150000,
+            'items' => [
+                ['kind' => 'cash', 'type' => 1, 'amount' => 1000000, 'notes' => 'Pelunasan kotor'],
+                ['kind' => 'uang_sangu', 'type' => 2, 'amount' => 150000, 'notes' => 'Uang jalan'],
+            ],
+        ], $headers)
+            ->assertStatus(201)
+            ->assertJsonPath('data.0.payment_amount', 850000)
+            ->assertJsonPath('data.0.items.1.kind', 'uang_sangu')
+            ->assertJsonPath('data.0.items.1.type', 2);
+
+        $cash = CashArmada::where('ref_payment_id', $ref)->firstOrFail();
+        $this->assertSame(
+            ['cash', 'uang_sangu'],
+            CashArmadaDetail::where('cr_id', $cash->cr_id)->orderBy('crd_id')->pluck('crd_kind')->all()
+        );
+    }
+
+    public function test_uang_sangu_rejects_type_other_than_keluar(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+
+        $this->postJson(self::URL, [
+            'ref_payment_id' => 'G-USG-'.uniqid(),
+            'payment_type' => 1,
+            'armada_code' => $armada->customer_code,
+            'payment_date' => '2026-10-07',
+            'payment_amount' => 150000,
+            'items' => [
+                ['kind' => 'uang_sangu', 'type' => 1, 'amount' => 150000, 'notes' => 'Salah type'],
+            ],
+        ], $headers)
+            ->assertStatus(422)
+            ->assertJsonPath('error.details', fn ($details) => isset($details['items.0.type']));
+    }
 }
