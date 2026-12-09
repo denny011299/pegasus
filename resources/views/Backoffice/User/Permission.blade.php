@@ -35,7 +35,7 @@
                                     <div style="padding: 16px 25px 16px 25px;">
                                         <span class="skel-text" style="width: 250px; height: 38px; border-radius: 20px;"></span>
                                     </div>
-                                    <div class="dt-skeleton-head" style="grid-template-columns: 5% 15% 15% 10% 10% 10% 10% 15% 10%;">
+                                    <div class="dt-skeleton-head" style="grid-template-columns: 5% 12% 14% 8% 8% 8% 8% 10% 12% 8%;">
                                         <span style="width:60%"></span>
                                         <span style="width:70%"></span>
                                         <span style="width:50%"></span>
@@ -43,15 +43,17 @@
                                         <span style="width:50%"></span>
                                         <span style="width:60%"></span>
                                         <span style="width:70%"></span>
+                                        <span style="width:60%"></span>
                                         <span style="width:60%"></span>
                                         <span style="width:60%"></span>
                                     </div>
                                     <div class="dt-skeleton-body">
                                         @for ($i = 0; $i < 8; $i++)
-                                            <div class="dt-skeleton-row" style="grid-template-columns: 5% 15% 15% 10% 10% 10% 10% 15% 10%;">
+                                            <div class="dt-skeleton-row" style="grid-template-columns: 5% 12% 14% 8% 8% 8% 8% 10% 12% 8%;">
                                                 <span class="skel-text" style="width:70%"></span>
                                                 <span class="skel-text" style="width:80%"></span>
                                                 <span class="skel-text" style="width:60%"></span>
+                                                <span class="skel-text" style="width:40%"></span>
                                                 <span class="skel-text" style="width:40%"></span>
                                                 <span class="skel-text" style="width:40%"></span>
                                                 <span class="skel-text" style="width:40%"></span>
@@ -72,6 +74,7 @@
                                             <th>Edit</th>
                                             <th>Hapus</th>
                                             <th>Lihat</th>
+                                            <th>Lihat Detail</th>
                                             <th>Acc / Lainnya</th>
                                             <th>Izinkan Semua</th>
                                         </tr>
@@ -82,6 +85,9 @@
                                             $permissions = json_decode($json, true);
                                         @endphp
                                         @foreach ($permissions as $permission)
+                                            @php
+                                                $isPengiriman = ($permission['SubModules'] ?? '') === 'Pengiriman';
+                                            @endphp
                                             <tr class="row-module" module="{{ $permission['SubModules'] }}">
                                                 <td>{{ $permission['Id'] }}</td>
                                                 <td class="role-data">{{ $permission['Modules'] }}</td>
@@ -109,6 +115,16 @@
                                                         <input type="checkbox" name="invoice" class="checkbox view">
                                                         <span class="checkmark"></span>
                                                     </label>
+                                                </td>
+                                                <td>
+                                                    @if ($isPengiriman)
+                                                        <label class="custom_check">
+                                                            <input type="checkbox" name="invoice" class="checkbox view_detail">
+                                                            <span class="checkmark"></span>
+                                                        </label>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
                                                 </td>
                                                 <td>
                                                     <label class="custom_check">

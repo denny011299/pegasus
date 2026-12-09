@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Session;
 
 class RoleAccess
 {
-    public const ABILITIES = ['view', 'create', 'edit', 'delete', 'others'];
+    // view_detail: saat ini dipakai Pengiriman (tombol mata / lihat detail). Modul lain belum.
+    public const ABILITIES = ['view', 'create', 'edit', 'delete', 'others', 'view_detail'];
 
     public static function collect($user): Collection
     {

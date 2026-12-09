@@ -56,16 +56,18 @@
             $(table.rows().nodes()).each(function () {
                 if (item.name != $(this).attr("module")) return;
 
-                if (item.akses.length == 5) {
-                    $(this).find(".all").prop("checked", true).trigger("change");
-                    item.akses.forEach(function (element) {
-                        $(this).find("." + element).prop("checked", true);
-                    }.bind(this));
-                } else {
-                    item.akses.forEach(function (element) {
-                        $(this).find("." + element).prop("checked", true);
-                    }.bind(this));
-                }
+                var $row = $(this);
+                var akses = Array.isArray(item.akses) ? item.akses : [];
+                akses.forEach(function (element) {
+                    $row.find("." + element).prop("checked", true);
+                });
+
+                // .all = semua checkbox ability di baris ini (Pengiriman punya view_detail ekstra).
+                var $abilityBoxes = $row.find("input.checkbox").not(".all");
+                var allOn =
+                    $abilityBoxes.length > 0 &&
+                    $abilityBoxes.filter(":checked").length === $abilityBoxes.length;
+                $row.find(".all").prop("checked", allOn);
             });
         });
     }
@@ -112,6 +114,8 @@
                 if($(this).find('.edit').is(":checked")) param.akses.push("edit");
                 if($(this).find('.delete').is(":checked")) param.akses.push("delete");
                 if($(this).find('.view').is(":checked")) param.akses.push("view");
+                // view_detail hanya ada di baris Pengiriman (kolom Lihat Detail).
+                if($(this).find('.view_detail').is(":checked")) param.akses.push("view_detail");
                 if($(this).find('.others').is(":checked")) param.akses.push("others");
                 valid=1;
                 perm.push(param);

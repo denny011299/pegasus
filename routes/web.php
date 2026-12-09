@@ -389,10 +389,6 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
         Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
         Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
-        // Approval 2 tahap (QC/Ops): gate di controller (actor role, gudang aktif), sama pola
-        // dengan approveStockTransfer/rejectStockTransfer — bukan permission "others".
-        Route::post('/approveShipment', [CustomerController::class, 'approveShipment'])->name('approveShipment');
-        Route::post('/rejectShipment', [CustomerController::class, 'rejectShipment'])->name('rejectShipment');
     });
     Route::middleware('check.access:Pengiriman|create')->group(function () {
         Route::post('/insertSalesOrder', [CustomerController::class, 'insertSalesOrder'])->name('insertSalesOrder');
@@ -421,6 +417,9 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::post('/customerReturns/{docKey}/delete', [CustomerReturnController::class, 'destroy'])->name('customerReturns.destroy')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|others')->group(function () {
+        // Acc / Lainnya — konfirmasi 2 tahap QC/Ops + ACC legacy
+        Route::post('/approveShipment', [CustomerController::class, 'approveShipment'])->name('approveShipment');
+        Route::post('/rejectShipment', [CustomerController::class, 'rejectShipment'])->name('rejectShipment');
         Route::post('/accSO', [CustomerController::class, 'accSO'])->name('accSO');
         Route::post('/declineSO', [CustomerController::class, 'declineSO'])->name('declineSO');
         Route::post('/accSoDelivery', [CustomerController::class, 'accSoDelivery'])->name('accSoDelivery');

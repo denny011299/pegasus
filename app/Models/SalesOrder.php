@@ -125,8 +125,10 @@ class SalesOrder extends Model
 
         // Flag aksi untuk USER login — pola Stock Transfer (RoleAccess + actor QC/Ops).
         // Dipakai openSalesOrderDetailModal() dari /getSalesOrder single-row.
+        // can_view = Pengiriman|view_detail (tombol mata). Acc = Pengiriman|others + actor.
         $approvalUser = Session::get('user');
-        $canViewAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'view');
+        $canViewDetail = RoleAccess::can($approvalUser, 'Pengiriman', 'view_detail');
+        $canAccAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'others');
         $canDeleteAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'delete');
         $hasApprovalCols = Schema::hasColumn($this->getTable(), 'qc_approved_by');
         $approvalWh = $hasApprovalCols ? SalesOrderStock::mainWarehouseId() : 0;
@@ -140,12 +142,12 @@ class SalesOrder extends Model
                 ->map(static fn ($id) => (int) $id)
                 ->all();
         foreach ($result as $value) {
-            $value->can_view = $canViewAccess;
+            $value->can_view = $canViewDetail;
             $value->can_delete = $canDeleteAccess && (int) $value->status === 1;
             $value->has_shortage_doc = in_array((int) $value->so_id, $shortageSoIds, true);
             $value->can_approve_qc = false;
             $value->can_approve_ops = false;
-            if ($hasApprovalCols && $canViewAccess && (int) $value->status === 1 && $approvalWh > 0 && $approvalUser) {
+            if ($hasApprovalCols && $canAccAccess && (int) $value->status === 1 && $approvalWh > 0 && $approvalUser) {
                 $actorRole = ShipmentApproval::resolveActorRole($approvalUser, $approvalWh, $value);
                 $value->can_approve_qc = $actorRole === 'qc';
                 $value->can_approve_ops = $actorRole === 'ops'
@@ -335,7 +337,9 @@ class SalesOrder extends Model
         $approvalWh = $hasApprovalCols ? SalesOrderStock::mainWarehouseId() : 0;
         $approvalUser = Session::get('user');
         // RoleAccess dihitung SEKALI per request (pola StockTransferController list).
-        $canViewAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'view');
+        // Lihat detail → Pengiriman|view_detail; Konfirmasi → Pengiriman|others (Acc).
+        $canViewDetail = RoleAccess::can($approvalUser, 'Pengiriman', 'view_detail');
+        $canAccAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'others');
         $canDeleteAccess = RoleAccess::can($approvalUser, 'Pengiriman', 'delete');
         $approverIdSet = [];
         if ($hasApprovalCols) {
@@ -386,7 +390,7 @@ class SalesOrder extends Model
                 'ref_shipment_id' => $row->ref_shipment_id,
                 'has_shortage_doc' => in_array((int) $row->so_id, $shortageDocSoIds, true),
                 // Hak akses modul — server-side supaya tombol list tidak mengandalkan JS saja.
-                'can_view' => $canViewAccess,
+                'can_view' => $canViewDetail,
                 'can_delete' => $canDeleteAccess && $status === 1,
                 'can_approve_qc' => false,
                 'can_approve_ops' => false,
@@ -412,9 +416,8 @@ class SalesOrder extends Model
                 $item['reject_stage'] = $row->reject_stage;
                 $item['reject_reason'] = $row->reject_reason;
 
-                // Approve QC/Ops: actor role (ShipmentApproval) + wajib punya Pengiriman|view.
-                // Tidak memakai "others" — sama keputusan route approveShipment (mirror Stock Transfer).
-                if ($canViewAccess && $status === 1 && $approvalWh > 0 && $approvalUser) {
+                // Approve QC/Ops: actor role + wajib Pengiriman|others (Acc / Lainnya).
+                if ($canAccAccess && $status === 1 && $approvalWh > 0 && $approvalUser) {
                     $actorRole = ShipmentApproval::resolveActorRole($approvalUser, $approvalWh, $row);
                     $item['can_approve_qc'] = $actorRole === 'qc';
                     $item['can_approve_ops'] = $actorRole === 'ops'
