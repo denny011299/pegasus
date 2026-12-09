@@ -39,7 +39,7 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
         return 'Mencatat pembayaran kas dari sistem eksternal (armada/sales). '
             .'Tunai dikirim KOTOR (gross); potongan/jerigen/diskon memakai type=2 (Keluar) amount positif — '
             .'bukan tunai bersih (hindari potongan dobel). Type 1+2 digabung satu dokumen Kas Operasional '
-            .'(net = Σ type1 − Σ type2, perlu ACC). Type 3 langsung Kas Besar Keluar 1 tanpa ACC. '
+            .'(net = Σ type1 − Σ type2, perlu ACC). Type 3 = Keluar 1: masuk Kas Besar + Dompet Operasional (tanpa ACC). '
             .'Respons data = array (0–2 elemen). Idempoten per ref_payment_id + penerima + bucket (1 atau 3). '
             .'Potongan barang membuat dokumen Pengembalian otomatis.';
     }
@@ -68,13 +68,13 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
             ['name' => 'items[].amount', 'type' => 'integer', 'required' => true,
                 'description' => 'Nominal ≥ 0 (jangan negatif). Tanda plus/minus dihitung dari type, bukan dari tanda amount.'],
             ['name' => 'items[].type', 'type' => 'integer', 'required' => true,
-                'description' => '1 = Masuk (tunai kotor), 2 = Keluar (potongan/jerigen/diskon ATAU pengeluaran kas operasional seperti Solar — bedakan lewat kind), 3 = Keluar 1 (Kas Besar langsung). Type 1+2 → satu dokumen Kas Operasional (net = Σ1 − Σ2, ACC). Type 3 → Kas Besar tanpa ACC.'],
+                'description' => '1 = Masuk (tunai kotor), 2 = Keluar (potongan/jerigen/diskon ATAU pengeluaran kas operasional seperti Solar — bedakan lewat kind), 3 = Keluar 1 (Kas Besar + Dompet Operasional, tanpa ACC). Type 1+2 → satu dokumen Kas Operasional (net = Σ1 − Σ2, ACC). Type 3 → Kas Besar cash_type=3 + baris Dompet (status aktif).'],
             ['name' => 'items[].notes', 'type' => 'string', 'required' => false,
                 'description' => 'Keterangan rincian, maksimal 255 karakter.'],
             ['name' => 'items[].ref_nota_id', 'type' => 'string', 'required' => false,
                 'description' => 'Id nota/faktur milik sistem pemanggil yang menjadi asal item ini, maksimal 100 karakter. Disimpan apa adanya dan ikut dikembalikan per item di response, tidak divalidasi ke data lain. Satu pembayaran boleh menggabungkan item dari beberapa nota berbeda.'],
             ['name' => 'items[].kind', 'type' => 'string', 'required' => false,
-                'description' => 'cash (default) | potongan | potongan_barang. Tidak mengubah rumus net (yang menentukan ± hanya type). kind membedakan Solar (cash type 2) dari diskon/jerigen (potongan type 2). potongan_barang + goods → dokumen Pengembalian. Kontrak PMO: potongan/jerigen pakai type=2, tunai kotor type=1.'],
+                'description' => 'cash (default) | potongan | potongan_barang | uang_sangu. Tidak mengubah rumus net (yang menentukan ± hanya type). kind membedakan Solar (cash type 2), diskon/jerigen (potongan type 2), dan uang sangu/uang jalan/bekal (uang_sangu, wajib type=2). potongan_barang + goods → dokumen Pengembalian. Kontrak PMO: potongan/jerigen pakai type=2, tunai kotor type=1; uang sangu dikirim PMO di item ini (boleh diambil dari GET /cash-gudang/armada-allowance sebagai acuan).'],
             ['name' => 'items[].goods', 'type' => 'object', 'required' => false,
                 'description' => 'Wajib bila kind = potongan_barang, dan hanya boleh dikirim untuk kind itu. Barang yang dikembalikan.'],
             ['name' => 'items[].goods.item_type', 'type' => 'integer', 'required' => true,
@@ -104,8 +104,8 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
 
     public function requestExample(): ?array
     {
-        // Tunai KOTOR type=1; potongan/jerigen type=2; Solar type=2 kind=cash.
-        // payment_amount = sum mentah; net ACC = 1_000_000 − 40_000 − 30_000 − 100_000 = 830_000.
+        // Tunai KOTOR type=1; potongan/jerigen/solar/uang_sangu type=2.
+        // payment_amount = sum mentah; net ACC = Σ1 − Σ2.
         return [
             'ref_payment_id' => 'G7913082026154630',
             'ref_payment_number' => 'PB/BUD/121026/003',
@@ -113,13 +113,15 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
             'armada_code' => 'TRK-01',
             'payment_date' => '2026-10-07',
             'ref_shipment_id' => '5429092026170947263',
-            'payment_amount' => 1170000,
+            // Sum mentah = 1_220_000; net ACC = 1_000_000 − 40_000 − 30_000 − 100_000 − 50_000 = 780_000.
+            'payment_amount' => 1220000,
             'items' => [
                 ['kind' => 'cash', 'type' => 1, 'amount' => 1000000, 'notes' => 'Pelunasan INV/001 (kotor)', 'ref_nota_id' => '4328012026102327'],
                 ['kind' => 'potongan_barang', 'type' => 2, 'amount' => 40000, 'notes' => 'Jerigen', 'ref_nota_id' => '4328012026102327',
                     'goods' => ['item_type' => 1, 'ref_id' => '242', 'qty' => 1, 'satuan_id' => 9506012026014616]],
                 ['kind' => 'potongan', 'type' => 2, 'amount' => 30000, 'notes' => 'Cash Diskon 3%', 'ref_nota_id' => '4328012026102327'],
                 ['kind' => 'cash', 'type' => 2, 'amount' => 100000, 'notes' => 'Solar'],
+                ['kind' => 'uang_sangu', 'type' => 2, 'amount' => 50000, 'notes' => 'Uang jalan / bekal'],
             ],
         ];
     }
@@ -136,8 +138,8 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
                     'payment_id' => 512,
                     'payment_type' => 1,
                     'payment_date' => '2026-10-07',
-                    // payment_amount di response = net header (Σ1−Σ2) = 830000, bukan sum mentah 1170000.
-                    'payment_amount' => 830000,
+                    // payment_amount di response = net header (Σ1−Σ2) = 780000, bukan sum mentah 1220000.
+                    'payment_amount' => 780000,
                     'notes' => 'Pembayaran armada B 1234 XX',
                     'armada_code' => 'TRK-01',
                     'armada_id' => 4,
@@ -148,6 +150,7 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
                         ['amount' => 40000, 'notes' => 'Jerigen', 'type' => 2, 'kind' => 'potongan_barang', 'ref_nota_id' => '4328012026102327'],
                         ['amount' => 30000, 'notes' => 'Cash Diskon 3%', 'type' => 2, 'kind' => 'potongan', 'ref_nota_id' => '4328012026102327'],
                         ['amount' => 100000, 'notes' => 'Solar', 'type' => 2, 'kind' => 'cash'],
+                        ['amount' => 50000, 'notes' => 'Uang jalan / bekal', 'type' => 2, 'kind' => 'uang_sangu'],
                     ],
                     'photos' => [],
                     'created_at' => '2026-10-07T03:15:00+07:00',
@@ -198,8 +201,9 @@ class CashPaymentCreateDoc extends ApiEndpointDoc
             'Pembuatan berhasil menjawab 201; kiriman ulang menjawab 200.',
             'Istilah "armada": di Pegasus, armada dicatat sebagai data pelanggan (customer_code + nomor polisi di keterangan), bukan tabel armada tersendiri.',
             'payment_amount opsional. Bila dikirim dan tidak sama dengan jumlah seluruh items[].amount, permintaan ditolak 422 dan tidak ada yang tersimpan.',
-            'Item campuran (revisi): type 1+2 → SATU baris Kas Operasional (ref_direction=1), nominal header = Σ(type1)−Σ(type2), detail menyimpan type+kind asli; ACC menyesuaikan saldo dengan net. Type 3 → Kas Besar cash_type=3 status aktif langsung (tanpa ACC); marker ref_direction=3 disembunyikan di list operasional. data = array 0–2 elemen. Form manual tidak memakai aturan ini.',
-            'KONTRAK PMO (tunai kotor): items[].amount tunai = nilai nota SEBELUM potongan (type=1 kind=cash). Potongan/jerigen/diskon = type=2 amount positif (kind=potongan / potongan_barang). Jangan kirim tunai bersih lalu potongan type=2 — potongan terhitung dua kali. Pengeluaran kas (Solar) juga type=2 kind=cash; bedanya dari potongan hanya di kind. payment_amount = sum mentah semua amount (bukan net).',
+            'Item campuran (revisi): type 1+2 → SATU baris Kas Operasional (ref_direction=1), nominal header = Σ(type1)−Σ(type2), detail menyimpan type+kind asli; ACC menyesuaikan saldo dengan net. Type 3 → Kas Besar cash_type=3 status aktif langsung (tanpa ACC) dan baris Dompet Operasional (ref_direction=3, status aktif) ikut tampil di list. data = array 0–2 elemen. Form manual tidak memakai aturan ini.',
+            'KONTRAK PMO (tunai kotor): items[].amount tunai = nilai nota SEBELUM potongan (type=1 kind=cash). Potongan/jerigen/diskon = type=2 amount positif (kind=potongan / potongan_barang). Jangan kirim tunai bersih lalu potongan type=2 — potongan terhitung dua kali. Pengeluaran kas (Solar) type=2 kind=cash; uang sangu/uang jalan/bekal type=2 kind=uang_sangu (PMO kirim nominalnya; GET /cash-gudang/armada-allowance hanya acuan, tidak di-lookup otomatis saat POST). payment_amount = sum mentah semua amount (bukan net).',
+            'uang_sangu wajib type=2 dan amount ≥ 0. Tidak boleh membawa goods. Tersimpan di rincian kas sebagai kind uang_sangu.',
             'Potongan barang: SATU dokumen Pengembalian per pasangan (goods.armada_code, goods.ref_shipment_id) dalam transaksi yang sama — gagal satu gagal semua. Status Pending; ref_number = ref_payment_id. meta.returns berisi daftarnya (kosong bila tidak ada potongan_barang).',
             'Gudang tujuan barang dari potongan barang tidak dikirim pemanggil: petugas gudang memilihnya (gudang utama atau eceran) di halaman Pengembalian sebelum dokumen diterima. pending_warehouse_items menunjukkan jumlah baris yang menunggu pilihan gudang.',
             'Kiriman ulang tidak pernah membuat dokumen Pengembalian kedua; meta.returns berisi dokumen yang sudah ada (return_number, supply_return_id, product_return_id).',
