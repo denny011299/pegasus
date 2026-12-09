@@ -162,7 +162,19 @@
     <script>
         var mode=2;
         var data = @json($data);
-        var perm = data?JSON.parse(data.role_access):[];
+        // role_access bisa string JSON atau sudah ter-decode.
+        var perm = [];
+        try {
+            if (data && data.role_access) {
+                perm = typeof data.role_access === "string"
+                    ? JSON.parse(data.role_access)
+                    : data.role_access;
+            }
+        } catch (e) {
+            perm = [];
+        }
+        if (!Array.isArray(perm)) perm = [];
     </script>
-    <script src="{{ asset('/Custom_js/Backoffice/User/Permission.js') }}"></script>
+    {{-- ?v= bust cache browser; tanpa ini view_detail sering ke-strip karena JS lama --}}
+    <script src="{{ asset('/Custom_js/Backoffice/User/Permission.js') }}?v=20261209-view-detail"></script>
 @endsection
