@@ -128,12 +128,8 @@ class CashOperasionalDataTable
         $dt = DataTableParams::from($data);
         $user = Session::get('user');
 
-        // ref_direction=3 = marker API Keluar 1 (sudah di Kas Besar) — jangan tampil di list operasional.
-        // Baris manual ref_direction NULL, tidak tersentuh.
-        $base = CashArmada::query()->where('status', '>=', 1)
-            ->where(function ($q) {
-                $q->whereNull('ref_direction')->orWhere('ref_direction', '<>', 3);
-            });
+        // Termasuk API Keluar 1 (ref_direction=3): tetap di Kas Besar + tampil di Dompet Operasional.
+        $base = CashArmada::query()->where('status', '>=', 1);
         if ($data['customer_id']) {
             $base->where('customer_id', '=', $data['customer_id']);
         }
@@ -157,11 +153,7 @@ class CashOperasionalDataTable
         }
         self::applyDateFilter($base, 'cr_date', $data['dates']);
 
-        $recordsTotal = CashArmada::where('status', '>=', 1)
-            ->where(function ($q) {
-                $q->whereNull('ref_direction')->orWhere('ref_direction', '<>', 3);
-            })
-            ->count();
+        $recordsTotal = CashArmada::where('status', '>=', 1)->count();
         $filtered = clone $base;
         self::applyArmadaSearch($filtered, $dt['search']);
         $recordsFiltered = (clone $filtered)->count('cr_id');
@@ -208,11 +200,8 @@ class CashOperasionalDataTable
         $dt = DataTableParams::from($data);
         $user = Session::get('user');
 
-        // Sama Armada: sembunyikan marker API Keluar 1 (ref_direction=3); manual tetap NULL.
-        $base = CashSales::query()->where('status', '>=', 1)
-            ->where(function ($q) {
-                $q->whereNull('ref_direction')->orWhere('ref_direction', '<>', 3);
-            });
+        // Termasuk API Keluar 1 (ref_direction=3): tetap di Kas Besar + tampil di Dompet Operasional.
+        $base = CashSales::query()->where('status', '>=', 1);
         self::applyStaffFilter($base, 'staff_id', $data['staff_id']);
         if ($data['cash_id']) {
             $base->where('cash_id', '=', $data['cash_id']);
@@ -226,11 +215,7 @@ class CashOperasionalDataTable
         }
         self::applyDateFilter($base, 'cs_date', $data['dates']);
 
-        $recordsTotal = CashSales::where('status', '>=', 1)
-            ->where(function ($q) {
-                $q->whereNull('ref_direction')->orWhere('ref_direction', '<>', 3);
-            })
-            ->count();
+        $recordsTotal = CashSales::where('status', '>=', 1)->count();
         $filtered = clone $base;
         self::applySalesSearch($filtered, $dt['search']);
         $recordsFiltered = (clone $filtered)->count('cs_id');
@@ -560,13 +545,17 @@ class CashOperasionalDataTable
         $staffNames = BatchLookup::staffNames(
             $rows->flatMap(fn ($row) => [$row->created_by, $row->acc_by])
         );
+        $bankIds = $rows->pluck('bank_id')->filter(fn ($id) => (int) $id !== 0)->unique()->values()->all();
+        $bankCodes = $bankIds === []
+            ? collect()
+            : Bank::whereIn('bank_id', $bankIds)->pluck('bank_kode', 'bank_id');
 
         $crIds = $rows->pluck('cr_id')->all();
         $detailsByCrId = $crIds === []
             ? collect()
             : CashArmadaDetail::where('status', 1)
                 ->whereIn('cr_id', $crIds)
-                ->orderBy('created_at', 'desc')
+                ->orderBy('crd_id', 'asc') // urutan insert = urutan payload API / form
                 ->get()
                 ->groupBy('cr_id');
 
@@ -581,6 +570,9 @@ class CashOperasionalDataTable
                 ? ($staffNames->get((int) $value->acc_by) ?? '-')
                 : '-';
             $value->total_all = $totalAll;
+            if ((int) ($value->bank_id ?? 0) !== 0) {
+                $value->bank_kode = $bankCodes->get((int) $value->bank_id);
+            }
 
             $detail = $detailsByCrId->get($value->cr_id);
             if ($detail && $detail->count() > 0) {
@@ -614,7 +606,7 @@ class CashOperasionalDataTable
             ? collect()
             : CashSalesDetail::where('status', 1)
                 ->whereIn('cs_id', $csIds)
-                ->orderBy('created_at', 'desc')
+                ->orderBy('csd_id', 'asc')
                 ->get()
                 ->groupBy('cs_id');
 
