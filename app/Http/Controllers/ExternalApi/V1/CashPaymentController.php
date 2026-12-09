@@ -17,6 +17,7 @@ use App\Models\CashSalesDetail;
 use App\Models\Customer;
 use App\Models\Staff;
 use App\Support\ArmadaUpsert;
+use App\Support\CashPaymentCancellation;
 use App\Support\CustomerReturnCreation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -390,6 +391,70 @@ class CashPaymentController extends Controller
 
         return ApiResponse::success(
             $found->map(fn (array $row) => $this->present($row['payment'], $row['type']))->all(),
+        );
+    }
+
+    /**
+     * PUT /api/external/v1/payments/cash/{ref_payment_id}/cancel
+     *
+     * Batalkan semua baris kas (operasional + Keluar 1) untuk ref ini — Dompet + Kas Besar.
+     * Bila sudah ACC, saldo armada/sales di-reverse. Idempoten (meta.already_cancelled).
+     * Opsional armada_code / staff_id menyaring ke satu penerima (sama GET show).
+     */
+    public function cancel(Request $request, string $refPaymentId): JsonResponse
+    {
+        $data = $request->validate([
+            'armada_code' => ['nullable', 'string', 'max:64'],
+            'staff_id' => ['nullable', function (string $attribute, $value, \Closure $fail) {
+                if ($value === null || $value === '') {
+                    return;
+                }
+                if (! is_string($value) && ! is_int($value)) {
+                    $fail('staff_id wajib berupa teks atau angka (external_ref_id sales).');
+                }
+            }],
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $armadaCode = isset($data['armada_code']) ? trim((string) $data['armada_code']) : null;
+        $armadaCode = $armadaCode !== '' ? $armadaCode : null;
+        $staffId = array_key_exists('staff_id', $data) && $data['staff_id'] !== null && $data['staff_id'] !== ''
+            ? (string) $data['staff_id']
+            : null;
+
+        $found = $this->findAllByRef($refPaymentId, $armadaCode, $staffId, true);
+
+        if ($found->isEmpty()) {
+            return ApiResponse::error(
+                ErrorCatalog::PAYMENT_NOT_FOUND,
+                ErrorCatalog::message(ErrorCatalog::PAYMENT_NOT_FOUND, ['ref_payment_id' => $refPaymentId]),
+                404,
+            );
+        }
+
+        $result = CashPaymentCancellation::cancelMany($found, $data['reason'] ?? null);
+
+        if (! ($result['ok'] ?? false)) {
+            return ApiResponse::error(
+                ErrorCatalog::SERVER_ERROR,
+                $result['message'] ?? 'Gagal membatalkan pembayaran.',
+                500,
+            );
+        }
+
+        $fresh = $this->findAllByRef($refPaymentId, $armadaCode, $staffId, true);
+        $message = ($result['saldo_reversed'] ?? false)
+            ? 'Pembayaran berhasil dibatalkan dan saldo telah dikembalikan.'
+            : 'Pembayaran berhasil dibatalkan.';
+
+        return ApiResponse::success(
+            $fresh->map(fn (array $row) => $this->present($row['payment']->fresh(), $row['type']))->all(),
+            [
+                'already_cancelled' => (bool) ($result['already_cancelled'] ?? false),
+                'saldo_reversed' => (bool) ($result['saldo_reversed'] ?? false),
+                'cancelled_count' => (int) ($result['cancelled_count'] ?? 0),
+                'message' => $message,
+            ],
         );
     }
 
@@ -1148,18 +1213,29 @@ class CashPaymentController extends Controller
 
     /**
      * Cari SELURUH pembayaran (armada dan/atau sales) dengan ref_payment_id ini — dipakai
-     * show(), karena satu ref sekarang bisa mencocokkan lebih dari satu baris (GitHub #208).
+     * show()/cancel(), karena satu ref sekarang bisa mencocokkan lebih dari satu baris (GitHub #208).
      * $armadaCode / $staffId menyaring hasil ke satu penerima tertentu bila diisi.
+     * $includeLegacyRefs: ikut cari akhiran -K / -K1 (cancel dokumen lama).
      *
      * @return Collection<int, array{payment:mixed, type:int}>
      */
-    private function findAllByRef(string $refPaymentId, ?string $armadaCode, ?string $staffId): Collection
-    {
+    private function findAllByRef(
+        string $refPaymentId,
+        ?string $armadaCode,
+        ?string $staffId,
+        bool $includeLegacyRefs = false
+    ): Collection {
         $armadas = collect();
         $salesRows = collect();
+        $refs = [$refPaymentId];
+        if ($includeLegacyRefs) {
+            foreach (self::LEGACY_REF_SUFFIX as $suffix) {
+                $refs[] = $refPaymentId.$suffix;
+            }
+        }
 
         if ($staffId === null) {
-            $armadaQuery = CashArmada::where('ref_payment_id', '=', $refPaymentId);
+            $armadaQuery = CashArmada::whereIn('ref_payment_id', $refs);
 
             if ($armadaCode !== null) {
                 $customerId = Customer::where('customer_code', '=', $armadaCode)->value('customer_id');
@@ -1171,7 +1247,7 @@ class CashPaymentController extends Controller
         }
 
         if ($armadaCode === null) {
-            $salesQuery = CashSales::where('ref_payment_id', '=', $refPaymentId);
+            $salesQuery = CashSales::whereIn('ref_payment_id', $refs);
 
             if ($staffId !== null) {
                 $staffPk = Staff::where('external_ref_id', '=', $staffId)->value('staff_id');

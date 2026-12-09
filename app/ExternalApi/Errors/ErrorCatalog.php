@@ -78,6 +78,9 @@ final class ErrorCatalog
     /** POST /payments/cash — kunci yang sama sudah tersimpan dengan rincian berbeda (endpoint create-only). */
     public const PAYMENT_CONTENT_MISMATCH = 'PAYMENT_CONTENT_MISMATCH';
 
+    /** GET/PUT cancel /payments/cash/{ref_payment_id} — ref tidak ditemukan. */
+    public const PAYMENT_NOT_FOUND = 'PAYMENT_NOT_FOUND';
+
     /* ---------------------------------------------------------------- */
     /* Shipment                                                           */
     /* ---------------------------------------------------------------- */
@@ -104,6 +107,7 @@ final class ErrorCatalog
      * @var array<string, string>
      */
     private const TEMPLATES = [
+        self::PAYMENT_NOT_FOUND => 'Pembayaran dengan ref_payment_id "<ref_payment_id>" tidak ditemukan.',
         self::SHIPMENT_NOT_FOUND => 'Pengiriman dengan referensi <ref_shipment_id> tidak ditemukan.',
         self::INVALID_STATUS => 'Field status tidak valid. Hanya menerima [<valid_statuses>]',
         self::INVALID_STATUS_TRANSITION => 'Perubahan status dari "<current_status>" ke "<target_status>" belum diizinkan. Transisi yang didukung saat ini: <allowed_transitions>.',

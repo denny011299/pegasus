@@ -102,6 +102,7 @@ Route::prefix('master')->name('master.')->group(function () {
 Route::prefix('payments')->name('payments.')->group(function () {
     Route::post('/cash', [CashPaymentController::class, 'store'])->name('cashStore');
     Route::get('/cash/{ref_payment_id}', [CashPaymentController::class, 'show'])->name('cashShow');
+    Route::put('/cash/{ref_payment_id}/cancel', [CashPaymentController::class, 'cancel'])->name('cashCancel');
 });
 
 /*
