@@ -294,7 +294,7 @@
 
             operasional.forEach((d) => {
                 // API Keluar 1: tiap baris detail jadi anakan (bukan 1 ringkasan + tombol list).
-                var isApiKeluar1 = !!(d.ref_payment_id) && parseInt(d.ref_direction, 10) === 3
+                var isApiKeluar1 = parseInt(rowData.cash_type, 10) === 3 && !!(d.ref_payment_id)
                     && Array.isArray(d.detail_armada) && d.detail_armada.length > 0;
                 if (isApiKeluar1) {
                     d.detail_armada.forEach(function (line) {
@@ -355,7 +355,7 @@
         html += `
             <div class="child-item fw-semibold pt-3 border-top">
                 <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total > 0 ? 'text-success' : 'text-danger'}">${total > 0 ? '+' : '-'}Rp ${formatRupiahMinus(total)}</div>
+                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
             </div>
         `;
 
@@ -418,7 +418,7 @@
 
             operasional.forEach((d) => {
                 // API Keluar 1: tiap baris detail jadi anakan (bukan 1 ringkasan + tombol list).
-                var isApiKeluar1 = !!(d.ref_payment_id) && parseInt(d.ref_direction, 10) === 3
+                var isApiKeluar1 = parseInt(rowData.cash_type, 10) === 3 && !!(d.ref_payment_id)
                     && Array.isArray(d.detail_armada) && d.detail_armada.length > 0;
                 if (isApiKeluar1) {
                     d.detail_armada.forEach(function (line) {
@@ -480,7 +480,7 @@
         html += `
             <div class="child-item fw-semibold pt-3 border-top">
                 <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total > 0 ? 'text-success' : 'text-danger'}">${total > 0 ? '+' : '-'}Rp ${formatRupiahMinus(total)}</div>
+                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
             </div>
         `;
 
@@ -566,7 +566,7 @@
         html += `
             <div class="child-item fw-semibold pt-3 border-top">
                 <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total > 0 ? 'text-success' : 'text-danger'}">${total > 0 ? '+' : '-'}Rp ${formatRupiahMinus(total)}</div>
+                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
             </div>
         `;
 
