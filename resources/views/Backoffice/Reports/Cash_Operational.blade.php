@@ -443,6 +443,34 @@
             pointer-events: none;
         }
 
+        /* Tabel detail modal Kas Operasional: Keterangan wrap biar pas tanpa scroll horizontal; Nominal tidak boleh wrap. */
+        #tableDetailArmada,
+        #tableDetailSales,
+        #tableDetailGudang,
+        #tableDetail {
+            width: 100%;
+        }
+
+        #tableDetailArmada td:nth-child(3),
+        #tableDetailSales td:nth-child(3),
+        #tableDetailGudang td:nth-child(3),
+        #tableDetail td:nth-child(2) {
+            white-space: normal !important;
+            word-break: break-word;
+            min-width: 160px;
+        }
+
+        #tableDetailArmada td:nth-child(4),
+        #tableDetailArmada tfoot td,
+        #tableDetailSales td:nth-child(4),
+        #tableDetailSales tfoot td,
+        #tableDetailGudang td:nth-child(4),
+        #tableDetailGudang tfoot td,
+        #tableDetail td:nth-child(3),
+        #tableDetail tfoot td {
+            white-space: nowrap !important;
+        }
+
     </style>
 @endsection
 @section('content')
