@@ -296,7 +296,7 @@ class ExternalApiCashPaymentPotonganFlowTest extends TestCase
             ->assertJsonPath('meta.returns', []);
     }
 
-    public function test_uang_sangu_item_is_stored_as_keluar(): void
+    public function test_uang_sangu_item_is_stored_as_masuk(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
@@ -311,13 +311,13 @@ class ExternalApiCashPaymentPotonganFlowTest extends TestCase
             'payment_amount' => 1150000,
             'items' => [
                 ['kind' => 'cash', 'type' => 1, 'amount' => 1000000, 'notes' => 'Pelunasan kotor'],
-                ['kind' => 'uang_sangu', 'type' => 2, 'amount' => 150000, 'notes' => 'Uang jalan'],
+                ['kind' => 'uang_sangu', 'type' => 1, 'amount' => 150000, 'notes' => 'Uang jalan'],
             ],
         ], $headers)
             ->assertStatus(201)
-            ->assertJsonPath('data.0.payment_amount', 850000)
+            ->assertJsonPath('data.0.payment_amount', 1150000)
             ->assertJsonPath('data.0.items.1.kind', 'uang_sangu')
-            ->assertJsonPath('data.0.items.1.type', 2);
+            ->assertJsonPath('data.0.items.1.type', 1);
 
         $cash = CashArmada::where('ref_payment_id', $ref)->firstOrFail();
         $this->assertSame(
@@ -326,7 +326,7 @@ class ExternalApiCashPaymentPotonganFlowTest extends TestCase
         );
     }
 
-    public function test_uang_sangu_rejects_type_other_than_keluar(): void
+    public function test_uang_sangu_rejects_type_other_than_masuk(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
@@ -338,7 +338,7 @@ class ExternalApiCashPaymentPotonganFlowTest extends TestCase
             'payment_date' => '2026-10-07',
             'payment_amount' => 150000,
             'items' => [
-                ['kind' => 'uang_sangu', 'type' => 1, 'amount' => 150000, 'notes' => 'Salah type'],
+                ['kind' => 'uang_sangu', 'type' => 2, 'amount' => 150000, 'notes' => 'Salah type'],
             ],
         ], $headers)
             ->assertStatus(422)

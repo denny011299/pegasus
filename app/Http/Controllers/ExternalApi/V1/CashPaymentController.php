@@ -61,7 +61,7 @@ use Illuminate\Validation\Rule;
  *
  * POTONGAN (PMO issue #28, 2026-10-07): items[].kind membedakan uang tunai ("cash", default)
  * dari potongan nominal ("potongan", mis. cash diskon 3%), potongan barang
- * ("potongan_barang", mis. jerigen), dan uang sangu/uang jalan ("uang_sangu", type wajib 2).
+ * ("potongan_barang", mis. jerigen), dan uang sangu/uang jalan ("uang_sangu", type wajib 1).
  * Semua jenis ikut dihitung di payment_amount dan tersimpan sebagai rincian kas
  * (crd_kind/csd_kind), supaya total terbayar di IPM sama dengan PMO.
  * Potongan boleh di alur kas mana pun (Masuk/Keluar/Keluar 1) — diterima sementara sampai
@@ -539,7 +539,7 @@ class CashPaymentController extends Controller
 
     /**
      * Uang sangu/uang jalan: PMO kirim di items (bukan lookup Kas Gudang di sini).
-     * Wajib type=2 (Keluar) supaya masuk net operasional sebagai pengurang, bukan setoran.
+     * Wajib type=1 (Masuk) karena merupakan pemasukan kas armada.
      */
     private function assertUangSanguItems(array $data): void
     {
@@ -547,10 +547,10 @@ class CashPaymentController extends Controller
             if ($this->kindOf($item) !== self::KIND_UANG_SANGU) {
                 continue;
             }
-            if ((int) $item['type'] !== 2) {
+            if ((int) $item['type'] !== 1) {
                 $this->fail(
                     "items.$index.type",
-                    'uang_sangu wajib type=2 (Keluar).'
+                    'uang_sangu wajib type=1 (Masuk).'
                 );
             }
             if ((int) $item['amount'] < 0) {

@@ -82,12 +82,12 @@ class ExternalApiCashPaymentCancelFlowTest extends TestCase
             'payment_amount' => 1150000,
             'items' => [
                 ['kind' => 'cash', 'type' => 1, 'amount' => 1000000, 'notes' => 'Tunai'],
-                ['kind' => 'uang_sangu', 'type' => 2, 'amount' => 150000, 'notes' => 'Uang jalan'],
+                ['kind' => 'uang_sangu', 'type' => 1, 'amount' => 150000, 'notes' => 'Uang jalan'],
             ],
         ], $headers)->assertStatus(201);
 
-        // Net ACC = 850000 → saldo 100000 + 850000 = 950000
-        $this->assertSame(950000, (int) $armada->fresh()->customer_saldo);
+        // Net ACC = 1150000 → saldo 100000 + 1150000 = 1250000
+        $this->assertSame(1250000, (int) $armada->fresh()->customer_saldo);
 
         $this->putJson($this->cancelUrl($ref), [
             'armada_code' => $armada->customer_code,
