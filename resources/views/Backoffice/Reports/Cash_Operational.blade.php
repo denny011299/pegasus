@@ -471,6 +471,18 @@
             white-space: nowrap !important;
         }
 
+        #tableDetailArmada th:nth-child(4),
+        #tableDetailArmada td:nth-child(4),
+        #tableDetailSales th:nth-child(4),
+        #tableDetailSales td:nth-child(4),
+        #tableDetailGudang th:nth-child(4),
+        #tableDetailGudang td:nth-child(4),
+        #tableDetail th:nth-child(3),
+        #tableDetail td:nth-child(3) {
+            width: 1%;
+            text-align: right;
+        }
+
     </style>
 @endsection
 @section('content')

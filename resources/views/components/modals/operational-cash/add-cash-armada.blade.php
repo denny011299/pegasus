@@ -142,7 +142,7 @@
                           <tr>
                             <th>No</th>
                             <th>Tipe</th>
-                            <th style="width: 25%">Keterangan</th>
+                            <th>Keterangan</th>
                             <th class="text-end">Nominal</th>
                             <th class="no-sort text-center col-aksi">Aksi</th>
                           </tr>
@@ -156,7 +156,7 @@
                           <tr>
                             <td colspan="3" class="text-end fw-bold">Total : </td>
                             <td class="total_armada text-end fw-bold">Rp 0</td>
-                            <td></td>
+                            <td class="col-aksi"></td>
                           </tr>
                         </tfoot>
                       </table>
