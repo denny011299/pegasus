@@ -141,7 +141,7 @@
                             <tr class="fw-bold">
                               <td colspan="2" class="text-end">Total :</td>
                               <td class="total text-end">Rp 0</td>
-                              <td></td>
+                              <td class="col-aksi"></td>
                             </tr>
                           </tfoot>
                         </table>
