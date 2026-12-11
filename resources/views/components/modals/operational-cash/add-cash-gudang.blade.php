@@ -138,7 +138,7 @@
                           <tr>
                             <th>No</th>
                             <th>Armada</th>
-                            <th style="width: 25%">No. Pengiriman</th>
+                            <th>No. Pengiriman</th>
                             <th class="text-end">Nominal</th>
                             <th class="no-sort text-center col-aksi">Aksi</th>
                           </tr>
@@ -152,7 +152,7 @@
                           <tr>
                             <td colspan="3" class="text-end fw-bold">Total : </td>
                             <td class="total_gudang text-end fw-bold">Rp 0</td>
-                            <td></td>
+                            <td class="col-aksi"></td>
                           </tr>
                         </tfoot>
                       </table>

@@ -192,6 +192,10 @@
         setCashRefPaymentNumber(this, null);
     });
 
+    $(document).on('show.bs.modal', '#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales', function () {
+        $(this).find('#tableDetail, #tableDetailGudang, #tableDetailArmada, #tableDetailSales').toggleClass('is-view-mode', mode === 3);
+    });
+
     function setupCashTypeUi() {
         $('#tableCash-wrap').attr('data-cash-type', type || 'admin');
 
@@ -1361,7 +1365,7 @@
             $('#tableDetail tbody').append(`
                 <tr class="row-detail" data-id="${index}">
                     <td>${index+1}</td>
-                    <td style="width: 25%">${e.cad_notes}</td>
+                    <td>${e.cad_notes}</td>
                     <td class="text-end">Rp ${formatRupiahMinus(e.cad_nominal)}</td>
                     <td class="text-center align-middle col-aksi">
                         ${mode === 3 ? '' : `
@@ -1372,9 +1376,7 @@
                 </tr>
             `);
         });
-        // Jangan .toggle() seluruh kolom — menyembunyikan <th> tapi tidak <td> (atau sebaliknya)
-        // bikin header/body tidak sejajar lagi. Kolomnya tetap ada, cuma judulnya dikosongkan;
-        // isi selnya sendiri sudah otomatis kosong di mode view lewat ternary di atas.
+        $('#tableDetail').toggleClass('is-view-mode', mode === 3);
         $('#tableDetail thead .col-aksi').text(mode === 3 ? '' : 'Aksi');
     }
 
@@ -1600,7 +1602,7 @@
                 <tr class="row-detail" data-id="${index}">
                     <td>${index+1}</td>
                     <td>${e.customer_notes}</td>
-                    <td style="width: 25%">${e.cgd_notes}</td>
+                    <td>${e.cgd_notes}</td>
                     <td class="text-end">Rp ${formatRupiahMinus(e.cgd_nominal)}</td>
                     <td class="text-center align-middle col-aksi">
                         ${mode === 3 ? '' : `
@@ -1611,7 +1613,7 @@
                 </tr>
             `);
         });
-        // Lihat catatan di addRow() (Kas Admin) di atas — jangan .toggle() seluruh kolom.
+        $('#tableDetailGudang').toggleClass('is-view-mode', mode === 3);
         $('#tableDetailGudang thead .col-aksi').text(mode === 3 ? '' : 'Aksi');
     }
 
@@ -1841,7 +1843,7 @@
                 <tr class="row-detail" data-id="${index}">
                     <td>${index+1}</td>
                     <td>${type}</td>
-                    <td style="width: 25%">${e.crd_notes}</td>
+                    <td>${e.crd_notes}</td>
                     <td class="text-end">${nominalHtml}</td>
                     <td class="text-center align-middle col-aksi">
                         ${mode === 3 ? '' : `
@@ -1852,7 +1854,7 @@
                 </tr>
             `);
         });
-        // Lihat catatan di addRow() (Kas Admin) di atas — jangan .toggle() seluruh kolom.
+        $('#tableDetailArmada').toggleClass('is-view-mode', mode === 3);
         $('#tableDetailArmada thead .col-aksi').text(mode === 3 ? '' : 'Aksi');
     }
 
@@ -2080,7 +2082,7 @@
                 <tr class="row-detail" data-id="${index}">
                     <td>${index+1}</td>
                     <td>${type}</td>
-                    <td style="width: 25%">${e.csd_notes}</td>
+                    <td>${e.csd_notes}</td>
                     <td class="text-end">${nominalHtml}</td>
                     <td class="text-center align-middle col-aksi">
                         ${mode === 3 ? '' : `
@@ -2091,7 +2093,7 @@
                 </tr>
             `);
         });
-        // Lihat catatan di addRow() (Kas Admin) di atas — jangan .toggle() seluruh kolom.
+        $('#tableDetailSales').toggleClass('is-view-mode', mode === 3);
         $('#tableDetailSales thead .col-aksi').text(mode === 3 ? '' : 'Aksi');
     }
 
