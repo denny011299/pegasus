@@ -443,44 +443,116 @@
             pointer-events: none;
         }
 
-        /* Tabel detail modal Kas Operasional: Keterangan wrap biar pas tanpa scroll horizontal; Nominal tidak boleh wrap. */
+        /* Tabel detail modal Kas Operasional: Keterangan wrap & lebar maksimal; Nominal rata kanan & tidak wrap; Aksi disembunyikan saat mode Lihat. */
         #tableDetailArmada,
         #tableDetailSales,
         #tableDetailGudang,
         #tableDetail {
-            width: 100%;
+            width: 100% !important;
+            table-layout: auto;
         }
 
-        #tableDetailArmada td:nth-child(3),
-        #tableDetailSales td:nth-child(3),
-        #tableDetailGudang td:nth-child(3),
-        #tableDetail td:nth-child(2) {
+        #tableDetailArmada th,
+        #tableDetailArmada td,
+        #tableDetailSales th,
+        #tableDetailSales td,
+        #tableDetailGudang th,
+        #tableDetailGudang td,
+        #tableDetail th,
+        #tableDetail td {
+            padding: 10px 14px !important;
+            vertical-align: middle;
+        }
+
+        /* Mode Lihat (mode === 3): sembunyikan kolom Aksi di thead, tbody, dan tfoot agar Nominal rata paling kanan */
+        #tableDetailArmada.is-view-mode .col-aksi,
+        #tableDetailSales.is-view-mode .col-aksi,
+        #tableDetailGudang.is-view-mode .col-aksi,
+        #tableDetail.is-view-mode .col-aksi {
+            display: none !important;
+        }
+
+        /* Kolom No — ringkas */
+        #tableDetailArmada thead th:nth-child(1),
+        #tableDetailArmada tbody td:nth-child(1),
+        #tableDetailSales thead th:nth-child(1),
+        #tableDetailSales tbody td:nth-child(1),
+        #tableDetailGudang thead th:nth-child(1),
+        #tableDetailGudang tbody td:nth-child(1),
+        #tableDetail thead th:nth-child(1),
+        #tableDetail tbody td:nth-child(1) {
+            width: 1%;
+            white-space: nowrap !important;
+            text-align: center;
+        }
+
+        /* Kolom Tipe (Armada & Sales) — ringkas */
+        #tableDetailArmada thead th:nth-child(2),
+        #tableDetailArmada tbody td:nth-child(2),
+        #tableDetailSales thead th:nth-child(2),
+        #tableDetailSales tbody td:nth-child(2) {
+            width: 1%;
+            white-space: nowrap !important;
+        }
+
+        /* Kolom Armada (Gudang) — fleksibel tapi tidak terlalu sempit */
+        #tableDetailGudang thead th:nth-child(2),
+        #tableDetailGudang tbody td:nth-child(2) {
             white-space: normal !important;
             word-break: break-word;
-            min-width: 160px;
+            min-width: 110px;
         }
 
-        #tableDetailArmada td:nth-child(4),
+        /* Kolom Keterangan / No. Pengiriman — ambil sisa lebar maksimal & boleh multi-baris */
+        #tableDetailArmada thead th:nth-child(3),
+        #tableDetailArmada tbody td:nth-child(3),
+        #tableDetailSales thead th:nth-child(3),
+        #tableDetailSales tbody td:nth-child(3),
+        #tableDetailGudang thead th:nth-child(3),
+        #tableDetailGudang tbody td:nth-child(3),
+        #tableDetail thead th:nth-child(2),
+        #tableDetail tbody td:nth-child(2) {
+            width: auto !important;
+            white-space: normal !important;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            text-align: left;
+        }
+
+        /* Kolom Nominal — rata kanan, tidak wrap, ukuran pas konten */
+        #tableDetailArmada thead th:nth-child(4),
+        #tableDetailArmada tbody td:nth-child(4),
+        #tableDetailSales thead th:nth-child(4),
+        #tableDetailSales tbody td:nth-child(4),
+        #tableDetailGudang thead th:nth-child(4),
+        #tableDetailGudang tbody td:nth-child(4),
+        #tableDetail thead th:nth-child(3),
+        #tableDetail tbody td:nth-child(3),
+        #tableDetailArmada tfoot td.total_armada,
+        #tableDetailSales tfoot td.total_sales,
+        #tableDetailGudang tfoot td.total_gudang,
+        #tableDetail tfoot td.total {
+            width: 1%;
+            white-space: nowrap !important;
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+        }
+
         #tableDetailArmada tfoot td,
-        #tableDetailSales td:nth-child(4),
         #tableDetailSales tfoot td,
-        #tableDetailGudang td:nth-child(4),
         #tableDetailGudang tfoot td,
-        #tableDetail td:nth-child(3),
         #tableDetail tfoot td {
             white-space: nowrap !important;
         }
 
-        #tableDetailArmada th:nth-child(4),
-        #tableDetailArmada td:nth-child(4),
-        #tableDetailSales th:nth-child(4),
-        #tableDetailSales td:nth-child(4),
-        #tableDetailGudang th:nth-child(4),
-        #tableDetailGudang td:nth-child(4),
-        #tableDetail th:nth-child(3),
-        #tableDetail td:nth-child(3) {
+        /* Kolom Aksi (mode Tambah / Edit) — ringkas */
+        #tableDetailArmada .col-aksi,
+        #tableDetailSales .col-aksi,
+        #tableDetailGudang .col-aksi,
+        #tableDetail .col-aksi {
             width: 1%;
-            text-align: right;
+            white-space: nowrap !important;
+            text-align: center;
         }
 
     </style>
