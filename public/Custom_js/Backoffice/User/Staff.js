@@ -62,7 +62,7 @@
                     e[i].staff_email_text = e[i].staff_email ?? "-";
                     e[i].role_name_text  = e[i].role_name  ?? "-";
                     e[i].created = moment(e[i].created_at).format('D MMM YYYY') ?? "-"; 
-                    e[i].saldo_text = `Rp ${formatRupiah(e[i].staff_saldo)}`;
+                    e[i].saldo_text = `Rp ${formatRupiahMinus(e[i].staff_saldo)}`;
                     var st =
                         roleIconEdit(
                             "Pengguna",
