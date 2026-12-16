@@ -15,3 +15,11 @@ Schedule::command('production:resolve-overdue')
     ->dailyAt('01:00')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Freeze opname hanya untuk dokumen hari ini. Lewat 00:00, Menunggu/Draft kemarin
+// tidak lagi memblok mutasi — tutup supaya tidak menggantung.
+Schedule::command('stock-opname:cancel-expired')
+    ->dailyAt('00:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->onOneServer();
