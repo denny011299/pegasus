@@ -1,30 +1,14 @@
 {
-    "generated_at": "2026-12-16T21:57:10+07:00",
-    "commit": "3cdb3c601f40b4b21e4ceee30788a0c37b40dd93",
+    "generated_at": "2026-12-16T22:31:29+07:00",
+    "commit": "0475c884a79c172a5480a246c9b3284c8203637a",
     "branch": "fase2/main",
     "file_count": 3664,
-    "previous_commit": "95bce3184b29e8f0f9f806bd1d1012718c75e303",
-    "previous_generated_at": "2026-12-14T23:54:18+07:00",
-    "added": [
-        "app/Console/Commands/CancelExpiredStockOpnamesCommand.php",
-        "app/Support/StockOpname/ExpiredOpnameCanceller.php",
-        "app/Support/StockOpname/StockOpnameListDataTable.php",
-        "database/migrations/2026_12_16_214500_add_stock_opname_list_indexes.php",
-        "public/Custom_js/Shared/opname-list-filter.js"
-    ],
+    "previous_commit": "3cdb3c601f40b4b21e4ceee30788a0c37b40dd93",
+    "previous_generated_at": "2026-12-16T21:57:10+07:00",
+    "added": [],
     "removed": [],
     "changed": [
-        "app/Http/Controllers/StockController.php",
-        "app/Models/StockOpname.php",
-        "app/Models/StockOpnameBahan.php",
-        "public/Custom_js/Backoffice/Inventory/Stock_Opname.js",
-        "public/Custom_js/Backoffice/Inventory/Stock_Opname_Bahan.js",
-        "resources/views/Backoffice/Inventory/Stock_Opname.blade.php",
-        "resources/views/Backoffice/Inventory/Stock_Opname_Bahan.blade.php",
-        "resources/views/Backoffice/Reports/Cash_Operational.blade.php",
-        "resources/views/components/search-filter.blade.php",
-        "resources/views/layout/partials/footer-scripts.blade.php",
-        "routes/console.php"
+        "resources/views/Login.blade.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -3577,7 +3561,7 @@
         "resources/views/Backoffice/Warehouse/Warehouse.blade.php": "32b835b1322cdfbbe59532a4e675997009513275",
         "resources/views/Backoffice/Warehouse/WarehouseType.blade.php": "4ac9568a803f8224c1b483725bb7700294921a04",
         "resources/views/Deploy/console.blade.php": "dc93d51c33f5f050e8a8639db6a6634ec6c9cc42",
-        "resources/views/Login.blade.php": "c75bff4c404cd459663c27ec5500de9f0ca829b1",
+        "resources/views/Login.blade.php": "f7e865228b44ebb85de1ce76c4b0cdf87efd85b0",
         "resources/views/POS/pos.blade.php": "4f9200500385edcdcb5e535287ce074540a9c48e",
         "resources/views/Public/ApiDocumentation.blade.php": "7e1ff60868a2547317f500a2ab75b3f3db3f6d3d",
         "resources/views/components/ai-chat-widget.blade.php": "4feab04141e8681f1d00c140048b7e326ca2dd28",
