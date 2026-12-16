@@ -74,10 +74,8 @@ class CustomerController extends Controller
         if (! $so) {
             abort(404, 'Pengiriman tidak ditemukan.');
         }
-        // Form Kekurangan hanya untuk pengiriman yang masih Dijadwalkan.
-        if ((int) $so->status !== 4) {
-            abort(404, 'Form Kekurangan hanya tersedia untuk pengiriman berstatus Dijadwalkan.');
-        }
+        // Dokumen kekurangan tetap bisa dicetak setelah status maju. Tombol di tab Pengiriman
+        // dan Dijadwalkan tetap hanya muncul saat status Dijadwalkan; tab history yang membuka cetak ini.
 
         $unitIds = collect($doc->items ?? [])->pluck('unit_id')->filter()->unique()->values()->all();
         // items[].unit_id bisa ref_unit_id (API) ATAU unit_id internal (seeder lokal)

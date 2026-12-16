@@ -16,6 +16,7 @@ var soConfirmMismatchIds = [];
 var soConfirmSoId = null;
 var soXhrMain = null;
 var soXhrScheduled = null;
+var soXhrShortage = null;
 var soFilterState = { date_from: "", date_to: "" };
 var soFilterClearing = false;
 // GitHub #136: select yang HARUS luput dari `$(".form-select").not(...).empty()` tiap kali
@@ -1679,12 +1680,15 @@ function applyDefaultRetailWarehouse(product) {
 }
 
 function salesOrderAjax(data, callback, opts) {
+    var isShortage = !!(opts && opts.shortageHistory);
     var isScheduled =
-        opts && opts.status !== undefined && String(opts.status) === "4";
-    var $table = isScheduled
-        ? $("#tableSalesOrderScheduled")
-        : $("#tableSalesOrder");
-    var prevXhr = isScheduled ? soXhrScheduled : soXhrMain;
+        !isShortage && opts && opts.status !== undefined && String(opts.status) === "4";
+    var $table = isShortage
+        ? $("#tableSalesOrderShortage")
+        : isScheduled
+          ? $("#tableSalesOrderScheduled")
+          : $("#tableSalesOrder");
+    var prevXhr = isShortage ? soXhrShortage : isScheduled ? soXhrScheduled : soXhrMain;
     if (prevXhr && prevXhr.readyState !== 4) {
         prevXhr.abort();
     }
@@ -1712,6 +1716,7 @@ function salesOrderAjax(data, callback, opts) {
             date_to: soFilterState.date_to || "",
             status: opts && opts.status !== undefined ? opts.status : $("#so_filter_status").val() || "",
             source: $("#so_filter_source").val() || "",
+            shortage_history: isShortage ? "1" : "",
         }),
         beforeSend: function () {
             setSalesOrderTableLoading(true, $table);
@@ -1734,14 +1739,16 @@ function salesOrderAjax(data, callback, opts) {
             setSalesOrderTableLoading(false, $table);
         },
     });
-    if (isScheduled) soXhrScheduled = xhr;
+    if (isShortage) soXhrShortage = xhr;
+    else if (isScheduled) soXhrScheduled = xhr;
     else soXhrMain = xhr;
 }
 
 function renderSoShortageHint(row) {
-    // Form Kekurangan hanya relevan saat masih Dijadwalkan (status 4).
-    if (!row || !row.has_shortage_doc || parseInt(row.status, 10) !== 4) return "";
-    // Badge pastel — penanda ada kekurangan barang (styling di Sales_Order.blade.php).
+    // Tab Pengiriman/Dijadwalkan: badge hanya saat masih Dijadwalkan.
+    // Tab history tidak perlu badge — semua baris di situ sudah bisa dicetak.
+    if (!row || !row.has_shortage_doc || row.shortage_history) return "";
+    if (parseInt(row.status, 10) !== 4) return "";
     return (
         '<span class="badge so-shortage-badge" data-bs-toggle="tooltip" data-bs-placement="top" title="Stok kurang — klik ikon PDF merah di kolom Aksi untuk cetak Form Kekurangan Barang">' +
         '<i class="fe fe-alert-triangle"></i><span>Kurang</span></span>'
@@ -1790,7 +1797,10 @@ function renderSoStatus(status, row) {
         );
     }
     if (status === 3) {
-        return '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-circle me-1"></i> Ditolak</span>';
+        return wrapSoStatusCell(
+            '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-circle me-1"></i> Ditolak</span>',
+            row
+        );
     }
     if (status === 4) {
         // Dijadwalkan lewat External API (POST /shipments/scheduled) — belum di-ACC, stok belum dipotong.
@@ -1815,7 +1825,10 @@ function renderSoStatus(status, row) {
     }
     if (status === 7) {
         // Dibatalkan lewat External API (PUT /shipments/{ref}/cancel) — stok sudah dikembalikan kalau sebelumnya Berjalan.
-        return '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-octagon me-1"></i> Dibatalkan</span>';
+        return wrapSoStatusCell(
+            '<span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; letter-spacing: 0.3px;"><i class="fe fe-x-octagon me-1"></i> Dibatalkan</span>',
+            row
+        );
     }
     return "-";
 }
@@ -1832,9 +1845,13 @@ function renderSoAction(row) {
     // Satu ikon buka modal konfirmasi (Terima+Tolak di footer) — pola Pengembalian.
     var canApprove = canApproveQc || canApproveOps;
     var canDelete = pending && soRowFlag(row, "can_delete", "delete");
-    // Dijadwalkan: hanya View + Cetak Kekurangan (tanpa Cetak Detail).
+    if (row.shortage_history) {
+        canApprove = false;
+        canDelete = false;
+    }
+    // Lihat + cetak tetap Pengiriman|view_detail. History hanya memperluas kapan cetak boleh muncul.
     var canPrintShortage =
-        canView && status === 4 && !!row.has_shortage_doc;
+        canView && !!row.has_shortage_doc && (row.shortage_history || status === 4);
     if (canApprove) {
         var approveLabel = canApproveQc ? "Konfirmasi (Staf QC & Gudang)" : "Konfirmasi (Kepala Operasional)";
         // .btn-action-approve — kelas standar (header.blade.php) yang sudah dipakai Customer_Return.js/
@@ -2132,9 +2149,16 @@ function inisialisasiScheduled() {
     tableScheduled = createSalesOrderDataTable($("#tableSalesOrderScheduled"), "4");
 }
 
+var tableShortage = null;
+function inisialisasiShortage() {
+    if (tableShortage) return;
+    tableShortage = createSalesOrderDataTable($("#tableSalesOrderShortage"), null, true);
+}
+
 // fixedStatus null = tabel utama (pakai filter UI); selain itu tabel satu status, tanpa search box.
-function createSalesOrderDataTable($el, fixedStatus) {
-    var isMain = !fixedStatus;
+function createSalesOrderDataTable($el, fixedStatus, shortageHistory) {
+    var isShortage = !!shortageHistory;
+    var isMain = !fixedStatus && !isShortage;
     var dt = $el.DataTable({
         processing: true,
         serverSide: true,
@@ -2154,14 +2178,22 @@ function createSalesOrderDataTable($el, fixedStatus) {
         language: {
             search: " ",
             sLengthMenu: "_MENU_",
-            searchPlaceholder: isMain ? "Cari Pengiriman" : "Cari Dijadwalkan",
+            searchPlaceholder: isMain
+                ? "Cari Pengiriman"
+                : isShortage
+                  ? "Cari Form Kekurangan"
+                  : "Cari Dijadwalkan",
             info: "_START_ - _END_ of _TOTAL_ items",
             emptyTable: isMain
                 ? "Tidak ada data pengiriman"
-                : "Tidak ada pengiriman dijadwalkan",
+                : isShortage
+                  ? "Belum ada pengiriman yang pernah kekurangan barang"
+                  : "Tidak ada pengiriman dijadwalkan",
             zeroRecords: isMain
                 ? "Pengiriman tidak ditemukan"
-                : "Pengiriman dijadwalkan tidak ditemukan",
+                : isShortage
+                  ? "Form kekurangan tidak ditemukan"
+                  : "Pengiriman dijadwalkan tidak ditemukan",
             processing:
                 '<div><span class="spinner-border spinner-border-sm text-primary" role="status"></span><span>Memuat pengiriman...</span></div>',
             paginate: {
@@ -2170,7 +2202,11 @@ function createSalesOrderDataTable($el, fixedStatus) {
             },
         },
         ajax: function (data, callback) {
-            salesOrderAjax(data, callback, fixedStatus ? { status: fixedStatus } : null);
+            salesOrderAjax(
+                data,
+                callback,
+                isShortage ? { shortageHistory: true } : fixedStatus ? { status: fixedStatus } : null,
+            );
         },
         columns: [
             {
@@ -2288,6 +2324,7 @@ function refreshSalesOrder() {
     if (!table) return;
     table.ajax.reload(null, false);
     if (tableScheduled) tableScheduled.ajax.reload(null, false);
+    if (tableShortage) tableShortage.ajax.reload(null, false);
 }
 
 // Tab Dijadwalkan dibuat saat pertama kali dibuka, lalu di-reload tiap dibuka lagi.
@@ -2303,6 +2340,14 @@ function initScheduledTab() {
     $("#shipping-tab").on("shown.bs.tab", function () {
         if (table) table.columns.adjust();
     });
+    $("#shortage-tab").on("shown.bs.tab", function () {
+        if (!tableShortage) {
+            inisialisasiShortage();
+        } else {
+            tableShortage.ajax.reload(null, false);
+            tableShortage.columns.adjust();
+        }
+    });
 }
 
 /**
@@ -2316,6 +2361,7 @@ function refreshSalesOrderResetPage() {
     if (!table) return;
     table.ajax.reload(null, true);
     if (tableScheduled) tableScheduled.ajax.reload(null, true);
+    if (tableShortage) tableShortage.ajax.reload(null, true);
 }
 
 function initSalesOrderFilters() {
@@ -3134,7 +3180,7 @@ $(document).on("click", "#tableSalesOrder-wrap .btn_edit, #tableSalesOrderSchedu
     loadSalesOrderWithItems(soId, openSalesOrderEditModal);
 });
 
-$(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderScheduled-wrap .btn_view", function (e) {
+$(document).on("click", "#tableSalesOrder-wrap .btn_view, #tableSalesOrderScheduled-wrap .btn_view, #tableSalesOrderShortage-wrap .btn_view", function (e) {
     e.preventDefault();
     if (!soHasAccess("Pengiriman", "view_detail")) {
         notifikasi("error", "Akses Ditolak", "Anda tidak memiliki akses Lihat Detail Pengiriman.");

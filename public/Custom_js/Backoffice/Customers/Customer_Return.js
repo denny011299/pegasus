@@ -118,13 +118,14 @@
             $search.find(".dataTables_filter").not(".cr-table-filter").addClass("shipping-table-filter");
         }
         $(".cr-table-filter").toggle(active === "customer-return");
-        $(".shipping-table-filter").toggle(active === "shipping");
-        // Filter tanggal/sumber dipakai Pengiriman + Dijadwalkan (status dikunci di tab Dijadwalkan).
-        $(".sales-order-filter").toggle(active === "shipping" || active === "scheduled");
+        $(".shipping-table-filter").toggle(active === "shipping" || active === "shortage");
+        // Filter tanggal/sumber: Pengiriman, Dijadwalkan, history Form Kekurangan.
+        $(".sales-order-filter").toggle(active === "shipping" || active === "scheduled" || active === "shortage");
         $(".customer-return-filter").toggle(active === "customer-return");
         var $soStatus = $("#so_filter_status").closest(".col-xl-3, .col-lg-3, .col-md-6");
         if ($soStatus.length) {
-            $soStatus.toggle(active === "shipping");
+            // Dijadwalkan mengunci status 4; history kekurangan boleh difilter status.
+            $soStatus.toggle(active === "shipping" || active === "shortage");
         }
     }
 
@@ -1830,6 +1831,11 @@
             $(".btnAdd").addClass("d-none");
             setActiveTableFilter("scheduled");
             if (window.tableScheduled) window.tableScheduled.columns.adjust();
+        });
+        $("#shortage-tab").on("shown.bs.tab", function () {
+            $(".btnAdd").addClass("d-none");
+            setActiveTableFilter("shortage");
+            if (window.tableShortage) window.tableShortage.columns.adjust();
         });
 
         $("#cr-add").on("click", function () {

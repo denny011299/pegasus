@@ -220,6 +220,24 @@ class SalesOrder extends Model
         $countBase = SalesOrder::query()->where('status', '>=', 1);
         $this->applyActiveWarehouseFilter($countBase, $activeWh, $hasRetailWh);
 
+        $shortageHistory = (string) ($data['shortage_history'] ?? '') === '1';
+        $hasShortageTable = Schema::hasTable('shipment_shortage_documents');
+        if ($shortageHistory) {
+            if ($hasShortageTable) {
+                $shortageExists = function ($q, string $soIdColumn) {
+                    $q->select(DB::raw('1'))
+                        ->from('shipment_shortage_documents')
+                        ->whereColumn('shipment_shortage_documents.so_id', $soIdColumn)
+                        ->where('shipment_shortage_documents.status', 1);
+                };
+                $base->whereExists(fn ($q) => $shortageExists($q, 'sales_orders.so_id'));
+                $countBase->whereExists(fn ($q) => $shortageExists($q, 'so_id'));
+            } else {
+                $base->whereRaw('1 = 0');
+                $countBase->whereRaw('1 = 0');
+            }
+        }
+
         $recordsTotal = $countBase->count('so_id');
 
         $dateFrom = trim((string) ($data['date_from'] ?? ''));
@@ -389,6 +407,7 @@ class SalesOrder extends Model
                 // ShipmentController), baris buatan admin biasa selalu null.
                 'ref_shipment_id' => $row->ref_shipment_id,
                 'has_shortage_doc' => in_array((int) $row->so_id, $shortageDocSoIds, true),
+                'shortage_history' => $shortageHistory,
                 // Hak akses modul — server-side supaya tombol list tidak mengandalkan JS saja.
                 'can_view' => $canViewDetail,
                 'can_delete' => $canDeleteAccess && $status === 1,
