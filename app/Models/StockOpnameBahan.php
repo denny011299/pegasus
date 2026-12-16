@@ -34,6 +34,9 @@ class StockOpnameBahan extends Model
             'staff_id'  => null,
             'stob_id'   => null,
             'warehouse_id' => null,
+            'date_from' => null,
+            'date_to' => null,
+            'status' => null,
             // List tidak butuh detail item (JS hanya pakai kolom header).
             'with_items' => false,
         ], $data);
@@ -54,8 +57,17 @@ class StockOpnameBahan extends Model
         }
 
         if (! empty($data['stob_date'])) $result->whereDate('stob_date', $data['stob_date']);
+        if (! empty($data['date_from'])) $result->whereDate('stob_date', '>=', $data['date_from']);
+        if (! empty($data['date_to'])) $result->whereDate('stob_date', '<=', $data['date_to']);
         if ($data['staff_id'])  $result->where('staff_id', $data['staff_id']);
         if ($data['stob_id'])   $result->where('stob_id', $data['stob_id']);
+
+        $status = $data['status'] ?? '';
+        if ($status === 'draft') {
+            $result->where('is_draft', true);
+        } elseif ($status !== '' && $status !== null) {
+            $result->where('status', (int) $status)->where('is_draft', false);
+        }
 
         // List per gudang aktif. Detail by id tidak difilter.
         if ($hasWarehouse && empty($data['stob_id'])) {
