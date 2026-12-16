@@ -85,7 +85,11 @@ class StockController extends Controller
 
     function getStockOpname(Request $req)
     {
-        $data = (new StockOpname())->getStockOpname();
+        // draw = DataTables server-side. Tanpa draw tetap array penuh (pemanggil lama).
+        if ($req->has('draw')) {
+            return response()->json(\App\Support\StockOpname\StockOpnameListDataTable::produk($req->all()));
+        }
+        $data = (new StockOpname())->getStockOpname($req->all());
         return response()->json($data);
     }
 
@@ -1239,7 +1243,10 @@ class StockController extends Controller
 
     function getStockOpnameBahan(Request $req)
     {
-        $data = (new StockOpnameBahan())->getStockOpnameBahan();
+        if ($req->has('draw')) {
+            return response()->json(\App\Support\StockOpname\StockOpnameListDataTable::bahan($req->all()));
+        }
+        $data = (new StockOpnameBahan())->getStockOpnameBahan($req->all());
         return response()->json($data);
     }
 

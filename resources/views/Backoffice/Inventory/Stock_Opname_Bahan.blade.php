@@ -1,7 +1,9 @@
 <?php $page = 'stock_opname'; ?>
 @extends('layout.mainlayout')
 @section('custom_css')
+    <link rel="stylesheet" href="{{ asset('assets/plugins/daterangepicker/daterangepicker.css') }}">
     <style>
+        .daterangepicker { z-index: 1060 !important; }
         #tableStockOpname {
             width: 100% !important;
         }
@@ -154,7 +156,8 @@
         window.opnameLockFlashError = @json(session('error'));
     </script>
     <script src="{{ asset('Custom_js/Shared/opname-page-lock.js') }}?v={{ filemtime(public_path('Custom_js/Shared/opname-page-lock.js')) }}"></script>
-    <script src="{{ asset('Custom_js/Backoffice/Inventory/Stock_Opname_Bahan.js') }}?v=3"></script>
+    <script src="{{ asset('Custom_js/Shared/opname-list-filter.js') }}?v={{ filemtime(public_path('Custom_js/Shared/opname-list-filter.js')) }}"></script>
+    <script src="{{ asset('Custom_js/Backoffice/Inventory/Stock_Opname_Bahan.js') }}?v={{ filemtime(public_path('Custom_js/Backoffice/Inventory/Stock_Opname_Bahan.js')) }}"></script>
     <script>
         if (window.OpnamePageLockUi) {
             window.OpnamePageLockUi.showFlashErrorIfAny();
