@@ -5,6 +5,24 @@
         body{
             background-color: #082a58;
         }
+        .pass-group {
+            position: relative;
+        }
+        .pass-group .pass-input {
+            padding-right: 42px;
+        }
+        .pass-group .pass-input.is-invalid {
+            padding-right: 68px !important;
+            background-position: right 40px center !important;
+        }
+        .pass-group .toggle-password {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            z-index: 3;
+        }
     </style>
     <div class="login-wrapper">
         <div class="container">
@@ -39,14 +57,14 @@
                                     <input type="password" class="form-control pass-input fill" id="password" name="password"
                                         value="" autocomplete="current-password">
                                     <span class="fa-solid fa-eye-slash toggle-password"></span>
-                                    <div class="text-danger pt-2">
-                                        @error('0')
-                                            {{ $message }}
-                                        @enderror
-                                        @error('password')
-                                            {{ $message }}
-                                        @enderror
-                                    </div>
+                                </div>
+                                <div class="text-danger pt-2">
+                                    @error('0')
+                                        {{ $message }}
+                                    @enderror
+                                    @error('password')
+                                        {{ $message }}
+                                    @enderror
                                 </div>
                             </div>
                             <button class="btn btn-lg btn-primary w-100" type="button" id="btn-login">Login</button>
