@@ -6,10 +6,12 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductionPlanning;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderDetail;
 use App\Models\ShipmentShortageDocument;
 use App\Models\Unit;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\ActingAsExternalApiClient;
 use Tests\TestCase;
 
@@ -495,5 +497,153 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $response->assertStatus(201);
         $soId = $response->json('data.shipment_internal_id');
         $this->assertSame(2, SalesOrderDetail::where('so_id', $soId)->count());
+    }
+
+    public function test_scheduled_shortage_creates_a_draft_pp_when_production_planning_is_on(): void
+    {
+        $this->requirePpTables();
+        config(['features.production_planning' => true]);
+
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 5);
+
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => 'SHP-'.uniqid(),
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'auto_create_shortage_doc' => true,
+            'items' => [
+                ['sku' => $fx['sku'], 'qty' => 24, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201)->assertJson([
+            'success' => true,
+            'data' => ['shortage_doc_created' => true],
+        ]);
+
+        $soId = (int) $response->json('data.shipment_internal_id');
+        $doc = ShipmentShortageDocument::where('so_id', $soId)->firstOrFail();
+        $pp = ProductionPlanning::where('shipment_shortage_document_id', $doc->id)->where('status', 1)->first();
+
+        $this->assertNotNull($pp);
+        $this->assertSame('draft', $pp->pp_status);
+        $this->assertSame($soId, (int) $pp->so_id);
+        $this->assertSame(1, ProductionPlanning::where('shipment_shortage_document_id', $doc->id)->where('status', 1)->count());
+    }
+
+    public function test_scheduled_shortage_does_not_create_a_draft_pp_when_production_planning_is_off(): void
+    {
+        $this->requirePpTables();
+        config(['features.production_planning' => false]);
+
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 5);
+
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => 'SHP-'.uniqid(),
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'auto_create_shortage_doc' => true,
+            'items' => [
+                ['sku' => $fx['sku'], 'qty' => 24, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201);
+        $soId = (int) $response->json('data.shipment_internal_id');
+        $doc = ShipmentShortageDocument::where('so_id', $soId)->firstOrFail();
+        $this->assertSame(0, ProductionPlanning::where('shipment_shortage_document_id', $doc->id)->count());
+    }
+
+    public function test_scheduled_sufficient_stock_does_not_create_a_draft_pp(): void
+    {
+        $this->requirePpTables();
+        config(['features.production_planning' => true]);
+
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => 'SHP-'.uniqid(),
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'auto_create_shortage_doc' => true,
+            'items' => [
+                ['sku' => $fx['sku'], 'qty' => 10, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201)->assertJson([
+            'success' => true,
+            'data' => ['shortage_doc_created' => false],
+        ]);
+        $soId = (int) $response->json('data.shipment_internal_id');
+        $this->assertSame(0, ProductionPlanning::where('so_id', $soId)->count());
+    }
+
+    public function test_shipped_after_scheduled_shortage_does_not_create_a_second_draft_pp(): void
+    {
+        $this->requirePpTables();
+        config(['features.production_planning' => true]);
+
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 5);
+        $refShipmentId = 'SHP-'.uniqid();
+
+        $scheduled = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => $refShipmentId,
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'auto_create_shortage_doc' => true,
+            'items' => [
+                ['sku' => $fx['sku'], 'qty' => 24, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+        $scheduled->assertStatus(201);
+        $soId = (int) $scheduled->json('data.shipment_internal_id');
+        $this->assertSame(1, ProductionPlanning::where('so_id', $soId)->where('status', 1)->count());
+
+        $shipped = $this->postJson('/api/external/v1/shipments/shipped', [
+            'ref_shipment_id' => $refShipmentId,
+            'shipment_date' => '2026-07-26',
+            'armada_code' => $armada->customer_code,
+            'status' => 'onprocess',
+            'auto_create_shortage_doc' => true,
+            'items' => [
+                [
+                    'variant_sku' => $fx['sku'],
+                    'qty' => 24,
+                    'unit_id' => $refUnitId,
+                    'product_name' => 'AIR AKI HIKARI',
+                    'variant_name' => '20 x 400ml',
+                ],
+            ],
+        ], $headers);
+        $shipped->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSame(1, ProductionPlanning::where('so_id', $soId)->where('status', 1)->count());
+    }
+
+    private function requirePpTables(): void
+    {
+        if (! Schema::hasTable('production_plannings') || ! Schema::hasTable('production_planning_items')) {
+            $this->markTestSkipped('production_plannings tables missing on testing DB');
+        }
     }
 }

@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
 class ProductionPlanning extends Model
@@ -50,6 +51,10 @@ class ProductionPlanning extends Model
      */
     public static function createDraftFromShortage(ShipmentShortageDocument $doc): ?self
     {
+        if (! Schema::hasTable('production_plannings') || ! Schema::hasTable('production_planning_items')) {
+            return null;
+        }
+
         $existing = self::where('shipment_shortage_document_id', $doc->id)
             ->where('status', 1)
             ->first();
@@ -62,16 +67,19 @@ class ProductionPlanning extends Model
             return null;
         }
 
-        // API/cron tanpa session → gudang utama pertama.
-        $whId = Warehouse::firstMainId();
-        if (! $whId) {
+        // API/cron tanpa session → gudang utama pertama. Skema lama tanpa warehouse_id tetap boleh draft.
+        $hasWarehouse = Schema::hasColumn('production_plannings', 'warehouse_id');
+        $whId = $hasWarehouse ? Warehouse::firstMainId() : null;
+        if ($hasWarehouse && ! $whId) {
             return null;
         }
 
         $pp = new self();
         $pp->pp_number = self::generatePpNumber(null, $whId);
         $pp->pp_date = Carbon::today()->toDateString();
-        $pp->warehouse_id = $whId;
+        if ($hasWarehouse) {
+            $pp->warehouse_id = $whId;
+        }
         $pp->pp_status = 'draft';
         $pp->shipment_shortage_document_id = $doc->id;
         $pp->so_id = $doc->so_id;

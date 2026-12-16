@@ -11,11 +11,13 @@ use App\Http\Controllers\ExternalApi\V1\Concerns\ChecksStockAvailability;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductStock;
+use App\Models\ProductionPlanning;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderDetail;
 use App\Models\ShipmentShortageDocument;
 use App\Models\Unit;
 use App\Support\ArmadaUpsert;
+use App\Support\Feature;
 use App\Support\ProductUnitStock;
 use App\Support\SalesOrderApproval;
 use App\Support\SalesOrderCancellation;
@@ -288,6 +290,10 @@ class ShipmentController extends Controller
                 null,
             );
             $shortageDocNumber = $doc->doc_number;
+            // Hanya langkah Dijadwalkan. shipped() memajukan status, tidak membuat PP lagi.
+            if (Feature::on('production_planning') && class_exists(ProductionPlanning::class)) {
+                ProductionPlanning::createDraftFromShortage($doc);
+            }
         }
 
         return ['so' => $so, 'shortage_doc_number' => $shortageDocNumber, 'http_status' => $isCreate ? 201 : 200];
