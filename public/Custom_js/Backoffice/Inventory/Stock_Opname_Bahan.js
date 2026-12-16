@@ -4,7 +4,7 @@ var stockOpnameXhr = null;
 
 $(document).ready(function () {
     inisialisasi();
-    refreshStockOpname();
+    initOpnameListFilters(refreshStockOpname);
 });
 
 function setStockOpnameTableLoading(isLoading) {
@@ -21,13 +21,35 @@ function inisialisasi() {
 
     table = $("#tableStockOpname").DataTable({
         processing: true,
+        serverSide: true,
         bFilter: true,
         sDom: "fBtlpi",
         lengthMenu: [10, 25, 50, 100],
+        pageLength: 10,
         ordering: false,
         deferRender: true,
+        searchDelay: 400,
         autoWidth: false,
         scrollX: false,
+        ajax: {
+            url: "/getStockOpnameBahan",
+            type: "GET",
+            data: function (d) {
+                var f = typeof opnameListFilterParams === "function" ? opnameListFilterParams() : {};
+                d.staff_id = f.staff_id || "";
+                d.date_from = f.date_from || "";
+                d.date_to = f.date_to || "";
+                d.status = f.status || "";
+            },
+            dataSrc: function (json) {
+                return (json.data || []).map(mapStockOpnameBahanRow);
+            },
+            error: function (err) {
+                if (err && err.statusText === "abort") return;
+                if (typeof handlePermissionError === "function" && handlePermissionError(err)) return;
+                console.error("Gagal load:", err);
+            },
+        },
         language: {
             search: " ",
             sLengthMenu: "_MENU_",
@@ -72,82 +94,61 @@ function inisialisasi() {
                 $filter.find("label").prepend('<i class="fa fa-search"></i> ');
             }
             if (table) table.columns.adjust();
+            setStockOpnameTableLoading(false);
+            $("#tableStockOpname-wrap").removeClass("dt-pending").addClass("dt-ready");
         },
         drawCallback: function () {
             if (typeof feather !== "undefined") feather.replace();
             if (table) table.columns.adjust();
         },
     });
+
+    $("#tableStockOpname")
+        .off("preXhr.dt.opnameLoad xhr.dt.opnameLoad")
+        .on("preXhr.dt.opnameLoad", function () {
+            setStockOpnameTableLoading(true);
+        })
+        .on("xhr.dt.opnameLoad", function () {
+            setStockOpnameTableLoading(false);
+            $("#tableStockOpname-wrap").removeClass("dt-pending").addClass("dt-ready");
+        });
+}
+
+function mapStockOpnameBahanRow(item) {
+    const statusTextMap = {
+        1: `<span class="badge bg-secondary" style="font-size: 12px">Menunggu</span>`,
+        2: `<span class="badge bg-success" style="font-size: 12px">Disetujui</span>`,
+        3: `<span class="badge bg-danger" style="font-size: 12px">Ditolak</span>`,
+    };
+    const downloadIcon = item.is_draft
+        ? ""
+        : `
+            <a href="/generateStockOpnameBahan/${item.stob_id}" class="me-2 btn-action-icon p-2 btn_download" data-bs-toggle="tooltip"
+                data-bs-placement="bottom" title="Download Stock Opname">
+                <i class="fe fe-file-text"></i>
+            </a>`;
+
+    return {
+        ...item,
+        stob_date: item.stob_date ? moment(item.stob_date).format("D MMM YYYY") : "-",
+        warehouse_name: item.warehouse_name || "-",
+        staff_name: item.staff_name || "-",
+        stob_code: item.stob_code || "-",
+        created_by_name: item.created_by_name || "-",
+        acc_by_name: item.acc_by_name || "-",
+        status_text: item.is_draft
+            ? `<span class="badge bg-warning" style="font-size: 12px">Draft</span>`
+            : statusTextMap[item.status] || "-",
+        action: `
+            ${downloadIcon}
+            <a href="/detailStockOpnameBahan/${item.stob_id}" class="me-2 btn-action-icon p-2 btn_view" data-id="${item.stob_id}"
+                data-bs-target="#view-opname" title="${item.is_draft ? "Lanjutkan Draft" : "Detail Stock Opname"}">
+                <i class="fe fe-eye"></i>
+            </a>
+        `,
+    };
 }
 
 function refreshStockOpname() {
-    if (stockOpnameXhr && stockOpnameXhr.readyState !== 4) {
-        stockOpnameXhr.abort();
-    }
-
-    $("#tableStockOpname-wrap").removeClass("dt-ready").addClass("dt-pending");
-    setStockOpnameTableLoading(true);
-
-    stockOpnameXhr = $.ajax({
-        url: "/getStockOpnameBahan",
-        method: "get",
-        success: function (e) {
-            if (!Array.isArray(e)) {
-                e = e.original || [];
-            }
-            const processedRows = e.map((item) => {
-                const statusTextMap = {
-                    1: `<span class="badge bg-secondary" style="font-size: 12px">Menunggu</span>`,
-                    2: `<span class="badge bg-success" style="font-size: 12px">Disetujui</span>`,
-                    3: `<span class="badge bg-danger" style="font-size: 12px">Ditolak</span>`,
-                };
-
-                const downloadIcon = item.is_draft
-                    ? ""
-                    : `
-                    <a href="/generateStockOpnameBahan/${item.stob_id}" class="me-2 btn-action-icon p-2 btn_download" data-bs-toggle="tooltip"
-                            data-bs-placement="bottom" title="Download Stock Opname">
-                            <i class="fe fe-file-text"></i>
-                        </a>`;
-
-                return {
-                    ...item,
-                    stob_date: item.stob_date
-                        ? moment(item.stob_date).format("D MMM YYYY")
-                        : "-",
-                    warehouse_name: item.warehouse_name || "-",
-                    staff_name: item.staff_name || "-",
-                    stob_code: item.stob_code || "-",
-                    created_by_name: item.created_by_name || "-",
-                    acc_by_name: item.acc_by_name || "-",
-                    status_text: item.is_draft
-                        ? `<span class="badge bg-warning" style="font-size: 12px">Draft</span>`
-                        : statusTextMap[item.status] || "-",
-                    action: `
-                    ${downloadIcon}
-                        <a href="/detailStockOpnameBahan/${item.stob_id}" class="me-2 btn-action-icon p-2 btn_view" data-id="${item.stob_id}"
-                            data-bs-target="#view-opname" title="${item.is_draft ? "Lanjutkan Draft" : "Detail Stock Opname"}">
-                            <i class="fe fe-eye"></i>
-                        </a>
-                    `,
-                };
-            });
-
-            table.clear();
-            table.rows.add(processedRows);
-            table.draw(false);
-            if (typeof feather !== "undefined") feather.replace();
-        },
-        error: function (err) {
-            if (err && err.statusText === "abort") return;
-            if (handlePermissionError(err)) return;
-            console.error("Gagal load:", err);
-        },
-        complete: function () {
-            setStockOpnameTableLoading(false);
-            $("#tableStockOpname-wrap")
-                .removeClass("dt-pending")
-                .addClass("dt-ready");
-        },
-    });
+    if (table) table.ajax.reload();
 }

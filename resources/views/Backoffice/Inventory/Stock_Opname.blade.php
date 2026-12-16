@@ -1,7 +1,9 @@
 <?php $page = 'stock_opname'; ?>
 @extends('layout.mainlayout')
 @section('custom_css')
+    <link rel="stylesheet" href="{{ asset('assets/plugins/daterangepicker/daterangepicker.css') }}">
     <style>
+        .daterangepicker { z-index: 1060 !important; }
         #tableStockOpname {
             width: 100% !important;
         }
@@ -13,6 +15,44 @@
         #tableStockOpname td:last-child a {
             display: inline-flex !important;
             align-items: center;
+        }
+
+        .opname-status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.15;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+        .opname-status-pill i {
+            font-size: 12px;
+            line-height: 1;
+        }
+        .opname-status-pill--pending {
+            background-color: #eef2ff;
+            color: #4338ca;
+            border: 1px solid #c7d2fe;
+        }
+        .opname-status-pill--approved {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .opname-status-pill--rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .opname-status-pill--draft {
+            background-color: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
         }
 
         #tableStockOpname-wrap {
@@ -98,7 +138,7 @@
                                         <span style="width:60%"></span>
                                         <span style="width:70%"></span>
                                         <span style="width:65%"></span>
-                                        <span style="width:55%"></span>
+                                        <span style="width:55%;justify-self:center"></span>
                                         <span style="width:40%;justify-self:center"></span>
                                     </div>
                                     <div class="dt-skeleton-body">
@@ -131,8 +171,8 @@
                                             <th>ID Opname</th>
                                             <th>Dibuat Oleh</th>
                                             <th>Diapprove/Ditolak Oleh</th>
-                                            <th>Status</th>
-                                            <th class="no-sort">Aksi</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="no-sort text-center">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody></tbody>
@@ -154,7 +194,8 @@
         window.opnameLockFlashError = @json(session('error'));
     </script>
     <script src="{{ asset('Custom_js/Shared/opname-page-lock.js') }}?v={{ filemtime(public_path('Custom_js/Shared/opname-page-lock.js')) }}"></script>
-    <script src="{{ asset('Custom_js/Backoffice/Inventory/Stock_Opname.js') }}?v=3"></script>
+    <script src="{{ asset('Custom_js/Shared/opname-list-filter.js') }}?v={{ filemtime(public_path('Custom_js/Shared/opname-list-filter.js')) }}"></script>
+    <script src="{{ asset('Custom_js/Backoffice/Inventory/Stock_Opname.js') }}?v={{ filemtime(public_path('Custom_js/Backoffice/Inventory/Stock_Opname.js')) }}"></script>
     <script>
         if (window.OpnamePageLockUi) {
             window.OpnamePageLockUi.showFlashErrorIfAny();

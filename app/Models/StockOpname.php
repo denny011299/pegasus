@@ -39,6 +39,9 @@ class StockOpname extends Model
             'category_id' => null,
             'sto_id' => null,
             'warehouse_id' => null,
+            'date_from' => null,
+            'date_to' => null,
+            'status' => null,
             // List tidak butuh detail item (JS hanya pakai kolom header).
             // Set true hanya jika pemanggil benar-benar butuh $value->item.
             'with_items' => false,
@@ -62,9 +65,23 @@ class StockOpname extends Model
         if (! empty($data['sto_date'])) {
             $result->whereDate('sto_date', $data['sto_date']);
         }
+        if (! empty($data['date_from'])) {
+            $result->whereDate('sto_date', '>=', $data['date_from']);
+        }
+        if (! empty($data['date_to'])) {
+            $result->whereDate('sto_date', '<=', $data['date_to']);
+        }
 
         if ($data['staff_id']) {
             $result->where('staff_id', $data['staff_id']);
+        }
+
+        // draft = status 1 + is_draft. Menunggu = status 1 yang sudah diajukan.
+        $status = $data['status'] ?? '';
+        if ($status === 'draft') {
+            $result->where('is_draft', true);
+        } elseif ($status !== '' && $status !== null) {
+            $result->where('status', (int) $status)->where('is_draft', false);
         }
 
         if ($data['sto_id']) {
