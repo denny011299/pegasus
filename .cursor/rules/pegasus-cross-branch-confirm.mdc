@@ -1,0 +1,28 @@
+---
+description: Sebelum port/push fitur ke branch lain, cek beda branch dan konfirmasi ke user dulu
+alwaysApply: true
+---
+
+# Port ke branch lain: cek dulu, konfirmasi dulu
+
+Branch `fase2/live`, `fase2/main`, dan PP (`fase2/feat-production-planning`) bisa sudah punya fitur berbeda di file yang sama. Perintah "push juga ke branch lain" **belum** izin menimpa perbedaan itu.
+
+## Wajib sebelum cherry-pick, port, atau push ke branch lain
+
+1. Bandingkan file fitur **dan** file bersama yang tersentuh (controller, blade shared, footer, route) di branch sumber vs tujuan.
+2. Kalau file tujuan sudah punya tambahan yang tidak ada di sumber, **berhenti**. Laporkan perbedaannya ke user, singkat: file, apa yang hanya ada di branch tujuan, risiko kalau ditimpa.
+3. Tunggu jawaban user. Baru lanjut setelah user bilang cara selesaikannya (port sebagian, merge manual, atau pakai versi branch tujuan).
+4. Pack upload mengikuti versi branch tujuan. Jangan salin file shared dari satu branch ke pack branch lain.
+
+```
+# ❌ BAD — user minta push ke main, agent langsung cherry-pick file live
+git cherry-pick 2e19f514
+# StockController live menimpa jalur bahan trading yang hanya ada di main
+
+# ✅ GOOD — laporkan dulu, tunggu
+# "StockController di main punya ACC bahan trading. Di live tidak.
+#  Port file live akan menghapus itu. Lanjut port bagian fitur saja,
+#  atau pakai versi main?"
+```
+
+Kalau tidak ada beda, sebut itu dan lanjut hanya jika push/port sudah diminta di pesan yang sama.

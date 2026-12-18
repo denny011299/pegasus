@@ -1,0 +1,35 @@
+---
+description: Setiap push eksplisit → pack upload sesuai branch + regenerate deploy manifest
+alwaysApply: true
+---
+
+# Push → pack upload + manifest
+
+Berlaku HANYA saat user minta push. Tanpa “push”, jangan commit/push/pack (lihat `pegasus-push-on-request.mdc`).
+
+## Per branch
+
+| Push ke | Worktree | Pack | Catatan |
+|---------|----------|------|---------|
+| `fase2/main` | `pegasus-main` | `PMI/upload-fase2-dev/` | Server DEV |
+| `fase2/live` | `pegasus-live` | `PMI/upload-fase2-staging/` dan/atau `upload-fase2-live/` | Live/staging; acuan server lokal `PMI/file-live/` |
+| `fase2/feat-production-planning` | `pegasus` | hanya jika user minta pack PP | Jangan otomatis ke DEV/live |
+
+## Urutan setelah push
+
+1. Commit + push branch yang diminta.
+2. Di worktree itu: `php artisan deploy:manifest`.
+3. Sync file berubah (+ `deploy/manifest.json`) ke folder pack env.
+4. Update `BACA-DULU.txt` (hash commit, daftar file, migrate bila ada).
+5. Balas user: daftar upload + `php artisan optimize:clear` (+ migrate path jika perlu).
+
+```
+# ❌ BAD: push saja, lupa pack & manifest
+git push origin fase2/main
+
+# ✅ GOOD
+git push origin fase2/main
+php artisan deploy:manifest
+# sync ke upload-fase2-dev/ termasuk deploy/manifest.json
+# lapor daftar upload
+```
