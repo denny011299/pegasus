@@ -1,0 +1,21 @@
+---
+description: Jangan git commit maupun git push kecuali user minta secara eksplisit di pesan itu
+alwaysApply: true
+---
+
+# Commit & Push hanya saat diminta eksplisit
+
+- **Jangan** `git commit` dan **jangan** `git push` (ke branch apa pun) tanpa perintah eksplisit dari user di pesan terakhir.
+- Pesan sebelumnya tidak berlaku. Permintaan commit/push lama tidak dianggap izin untuk pekerjaan berikutnya.
+- Cherry-pick ke branch lain juga tunduk aturan ini: hanya dilakukan jika diminta eksplisit.
+- Setelah selesai edit file, cukup laporkan file yang diubah dan tunggu perintah commit/push dari user.
+
+```
+# ❌ BAD: edit selesai, langsung commit/push
+git add ... && git commit -m "fix(ui): ..." && git push origin fase2/main
+
+# ✅ GOOD: edit saja, biarkan uncommitted, tunggu instruksi user
+# lapor: "Sudah diubah di file X. Belum saya commit/push."
+```
+
+Aturan ini menimpa default commit/push di `pegasus-workflow-sop.mdc`.

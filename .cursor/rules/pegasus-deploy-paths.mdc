@@ -5,12 +5,12 @@ alwaysApply: true
 
 # Pegasus Deploy Paths
 
-User SSH: `pegasuso`
+User SSH: Hostinger-style home (contoh `u906028329`), bukan path `pegasuso` lama.
 
-| Env | Path |
-|-----|------|
-| DEV / staging | `/home/pegasuso/dev.mypegasus.online` |
-| Production | `/home/pegasuso/mypegasus.online` |
+| Env | Path (dari `~`) |
+|-----|-----------------|
+| DEV | `domains/mypegasus.online/public_html/dev` |
+| Production | `domains/mypegasus.online/public_html` |
 
 Prefer path-specific migrate when shipping one migration. Generic pattern:
 
@@ -25,21 +25,15 @@ Merge ke `fase2/main` hanya jika user minta; catatan ini untuk server **setelah*
 ## DEV — migrate QC7 + clear cache
 
 ```bash
-cd /home/pegasuso/dev.mypegasus.online
+cd ~/domains/mypegasus.online/public_html/dev
 php artisan migrate --path=database/migrations/2026_09_03_013700_add_declined_po_ids_to_purchase_order_tts_table.php --force
-php artisan config:clear
-php artisan cache:clear
-php artisan view:clear
-php artisan route:clear
+php artisan optimize:clear
 ```
 
 ## Production — migrate QC7 + clear cache
 
 ```bash
-cd /home/pegasuso/mypegasus.online
+cd ~/domains/mypegasus.online/public_html
 php artisan migrate --path=database/migrations/2026_09_03_013700_add_declined_po_ids_to_purchase_order_tts_table.php --force
-php artisan config:clear
-php artisan cache:clear
-php artisan view:clear
-php artisan route:clear
+php artisan optimize:clear
 ```
