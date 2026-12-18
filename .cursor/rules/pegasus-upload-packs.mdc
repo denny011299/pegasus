@@ -1,5 +1,5 @@
 ---
-description: Satu folder upload per env (DEV/staging), jangan pecah per tanggal; mapping branch fase2
+description: Satu folder upload per env; mapping branch → pack/server; wajib regenerate deploy manifest
 alwaysApply: true
 ---
 
@@ -7,29 +7,39 @@ alwaysApply: true
 
 Saat user minta “siapkan file upload” / pack untuk server: **satu folder per environment**, ditimpa/ditambah isinya — **jangan** buat `upload-YYYY-MM-DD-*` baru kecuali user eksplisit minta pack sekali-pakai.
 
-## Folder (di `PMI/`, sibling repo)
+## Mapping branch → pack → server
 
-| Env | Branch sumber | Folder pack | Server tipikal |
-|-----|---------------|-------------|----------------|
-| DEV | `fase2/main` | `PMI/upload-fase2-dev/` | `/home/pegasuso/dev.mypegasus.online` |
-| Staging | `fase2/live` | `PMI/upload-fase2-staging/` | staging / pre-live (ikuti path user) |
-| Live/prod (opsional) | hanya jika user minta | `PMI/upload-fase2-live/` | `/home/pegasuso/mypegasus.online` |
+| Env | Branch / worktree | Folder pack (sibling `PMI/`) | Server tipikal |
+|-----|-------------------|------------------------------|----------------|
+| DEV | `fase2/main` → `pegasus-main` | `PMI/upload-fase2-dev/` | `~/domains/mypegasus.online/public_html/dev` |
+| Staging / pre-live | `fase2/live` → `pegasus-live` | `PMI/upload-fase2-staging/` | staging (ikuti path user) |
+| Live / prod | `fase2/live` → `pegasus-live` | `PMI/upload-fase2-live/` **atau** bandingkan ke `PMI/file-live/` (salinan server) | `~/domains/mypegasus.online/public_html` |
+| PP (sprint 3) | `fase2/feat-production-planning` → `pegasus` | jangan campur ke DEV/live kecuali user minta | — |
 
-Di dalam tiap folder: mirror path repo (`app/...`, `public/...`, …) + `BACA-DULU.txt` (migrate/clear yang relevan).
+Di dalam tiap folder pack: mirror path repo (`app/...`, `public/...`, …) + `BACA-DULU.txt`.
+
+## Manifest (wajib tiap rilis/upload)
+
+Sebelum bilang “siap upload”, di worktree branch yang di-push:
+
+```bash
+php artisan deploy:manifest
+```
+
+- Hasil: `deploy/manifest.json` (commit + hash file).
+- **Wajib ikut di-upload** bareng file rilis (halaman `/system/deployment-check` memakainya).
+- Jangan generate manifest dari folder server tanpa `.git`.
 
 ## Cara kerja agent
 
-1. Ambil file dari worktree/branch yang benar (`fase2/main` → pack DEV, `fase2/live` → pack staging).
-2. **Salin/timpa** ke folder pack env itu (update in place). Jangan folder baru per fitur/tanggal.
-3. Isi `BACA-DULU.txt`: daftar file penting + perintah migrate `--path=...` + clear cache.
-4. Skip: `tests/`, `tmp/`, `.cursor/`, `docs/fase2-snapshots/`, foto uji `public/kas_admin/`, `vendor/`, `node_modules/`, `.env`.
-5. Kalau user minta “semua sejak Ariel/fase2”: bedakan **full diff vs `main`** (besar, ~1k+ file) vs **delta `fase2/live...fase2/main`** (DEV ahead). Default saat “siapkan keduanya”:  
-   - staging = diff `merge-base(main,live)..fase2/live`  
-   - DEV = diff `merge-base(main,fase2/main)..fase2/main`  
-   Pakai `git archive` / checkout-index — jangan baca isi tiap file ke chat.
+1. Ambil file dari worktree/branch yang benar.
+2. Salin/timpa ke folder pack env itu (update in place).
+3. Jalankan `deploy:manifest` di worktree itu; sertakan `deploy/manifest.json` di daftar upload.
+4. Update `BACA-DULU.txt`: hash commit + daftar file + migrate `--path=...` + `optimize:clear`.
+5. Skip: `tests/`, `tmp/`, `.cursor/`, `.agents/`, `docs/fase2-snapshots/`, foto uji `public/kas_admin/`, `vendor/`, `node_modules/`, `.env*`, zip/rar sampah.
 
 ## Jangan
 
-- `upload-2026-10-23-pengiriman-...` terpisah per hari untuk rutinitas.
-- Campur isi DEV dan staging dalam satu folder.
+- Campur isi DEV dan live/staging dalam satu pack.
+- Lupa `deploy/manifest.json`.
 - Pack test/foto/cache sebagai bagian deploy.
