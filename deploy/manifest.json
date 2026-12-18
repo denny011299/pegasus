@@ -1,19 +1,13 @@
 {
-    "generated_at": "2026-12-17T00:51:45+07:00",
-    "commit": "a9f8404b06a40054ebb2d02ae274b444b1b15c80",
+    "generated_at": "2026-12-19T02:21:57+07:00",
+    "commit": "63b790cc78570d94b6409ce656bf252bb382c10a",
     "branch": "fase2/main",
     "file_count": 3664,
-    "previous_commit": "0475c884a79c172a5480a246c9b3284c8203637a",
-    "previous_generated_at": "2026-12-16T22:31:29+07:00",
+    "previous_commit": "a9f8404b06a40054ebb2d02ae274b444b1b15c80",
+    "previous_generated_at": "2026-12-17T00:51:45+07:00",
     "added": [],
     "removed": [],
-    "changed": [
-        "app/Http/Controllers/CustomerController.php",
-        "app/Models/SalesOrder.php",
-        "public/Custom_js/Backoffice/Customers/Customer_Return.js",
-        "public/Custom_js/Backoffice/Customers/Sales_Order.js",
-        "resources/views/Backoffice/Customers/Sales_Order.blade.php"
-    ],
+    "changed": [],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
         "app/Console/Commands/AppMaintenanceCommand.php": "62483068306c6ab5e85d2c163d09a96739245c7f",
