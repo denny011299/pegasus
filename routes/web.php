@@ -1027,4 +1027,9 @@ Route::middleware(checkLogin::class)->group(function () {
     Route::middleware('check.access:Log API Eksternal|others')->group(function () {
         Route::post('/toggleExternalApiLogging', [ExternalApiController::class, 'toggleExternalApiLogging'])->name('toggleExternalApiLogging');
     });
+
+    // Preview UI sandbox (murni visual, tidak menyentuh logic Production Planning)
+    Route::get('/productionPlanning/ui-preview', function () {
+        return view('Backoffice.Production.Production_Planning_UI_Preview');
+    })->name('productionPlanning.uiPreview');
 });
