@@ -212,6 +212,44 @@
             $date.val("");
         }
 
+        function syncCustomFilterDd($dd, val) {
+            var v = String(val == null ? "" : val);
+            var $match = $dd.find('.pg-filter-dd-item[data-val="' + v + '"]').first();
+            if (!$match.length) $match = $dd.find(".pg-filter-dd-item").first();
+            $dd.find(".pg-filter-dd-item").removeClass("is-selected");
+            $match.addClass("is-selected");
+            $dd.find(".pg-filter-dd-label").text($match.find(".pg-filter-dd-item-left").text().trim());
+            $dd.find(".pg-filter-dd-trigger .pg-filter-dd-dot").css("background", $match.data("dot") || "#64748b");
+        }
+
+        $(document).on("click", ".customer-return-filter .pg-filter-dd-trigger", function (e) {
+            e.stopPropagation();
+            var $dd = $(this).closest(".pg-filter-dd");
+            var opening = !$dd.hasClass("is-open");
+            $(".customer-return-filter .pg-filter-dd").removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+            if (opening) {
+                $dd.addClass("is-open");
+                $(this).attr("aria-expanded", "true");
+            }
+        });
+
+        $(document).on("click", ".customer-return-filter .pg-filter-dd-item", function (e) {
+            e.stopPropagation();
+            var $item = $(this);
+            var $dd = $item.closest(".pg-filter-dd");
+            var val = $item.attr("data-val") || "";
+            var targetSel = $dd.attr("data-target");
+            syncCustomFilterDd($dd, val);
+            $dd.removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+            if (targetSel && $(targetSel).length) {
+                $(targetSel).val(val).trigger("change");
+            }
+        });
+
+        $(document).on("click", function () {
+            $(".customer-return-filter .pg-filter-dd").removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+        });
+
         $(document).on("change", "#cr_filter_status, #cr_filter_type", function () {
             if (crFilterClearing) return;
             refreshCustomerReturn();
@@ -224,6 +262,9 @@
             $("#cr_filter_status").val("");
             $("#cr_filter_type").val("");
             $("#cr_filter_date").val("");
+            $(".customer-return-filter .pg-filter-dd").each(function () {
+                syncCustomFilterDd($(this), "");
+            });
             crFilterClearing = false;
             refreshCustomerReturn();
         });

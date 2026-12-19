@@ -117,12 +117,18 @@
         .sales-order-filter .form-select,
         .customer-return-filter .form-control,
         .customer-return-filter .form-select {
-            height: 40px !important;
+            height: 42px !important;
             border-radius: 8px !important;
-            border: 1.5px solid #e2e8f0 !important;
+            border: 1px solid #cbd5e1 !important;
             font-size: 13px !important;
             color: #1e293b !important;
-            background-color: #f8fafc !important;
+            background-color: #ffffff !important;
+        }
+        .sales-order-filter .form-control:hover,
+        .sales-order-filter .form-select:hover,
+        .customer-return-filter .form-control:hover,
+        .customer-return-filter .form-select:hover {
+            border-color: #94a3b8 !important;
         }
         .sales-order-filter .form-control:focus,
         .sales-order-filter .form-select:focus,
@@ -131,6 +137,134 @@
             border-color: #2563eb !important;
             background-color: #ffffff !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        /* Custom Modern Dropdown untuk Filter Pengiriman & Pengembalian */
+        .sales-order-filter,
+        .customer-return-filter {
+            overflow: visible !important;
+        }
+        .pg-filter-dd {
+            position: relative;
+            width: 100%;
+        }
+        .pg-filter-dd-trigger {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+        }
+        .pg-filter-dd-trigger:hover {
+            border-color: #94a3b8;
+            background: #ffffff;
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-trigger {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .pg-filter-dd-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .pg-filter-dd-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .pg-filter-dd-chev {
+            color: #64748b;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-chev {
+            transform: rotate(180deg);
+            color: #2563eb;
+        }
+        .pg-filter-dd-menu {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 6px);
+            min-width: 190px;
+            padding: 6px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+            z-index: 60;
+            transform-origin: top center;
+            animation: pgFilterDdPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-menu {
+            display: block;
+        }
+        @keyframes pgFilterDdPop {
+            from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .pg-filter-dd-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+        .pg-filter-dd-item:hover {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+        .pg-filter-dd-item.is-selected {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .pg-filter-dd-item-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .pg-filter-dd-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .pg-filter-dd-check {
+            font-size: 13px;
+            color: #2563eb;
+            opacity: 0;
+        }
+        .pg-filter-dd-item.is-selected .pg-filter-dd-check {
+            opacity: 1;
         }
 
         .sales-order-filter .btn-clear-so-filter,
