@@ -10,6 +10,7 @@ use App\Http\Controllers\CustomerSupplyReturnController;
 use App\Http\Controllers\DashboardActivityController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploymentCheckController;
+use App\Http\Controllers\DevManualSyncController;
 use App\Http\Controllers\ExternalApiController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\ProductController;
@@ -967,5 +968,25 @@ Route::middleware(checkLogin::class)->group(function () {
     });
     Route::middleware('check.access:Log API Eksternal|others')->group(function () {
         Route::post('/toggleExternalApiLogging', [ExternalApiController::class, 'toggleExternalApiLogging'])->name('toggleExternalApiLogging');
+    });
+
+    // Developer-only: 404 di production, plus password. Tidak masuk sidebar.
+    Route::middleware('dev.manual.sync')->prefix('dev/manual-sync')->group(function () {
+        Route::get('/', [DevManualSyncController::class, 'page'])->name('devManualSync');
+        Route::post('/unlock', [DevManualSyncController::class, 'unlock'])
+            ->middleware('throttle:8,1')
+            ->name('devManualSyncUnlock');
+        Route::post('/lock', [DevManualSyncController::class, 'lock'])->name('devManualSyncLock');
+        Route::get('/data', [DevManualSyncController::class, 'data'])->name('devManualSyncData');
+        Route::post('/preview', [DevManualSyncController::class, 'preview'])->name('devManualSyncPreview');
+        Route::post('/apply', [DevManualSyncController::class, 'apply'])->name('devManualSyncApply');
+        Route::get('/armada', [DevManualSyncController::class, 'armadaPage'])->name('devManualSyncArmada');
+        Route::get('/armada/data', [DevManualSyncController::class, 'armadaData'])->name('devManualSyncArmadaData');
+        Route::post('/armada/preview', [DevManualSyncController::class, 'armadaPreview'])->name('devManualSyncArmadaPreview');
+        Route::post('/armada/apply', [DevManualSyncController::class, 'armadaApply'])->name('devManualSyncArmadaApply');
+        Route::get('/product', [DevManualSyncController::class, 'productPage'])->name('devManualSyncProduct');
+        Route::get('/product/data', [DevManualSyncController::class, 'productData'])->name('devManualSyncProductData');
+        Route::post('/product/preview', [DevManualSyncController::class, 'productPreview'])->name('devManualSyncProductPreview');
+        Route::post('/product/apply', [DevManualSyncController::class, 'productApply'])->name('devManualSyncProductApply');
     });
 });

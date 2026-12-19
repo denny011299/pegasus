@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => \App\Http\Middleware\EnsureFeatureEnabled::class,
             'check.access.any' => \App\Http\Middleware\checkAccessAny::class,
             'external.api.auth' => \App\Http\Middleware\AuthenticateExternalApi::class,
+            'dev.manual.sync' => \App\Http\Middleware\DevManualSyncAccess::class,
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\LogDashboardActivity::class,
