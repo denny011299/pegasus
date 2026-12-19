@@ -156,10 +156,16 @@
 
         #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail,
         #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail,
-        #tableSalesOrderShortage tbody td a.btn-action-icon.btn_print_detail {
+        #tableSalesOrderShortage tbody td a.btn-action-icon.btn_print_detail,
+        #tableCustomerReturn tbody td a.btn-action-icon.cr-print {
             background-color: #f5f3ff !important;
             border: 1px solid #ddd6fe !important;
             color: #7c3aed !important;
+        }
+        #tableCustomerReturn tbody td a.btn-action-icon.cr-print:hover {
+            background-color: #ede9fe !important;
+            border-color: #c4b5fd !important;
+            color: #6d28d9 !important;
         }
 
         /* Badge penanda kekurangan stok di kolom Status (status 4 + has_shortage_doc) */
@@ -546,6 +552,11 @@
 
 @endsection
 @section('content')
+    @php
+        $shipping = \App\Support\WarehouseMenuAccess::canViewModule('Pengiriman');
+        $returns = \App\Support\WarehouseMenuAccess::canViewModule('Pengembalian');
+    @endphp
+
     <!-- Page Wrapper -->
     <div class="page-wrapper">
         <div class="content container-fluid">
@@ -553,13 +564,14 @@
             <!-- Page Header -->
             @component('components.page-header')
                 @slot('title')
-                    Pengiriman
+                    {{ $shipping ? 'Pengiriman' : 'Pengembalian' }}
                 @endslot
             @endcomponent
             <!-- /Page Header -->
 
             <div class="d-flex mb-2 overflow-x-auto" style="scrollbar-width: none; -ms-overflow-style: none;">
                 <ul class="nav custom-premium-tabs flex-nowrap" id="customer-return-tabs" role="tablist">
+@if ($shipping)
                     <li class="nav-item flex-shrink-0" role="presentation">
                         <button class="nav-link active d-flex align-items-center gap-2 text-nowrap" id="shipping-tab" data-bs-toggle="tab"
                             data-bs-target="#shipping-pane" type="button" role="tab">
@@ -578,12 +590,15 @@
                             <i class="fe fe-file-text"></i> Form Kekurangan Barang
                         </button>
                     </li>
+@endif
+@if ($returns)
                     <li class="nav-item flex-shrink-0" role="presentation">
-                        <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
+                        <button class="nav-link {{ $shipping ? '' : 'active' }} d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
                             data-bs-target="#customer-return-pane" type="button" role="tab">
                             <i class="fe fe-rotate-ccw"></i> Pengembalian
                         </button>
                     </li>
+@endif
                 </ul>
             </div>
 
@@ -592,6 +607,7 @@
             @endcomponent
 
             <div class="tab-content">
+@if ($shipping)
                 <div class="tab-pane fade show active" id="shipping-pane" role="tabpanel">
             <!-- Table -->
             <div class="row">
@@ -653,7 +669,9 @@
             <!-- /Table -->
                 </div>
 
-                <div class="tab-pane fade" id="customer-return-pane" role="tabpanel">
+@endif
+@if ($returns)
+                <div class="tab-pane fade {{ $shipping ? '' : 'show active' }}" id="customer-return-pane" role="tabpanel">
                     <div class="row">
                         <div class="col-sm-12">
                             <div class="card-table">
@@ -701,6 +719,8 @@
                     </div>
                 </div>
 
+@endif
+@if ($shipping)
                 <div class="tab-pane fade" id="scheduled-pane" role="tabpanel">
                     <div class="row">
                         <div class="col-sm-12">
@@ -816,13 +836,16 @@
                         </div>
                     </div>
                 </div>
+@endif
             </div>
 
         </div>
     </div>
     <!-- /Page Wrapper -->
 
+@if ($returns)
     @include('components.modals.customer-return.add-customer-return')
+@endif
 
 @endsection
 
@@ -835,12 +858,14 @@
                 $('#btn-container-pengiriman').toggle(targetId === 'shipping-tab');
                 $('#btn-container-pengembalian').toggle(targetId === 'customer-return-tab');
             }
-            syncHeaderButtons('shipping-tab');
+            syncHeaderButtons($('#customer-return-tabs .active').attr('id'));
             $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
                 syncHeaderButtons($(e.target).attr('id'));
             });
         });
     </script>
+@if ($shipping)
     <script src="{{asset('Custom_js/Backoffice/Customers/Sales_Order.js')}}?v={{time()}}"></script>
+@endif
     <script src="{{asset('Custom_js/Backoffice/Customers/Customer_Return.js')}}?v={{time()}}"></script>
 @endsection

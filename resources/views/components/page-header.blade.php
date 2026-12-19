@@ -81,6 +81,7 @@
                     @endroleCan
                 @endif
                 @if (Route::is(['salesOrder']))
+                    @if (\App\Support\WarehouseMenuAccess::canViewModule('Pengiriman'))
                     @roleCan('Pengiriman', 'create')
                     {{-- Saklar: config pegasus.shipment_internal_insert_enabled (default ON). --}}
                     @if (config('pegasus.shipment_internal_insert_enabled'))
@@ -89,11 +90,16 @@
                             Pengiriman</a>
                     </li>
                     @endif
+                    @endroleCan
+                    @endif
+                    @if (\App\Support\WarehouseMenuAccess::canViewModule('Pengembalian'))
+                    @roleCan('Pengembalian', 'create')
                     <li id="btn-container-pengembalian" style="display: none;">
                         <a class="btn btn-primary" id="cr-add"><i class="fa fa-plus-circle me-2" aria-hidden="true"></i>Tambah
                             Pengembalian</a>
                     </li>
                     @endroleCan
+                    @endif
                 @endif
                 @if (Route::is(['salesOrderDetail']))
                     <li>

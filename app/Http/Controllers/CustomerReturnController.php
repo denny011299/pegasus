@@ -14,7 +14,7 @@ use App\Models\SuppliesStock;
 use App\Support\CustomerReturnCreation;
 use App\Support\ProductUnitStock;
 use App\Support\RoleAccess;
-use App\Support\RoleIds;
+use App\Support\CustomerReturnAccess;
 use App\Support\SuppliesUnitStock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -81,7 +81,7 @@ class CustomerReturnController extends Controller
         });
 
         $page = array_slice($rows, $start, $length);
-        $canConfirmQc = $this->canConfirmQc();
+        $canConfirmQc = CustomerReturnAccess::canConfirmQc();
         foreach ($page as &$row) {
             $row['can_confirm_qc'] = $canConfirmQc;
         }
@@ -104,10 +104,20 @@ class CustomerReturnController extends Controller
 
     public function show(string $docKey): JsonResponse
     {
-        $this->authorizeAbility('view');
+        $intent = request()->query('intent', 'view');
+        $this->authorizeAbility(match ($intent) {
+            'edit' => 'edit',
+            'confirm' => 'others',
+            default => 'view_detail',
+        });
         $bundle = $this->resolveBundle($docKey);
         if (! $bundle) {
             return response()->json(['message' => 'Pengembalian tidak ditemukan.'], 404);
+        }
+
+        if (in_array($intent, ['edit', 'confirm'], true)) {
+            abort_unless((int) ($bundle['header']['status'] ?? 0) === 1, 403);
+            abort_if($intent === 'confirm' && ! CustomerReturnAccess::canConfirmQc(), 403);
         }
 
         $header = $bundle['header'];
@@ -120,7 +130,7 @@ class CustomerReturnController extends Controller
         $header['supply_details'] = $bundle['supply_details'];
         $header['product_details'] = $bundle['product_details'];
         $header['context'] = $this->buildReturnContext();
-        $header['can_confirm_qc'] = $this->canConfirmQc();
+        $header['can_confirm_qc'] = CustomerReturnAccess::canConfirmQc();
 
         return response()->json($header);
     }
@@ -338,7 +348,7 @@ class CustomerReturnController extends Controller
     public function accept(Request $request, string $docKey): JsonResponse
     {
         $this->authorizeAbility('others');
-        abort_unless($this->canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
+        abort_unless(CustomerReturnAccess::canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
 
         $supplyPicks = $this->parseWarehousePicks($request->input('supply_warehouses'));
         $productPicks = $this->parseWarehousePicks($request->input('product_warehouses'));
@@ -427,7 +437,7 @@ class CustomerReturnController extends Controller
     public function decline(string $docKey): JsonResponse
     {
         $this->authorizeAbility('others');
-        abort_unless($this->canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
+        abort_unless(CustomerReturnAccess::canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
 
         DB::transaction(function () use ($docKey) {
             $bundle = $this->resolveBundle($docKey, true);
@@ -763,37 +773,10 @@ class CustomerReturnController extends Controller
      * Staf QC & Gudang yang di-assign ke gudang aktif, Direksi/Developer (boleh menggantikan),
      * atau Super Admin (role_id -1, tetap boleh seperti sebelumnya).
      */
-    private function canConfirmQc(): bool
-    {
-        $user = Session::get('user');
-        if (! $user) {
-            return false;
-        }
-
-        $roleId = (int) ($user->role_id ?? 0);
-        if ($roleId === -1 || in_array($roleId, [RoleIds::DIREKSI, RoleIds::DEVELOPER], true)) {
-            return true;
-        }
-        if ($roleId !== RoleIds::QC_GUDANG) {
-            return false;
-        }
-
-        $staffId = (int) ($user->staff_id ?? 0);
-        if ($staffId <= 0) {
-            return false;
-        }
-
-        $allowed = collect(Staff::qcGudangForWarehouse($this->activeWarehouseId()))
-            ->pluck('id')
-            ->all();
-
-        return in_array($staffId, $allowed, true);
-    }
-
     /** Current user, dipakai popup approval staff QC untuk auto-fill (tetap read-only). */
     private function currentQcStaffContext(): ?array
     {
-        if (! $this->canConfirmQc()) {
+        if (! CustomerReturnAccess::canConfirmQc()) {
             return null;
         }
 
@@ -1737,7 +1720,7 @@ class CustomerReturnController extends Controller
 
     private function authorizeAbility(string $ability): void
     {
-        abort_unless(RoleAccess::can(Session::get('user'), 'Pengiriman', $ability), 403, 'Akses ditolak.');
+        abort_unless(RoleAccess::can(Session::get('user'), 'Pengembalian', $ability), 403, 'Akses ditolak.');
     }
 
     private function userId(): ?int

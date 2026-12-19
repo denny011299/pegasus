@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CustomerProductReturn;
 use App\Models\CustomerProductReturnDetail;
 use App\Support\ProductUnitStock;
+use App\Support\CustomerReturnAccess;
 use App\Support\RoleAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,11 @@ class CustomerProductReturnController extends Controller
             ->limit($length)
             ->get();
 
+        $canConfirm = CustomerReturnAccess::canConfirmQc();
+        foreach ($rows as $row) {
+            $row->can_confirm_qc = $canConfirm;
+        }
+
         return response()->json([
             'draw' => $draw,
             'recordsTotal' => $recordsTotal,
@@ -95,7 +101,12 @@ class CustomerProductReturnController extends Controller
 
     public function show(int $returnId): JsonResponse
     {
-        $this->authorizeAbility('view');
+        $intent = request()->query('intent', 'view');
+        $this->authorizeAbility(match ($intent) {
+            'edit' => 'edit',
+            'confirm' => 'others',
+            default => 'view_detail',
+        });
 
         $header = DB::table('customer_product_returns as cpr')
             ->leftJoin('customers as c', 'c.customer_id', '=', 'cpr.customer_id')
@@ -112,6 +123,11 @@ class CustomerProductReturnController extends Controller
 
         if (! $header) {
             return response()->json(['message' => 'Pengembalian tidak ditemukan.'], 404);
+        }
+
+        if (in_array($intent, ['edit', 'confirm'], true)) {
+            abort_unless((int) $header->status === 1, 403);
+            abort_if($intent === 'confirm' && ! CustomerReturnAccess::canConfirmQc(), 403);
         }
 
         $details = DB::table('customer_product_return_details as d')
@@ -248,6 +264,7 @@ class CustomerProductReturnController extends Controller
     public function accept(int $returnId): JsonResponse
     {
         $this->authorizeAbility('others');
+        abort_unless(CustomerReturnAccess::canConfirmQc(), 403);
 
         $warehouseIds = CustomerProductReturnDetail::where('return_id', $returnId)
             ->where('status', 1)
@@ -339,6 +356,7 @@ class CustomerProductReturnController extends Controller
     public function decline(int $returnId): JsonResponse
     {
         $this->authorizeAbility('others');
+        abort_unless(CustomerReturnAccess::canConfirmQc(), 403);
 
         DB::transaction(function () use ($returnId) {
             $record = CustomerProductReturn::where('return_id', $returnId)->lockForUpdate()->firstOrFail();
@@ -629,7 +647,7 @@ class CustomerProductReturnController extends Controller
 
     private function authorizeAbility(string $ability): void
     {
-        abort_unless(RoleAccess::can(Session::get('user'), 'Pengiriman', $ability), 403, 'Akses ditolak.');
+        abort_unless(RoleAccess::can(Session::get('user'), 'Pengembalian', $ability), 403, 'Akses ditolak.');
     }
 
     private function userId(): ?int

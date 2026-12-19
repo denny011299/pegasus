@@ -365,10 +365,9 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/generateHutang', [ReportController::class, 'generateHutang'])->name('generateHutang');
     });
 
-    Route::get('/customerReturns/{docKey}/print', [CustomerReturnController::class, 'printForm'])->name('customerReturns.print')->where('docKey', '[A-Za-z0-9:_-]+');
+    Route::get('/salesOrder', [CustomerController::class, 'SalesOrder'])->middleware('check.access.any:Pengiriman,Pengembalian,view')->name('salesOrder');
 
     Route::middleware('check.access:Pengiriman|view')->group(function () {
-        Route::get('/salesOrder', [CustomerController::class, 'SalesOrder'])->name('salesOrder');
         Route::get('/getSalesOrder', [CustomerController::class, 'getSalesOrder'])->name('getSalesOrder');
         Route::get('/salesOrderDetail/{id}', [CustomerController::class, 'SalesOrderDetail'])->name('salesOrderDetail');
         Route::get('/getSoDelivery', [CustomerController::class, 'getSoDelivery'])->name('getSoDelivery');
@@ -379,41 +378,23 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/shipmentDetail/{soId}/print', [CustomerController::class, 'printShipmentDetail'])
             ->whereNumber('soId')
             ->name('shipmentDetail.print');
-        Route::get('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'index'])->name('customerSupplyReturns.index');
-        Route::get('/customerSupplyReturns/context', [CustomerSupplyReturnController::class, 'context'])->name('customerSupplyReturns.context');
-        Route::get('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'show'])->name('customerSupplyReturns.show');
-        Route::get('/customerProductReturns', [CustomerProductReturnController::class, 'index'])->name('customerProductReturns.index');
-        Route::get('/customerProductReturns/context', [CustomerProductReturnController::class, 'context'])->name('customerProductReturns.context');
-        Route::get('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'show'])->name('customerProductReturns.show');
-        Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
-        Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
-        Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|create')->group(function () {
         Route::post('/insertSalesOrder', [CustomerController::class, 'insertSalesOrder'])->name('insertSalesOrder');
         Route::post('/checkSalesOrderStock', [CustomerController::class, 'checkSalesOrderStock'])->name('checkSalesOrderStock');
         Route::post('/insertSoDelivery', [CustomerController::class, 'insertSoDelivery'])->name('insertSoDelivery');
         Route::post('/insertInvoiceSO', [CustomerController::class, 'insertInvoiceSO'])->name('insertInvoiceSO');
-        Route::post('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'store'])->name('customerSupplyReturns.store');
-        Route::post('/customerProductReturns', [CustomerProductReturnController::class, 'store'])->name('customerProductReturns.store');
-        Route::post('/customerReturns', [CustomerReturnController::class, 'store'])->name('customerReturns.store');
     });
     Route::middleware('check.access:Pengiriman|edit')->group(function () {
         Route::post('/updateSalesOrder', [CustomerController::class, 'updateSalesOrder'])->name('updateSalesOrder');
         Route::post('/updateSalesOrderDetail', [CustomerController::class, 'updateSalesOrderDetail'])->name('updateSalesOrderDetail');
         Route::post('/updateSoDelivery', [CustomerController::class, 'updateSoDelivery'])->name('updateSoDelivery');
         Route::post('/updateInvoiceSO', [CustomerController::class, 'updateInvoiceSO'])->name('updateInvoiceSO');
-        Route::post('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'update'])->name('customerSupplyReturns.update');
-        Route::post('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'update'])->name('customerProductReturns.update');
-        Route::post('/customerReturns/{docKey}', [CustomerReturnController::class, 'update'])->name('customerReturns.update')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|delete')->group(function () {
         Route::post('/deleteSalesOrder', [CustomerController::class, 'deleteSalesOrder'])->name('deleteSalesOrder');
         Route::post('/deleteSoDelivery', [CustomerController::class, 'deleteSoDelivery'])->name('deleteSoDelivery');
         Route::post('/deleteInvoiceSO', [CustomerController::class, 'deleteInvoiceSO'])->name('deleteInvoiceSO');
-        Route::post('/customerSupplyReturns/{returnId}/delete', [CustomerSupplyReturnController::class, 'destroy'])->name('customerSupplyReturns.destroy');
-        Route::post('/customerProductReturns/{returnId}/delete', [CustomerProductReturnController::class, 'destroy'])->name('customerProductReturns.destroy');
-        Route::post('/customerReturns/{docKey}/delete', [CustomerReturnController::class, 'destroy'])->name('customerReturns.destroy')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|others')->group(function () {
         // Acc / Lainnya — konfirmasi 2 tahap QC/Ops + ACC legacy
@@ -425,6 +406,38 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::post('/declineSoDelivery', [CustomerController::class, 'declineSoDelivery'])->name('declineSoDelivery');
         Route::post('/acceptInvoiceSO', [CustomerController::class, 'acceptInvoiceSO'])->name('acceptInvoiceSO');
         Route::post('/declineInvoiceSO', [CustomerController::class, 'declineInvoiceSO'])->name('declineInvoiceSO');
+    });
+
+    Route::middleware(['check.access:Pengembalian|view', 'check.access:Pengembalian|view_detail'])->group(function () {
+        Route::get('/customerReturns/{docKey}/print', [CustomerReturnController::class, 'printForm'])->name('customerReturns.print')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|view')->group(function () {
+        Route::get('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'index'])->name('customerSupplyReturns.index');
+        Route::get('/customerSupplyReturns/context', [CustomerSupplyReturnController::class, 'context'])->name('customerSupplyReturns.context');
+        Route::get('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'show'])->name('customerSupplyReturns.show');
+        Route::get('/customerProductReturns', [CustomerProductReturnController::class, 'index'])->name('customerProductReturns.index');
+        Route::get('/customerProductReturns/context', [CustomerProductReturnController::class, 'context'])->name('customerProductReturns.context');
+        Route::get('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'show'])->name('customerProductReturns.show');
+        Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
+        Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
+        Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|create')->group(function () {
+        Route::post('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'store'])->name('customerSupplyReturns.store');
+        Route::post('/customerProductReturns', [CustomerProductReturnController::class, 'store'])->name('customerProductReturns.store');
+        Route::post('/customerReturns', [CustomerReturnController::class, 'store'])->name('customerReturns.store');
+    });
+    Route::middleware('check.access:Pengembalian|edit')->group(function () {
+        Route::post('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'update'])->name('customerSupplyReturns.update');
+        Route::post('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'update'])->name('customerProductReturns.update');
+        Route::post('/customerReturns/{docKey}', [CustomerReturnController::class, 'update'])->name('customerReturns.update')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|delete')->group(function () {
+        Route::post('/customerSupplyReturns/{returnId}/delete', [CustomerSupplyReturnController::class, 'destroy'])->name('customerSupplyReturns.destroy');
+        Route::post('/customerProductReturns/{returnId}/delete', [CustomerProductReturnController::class, 'destroy'])->name('customerProductReturns.destroy');
+        Route::post('/customerReturns/{docKey}/delete', [CustomerReturnController::class, 'destroy'])->name('customerReturns.destroy')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|others')->group(function () {
         Route::post('/customerSupplyReturns/{returnId}/accept', [CustomerSupplyReturnController::class, 'accept'])->name('customerSupplyReturns.accept');
         Route::post('/customerSupplyReturns/{returnId}/decline', [CustomerSupplyReturnController::class, 'decline'])->name('customerSupplyReturns.decline');
         Route::post('/customerProductReturns/{returnId}/accept', [CustomerProductReturnController::class, 'accept'])->name('customerProductReturns.accept');

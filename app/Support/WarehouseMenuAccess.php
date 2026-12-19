@@ -40,6 +40,11 @@ class WarehouseMenuAccess
         // sungguhan (tidak ada di public/assets/json/permission.json) — bukan sekadar alias lama.
     ];
 
+    public static function canViewModule(string $module): bool
+    {
+        return RoleAccess::can(Session::get('user'), $module, 'view') && self::allows($module);
+    }
+
     public static function isMainOnlyMenu(string $module): bool
     {
         $needle = strtolower(trim($module));

@@ -115,7 +115,7 @@
   @include('components.modals.supplies.add-supplies')
 @endif
 
-@if (Route::is(['salesOrder']))
+@if (Route::is(['salesOrder']) && \App\Support\WarehouseMenuAccess::canViewModule('Pengiriman'))
   {{-- Modal ini dipakai BERSAMA oleh Tambah Pengiriman (dinonaktifkan, lihat page-header.blade.php),
        DAN oleh Detail/Revisi Pengiriman (row click, TIDAK dinonaktifkan) — jangan disembunyikan
        seluruhnya di sini, cukup jalur "Tambah"-nya (tombol + guard backend insertSalesOrder). --}}

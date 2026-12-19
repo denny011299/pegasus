@@ -86,7 +86,7 @@
                                         @endphp
                                         @foreach ($permissions as $permission)
                                             @php
-                                                $isPengiriman = ($permission['SubModules'] ?? '') === 'Pengiriman';
+                                                $hasDetail = in_array($permission['SubModules'] ?? '', ['Pengiriman', 'Pengembalian'], true);
                                             @endphp
                                             <tr class="row-module" module="{{ $permission['SubModules'] }}">
                                                 <td>{{ $permission['Id'] }}</td>
@@ -117,7 +117,7 @@
                                                     </label>
                                                 </td>
                                                 <td>
-                                                    @if ($isPengiriman)
+                                                    @if ($hasDetail)
                                                         <label class="custom_check">
                                                             <input type="checkbox" name="invoice" class="checkbox view_detail">
                                                             <span class="checkmark"></span>

@@ -927,6 +927,7 @@
 @endif
 
 @if(Route::is(['salesOrder']))
+@if (\App\Support\WarehouseMenuAccess::canViewModule('Pengiriman'))
 {{-- Tab Pengiriman: Tanggal + Status + Reset --}}
 <div class="profit-menu card sales-order-filter">
     <div class="row card-body pb-0 g-3 align-items-end">
@@ -976,6 +977,8 @@
         </div>
     </div>
 </div>
+@endif
+@if (\App\Support\WarehouseMenuAccess::canViewModule('Pengembalian'))
 {{-- Tab Pengembalian: Tanggal + Status + Tipe + Reset --}}
 <div class="profit-menu card customer-return-filter" style="display:none;">
     <div class="row card-body pb-0 g-3 align-items-end">
@@ -1021,6 +1024,7 @@
         </div>
     </div>
 </div>
+@endif
 @endif
 
 @if(Route::is(['supplies']))
