@@ -1,0 +1,158 @@
+{
+  "title": "Data Produk — POST & PUT",
+  "version": "v1",
+  "group": "produk",
+  "base_url_local": "http://127.0.0.1:8000/api/external/v1",
+  "auth": {
+    "type": "api_key",
+    "header": "X-API-Key"
+  },
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/produk",
+      "full_url_example": "http://127.0.0.1:8000/api/external/v1/produk",
+      "description": "Buat produk baru. Bukan upsert — ref_product_id yang sudah dipakai ditolak (DUPLICATE_REF_ID). Pakai PUT untuk update.",
+      "body": {
+        "ref_product_id": {
+          "type": "integer",
+          "required": true,
+          "description": "id produk di PMO. Harus belum pernah dipakai produk lain di IPM."
+        },
+        "product_name": {
+          "type": "string",
+          "required": true
+        },
+        "category_id": {
+          "type": "integer",
+          "required": "salah_satu_dengan_category_name",
+          "description": "id kategori di IPM. Kalau dikirim & aktif, dipakai; category_name diabaikan."
+        },
+        "category_name": {
+          "type": "string",
+          "required": "salah_satu_dengan_category_id",
+          "description": "Match nama (case-insensitive). Tidak cocok → kategori baru dibuat otomatis."
+        },
+        "unit_id": {
+          "type": "integer|object",
+          "required": true,
+          "description": "Satuan default. Angka = unit_id IPM aktif. Objek = {ref_unit_id?, unit_name?, unit_short_name?} (salah satu ref_unit_id/unit_name wajib)."
+        },
+        "product_unit": {
+          "type": "array<integer|object>",
+          "required": true,
+          "description": "Daftar satuan produk, min 1. Bentuk sama dengan unit_id, boleh dicampur."
+        }
+      },
+      "request_example": {
+        "ref_product_id": 12,
+        "product_name": "AIR AKI HIKARI",
+        "category_id": 4,
+        "category_name": "Aki & Baterai",
+        "unit_id": {
+          "ref_unit_id": 1042,
+          "unit_name": "Dus",
+          "unit_short_name": "dus"
+        },
+        "product_unit": [
+          1,
+          {
+            "ref_unit_id": 1042,
+            "unit_name": "Dus",
+            "unit_short_name": "dus"
+          }
+        ]
+      },
+      "response_201": {
+        "success": true,
+        "data": {
+          "id": 81,
+          "ref_product_id": 12,
+          "product_name": "AIR AKI HIKARI",
+          "category_id": 4,
+          "unit_id": 15,
+          "product_unit": [1, 15]
+        }
+      },
+      "errors": [
+        { "http": 422, "code": "VALIDATION_FAILED" },
+        { "http": 422, "code": "DUPLICATE_REF_ID" },
+        { "http": 422, "code": "AMBIGUOUS_NAME_MATCH" }
+      ],
+      "curl_example": "curl -X POST \"http://127.0.0.1:8000/api/external/v1/produk\" -H \"X-API-Key: YOUR_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"ref_product_id\\\":12,\\\"product_name\\\":\\\"AIR AKI HIKARI\\\",\\\"category_name\\\":\\\"Aki & Baterai\\\",\\\"unit_id\\\":{\\\"ref_unit_id\\\":1042,\\\"unit_name\\\":\\\"Dus\\\"},\\\"product_unit\\\":[{\\\"ref_unit_id\\\":1042,\\\"unit_name\\\":\\\"Dus\\\"}]}\""
+    },
+    {
+      "method": "PUT",
+      "path": "/produk/{ref_product_id}",
+      "full_url_example": "http://127.0.0.1:8000/api/external/v1/produk/12",
+      "description": "Upsert penuh lewat ref_product_id (path). Ada → update (+aktifkan jika soft-delete). Belum ada → create (201). Semua field body wajib dikirim (bukan partial).",
+      "path_params": {
+        "ref_product_id": {
+          "type": "integer",
+          "required": true,
+          "description": "id produk PMO."
+        }
+      },
+      "body": {
+        "product_name": { "type": "string", "required": true },
+        "category_id": {
+          "type": "integer",
+          "required": "salah_satu_dengan_category_name"
+        },
+        "category_name": {
+          "type": "string",
+          "required": "salah_satu_dengan_category_id"
+        },
+        "unit_id": {
+          "type": "integer|object",
+          "required": true
+        },
+        "product_unit": {
+          "type": "array<integer|object>",
+          "required": true
+        }
+      },
+      "request_example": {
+        "product_name": "AIR AKI HIKARI",
+        "category_id": 4,
+        "category_name": "Aki & Baterai",
+        "unit_id": {
+          "ref_unit_id": 1042,
+          "unit_name": "Dus",
+          "unit_short_name": "dus"
+        },
+        "product_unit": [
+          1,
+          {
+            "ref_unit_id": 1042,
+            "unit_name": "Dus",
+            "unit_short_name": "dus"
+          }
+        ]
+      },
+      "response_200_or_201": {
+        "success": true,
+        "data": {
+          "id": 81,
+          "ref_product_id": 12,
+          "product_name": "AIR AKI HIKARI",
+          "category_id": 4,
+          "unit_id": 15,
+          "product_unit": [1, 15]
+        }
+      },
+      "errors": [
+        { "http": 422, "code": "VALIDATION_FAILED" },
+        { "http": 422, "code": "AMBIGUOUS_NAME_MATCH" }
+      ],
+      "curl_example": "curl -X PUT \"http://127.0.0.1:8000/api/external/v1/produk/12\" -H \"X-API-Key: YOUR_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"product_name\\\":\\\"AIR AKI HIKARI\\\",\\\"category_name\\\":\\\"Aki & Baterai\\\",\\\"unit_id\\\":{\\\"ref_unit_id\\\":1042,\\\"unit_name\\\":\\\"Dus\\\"},\\\"product_unit\\\":[{\\\"ref_unit_id\\\":1042,\\\"unit_name\\\":\\\"Dus\\\"}]}\""
+    }
+  ],
+  "notes": [
+    "SKU/varian TIDAK ada di POST/PUT /produk — endpoint ini hanya header produk (nama, kategori, satuan). Varian/SKU lewat sinkron / jalur lain.",
+    "Resolusi unit objek: (1) ref_unit_id ada → pakai/update; (2) belum ada → adopt/create via unit_name; (3) gagal → VALIDATION_FAILED.",
+    "Resolusi kategori: (1) category_id aktif → pakai; (2) else match/create via category_name.",
+    "Produk existing tanpa ref → hubungkan lewat PATCH /produk/connect, bukan POST.",
+    "data.id = id internal IPM (simpan untuk connect)."
+  ]
+}
