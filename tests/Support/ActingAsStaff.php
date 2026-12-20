@@ -176,7 +176,7 @@ trait ActingAsStaff
      */
     protected function approveShipmentTwoStage(int $soId, int $mainWarehouseId = 1): void
     {
-        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
+        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view', 'others'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
         $this->withActiveWarehouse($mainWarehouseId);
 
         $qc = $this->post('/approveShipment', [
@@ -219,7 +219,7 @@ trait ActingAsStaff
      */
     protected function rejectShipmentAtQcStage(int $soId, string $reason = 'Test rejection', int $mainWarehouseId = 1): void
     {
-        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
+        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view', 'others'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
         $this->withActiveWarehouse($mainWarehouseId);
 
         $response = $this->post('/rejectShipment', ['so_id' => $soId, 'type' => 'qc', 'reason' => $reason]);
