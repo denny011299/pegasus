@@ -100,6 +100,7 @@ class SalesOrderRetailAndUnitConversionFlowTest extends TestCase
                 'product_variant_name' => 'Test Variant',
                 'product_variant_sku' => 'WF-TEST-SKU',
                 'unit_id' => $unitId,
+                'warehouse_id' => $retailWarehouseId,
                 'product_variant_price' => 1000,
                 'so_qty' => $qty,
                 'so_subtotal' => $qty * 1000,
@@ -179,7 +180,7 @@ class SalesOrderRetailAndUnitConversionFlowTest extends TestCase
         $this->assertSame($soCountBefore + 1, SalesOrder::count());
 
         $soId = (int) SalesOrder::orderByDesc('so_id')->value('so_id');
-        $this->post('/accSO', ['so_id' => $soId])->assertStatus(200);
+        $this->approveShipmentTwoStage($soId, self::MAIN_WAREHOUSE_ID);
         $this->assertSame(2, (int) SalesOrder::findOrFail($soId)->status);
     }
 
