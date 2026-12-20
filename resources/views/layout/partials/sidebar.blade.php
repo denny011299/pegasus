@@ -1033,13 +1033,17 @@
                     <!-- /Master -->
 
                     {{-- Ordering --}}
-                    @if ($canShow('Pengiriman') || $canShow('Pembelian') || $canShow('Tanda Terima PO') || $canShow('Stock Transfer'))
+                    @php
+                        $showShipping = \App\Support\WarehouseMenuAccess::canViewModule('Pengiriman');
+                        $showReturns = \App\Support\WarehouseMenuAccess::canViewModule('Pengembalian');
+                    @endphp
+                    @if ($showShipping || $showReturns || $canShow('Pembelian') || $canShow('Tanda Terima PO') || $canShow('Stock Transfer'))
                         <li class="menu-title"><span>Penjualan & Pembelian</span></li>
                         <li class="submenu">
-                            @if ($canShow('Pengiriman'))
+                            @if ($showShipping || $showReturns)
                                 <li>
                                     <a class="{{ Request::is('salesOrder') ? 'active' : '' }}" href="/salesOrder"><i
-                                            class="fe fe-truck"></i> <span>Pengiriman</span></a>
+                                            class="fe fe-truck"></i> <span>{{ $showShipping ? 'Pengiriman' : 'Pengembalian' }}</span></a>
                                 </li>
                             @endif
 

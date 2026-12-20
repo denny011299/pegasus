@@ -39,6 +39,7 @@
     { "Id": 48, "Modules": "Antrian Mutasi Stok", "SubModules": "Antrian Mutasi Stok" },
 
     { "Id": 19, "Modules": "Pengiriman", "SubModules": "Pengiriman" },
+    { "Id": 53, "Modules": "Pengiriman", "SubModules": "Pengembalian" },
     { "Id": 20, "Modules": "Pembelian", "SubModules": "Pembelian" },
     { "Id": 21, "Modules": "Tanda Terima PO", "SubModules": "Tanda Terima PO" },
 

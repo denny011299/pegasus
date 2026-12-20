@@ -10,6 +10,7 @@ use App\Http\Controllers\CustomerSupplyReturnController;
 use App\Http\Controllers\DashboardActivityController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploymentCheckController;
+use App\Http\Controllers\DevManualSyncController;
 use App\Http\Controllers\ExternalApiController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\ProductController;
@@ -366,10 +367,9 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/generateHutang', [ReportController::class, 'generateHutang'])->name('generateHutang');
     });
 
-    Route::get('/customerReturns/{docKey}/print', [CustomerReturnController::class, 'printForm'])->name('customerReturns.print')->where('docKey', '[A-Za-z0-9:_-]+');
+    Route::get('/salesOrder', [CustomerController::class, 'SalesOrder'])->middleware('check.access.any:Pengiriman,Pengembalian,view')->name('salesOrder');
 
     Route::middleware('check.access:Pengiriman|view')->group(function () {
-        Route::get('/salesOrder', [CustomerController::class, 'SalesOrder'])->name('salesOrder');
         Route::get('/getSalesOrder', [CustomerController::class, 'getSalesOrder'])->name('getSalesOrder');
         Route::get('/salesOrderDetail/{id}', [CustomerController::class, 'SalesOrderDetail'])->name('salesOrderDetail');
         Route::get('/getSoDelivery', [CustomerController::class, 'getSoDelivery'])->name('getSoDelivery');
@@ -380,41 +380,23 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/shipmentDetail/{soId}/print', [CustomerController::class, 'printShipmentDetail'])
             ->whereNumber('soId')
             ->name('shipmentDetail.print');
-        Route::get('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'index'])->name('customerSupplyReturns.index');
-        Route::get('/customerSupplyReturns/context', [CustomerSupplyReturnController::class, 'context'])->name('customerSupplyReturns.context');
-        Route::get('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'show'])->name('customerSupplyReturns.show');
-        Route::get('/customerProductReturns', [CustomerProductReturnController::class, 'index'])->name('customerProductReturns.index');
-        Route::get('/customerProductReturns/context', [CustomerProductReturnController::class, 'context'])->name('customerProductReturns.context');
-        Route::get('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'show'])->name('customerProductReturns.show');
-        Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
-        Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
-        Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|create')->group(function () {
         Route::post('/insertSalesOrder', [CustomerController::class, 'insertSalesOrder'])->name('insertSalesOrder');
         Route::post('/checkSalesOrderStock', [CustomerController::class, 'checkSalesOrderStock'])->name('checkSalesOrderStock');
         Route::post('/insertSoDelivery', [CustomerController::class, 'insertSoDelivery'])->name('insertSoDelivery');
         Route::post('/insertInvoiceSO', [CustomerController::class, 'insertInvoiceSO'])->name('insertInvoiceSO');
-        Route::post('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'store'])->name('customerSupplyReturns.store');
-        Route::post('/customerProductReturns', [CustomerProductReturnController::class, 'store'])->name('customerProductReturns.store');
-        Route::post('/customerReturns', [CustomerReturnController::class, 'store'])->name('customerReturns.store');
     });
     Route::middleware('check.access:Pengiriman|edit')->group(function () {
         Route::post('/updateSalesOrder', [CustomerController::class, 'updateSalesOrder'])->name('updateSalesOrder');
         Route::post('/updateSalesOrderDetail', [CustomerController::class, 'updateSalesOrderDetail'])->name('updateSalesOrderDetail');
         Route::post('/updateSoDelivery', [CustomerController::class, 'updateSoDelivery'])->name('updateSoDelivery');
         Route::post('/updateInvoiceSO', [CustomerController::class, 'updateInvoiceSO'])->name('updateInvoiceSO');
-        Route::post('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'update'])->name('customerSupplyReturns.update');
-        Route::post('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'update'])->name('customerProductReturns.update');
-        Route::post('/customerReturns/{docKey}', [CustomerReturnController::class, 'update'])->name('customerReturns.update')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|delete')->group(function () {
         Route::post('/deleteSalesOrder', [CustomerController::class, 'deleteSalesOrder'])->name('deleteSalesOrder');
         Route::post('/deleteSoDelivery', [CustomerController::class, 'deleteSoDelivery'])->name('deleteSoDelivery');
         Route::post('/deleteInvoiceSO', [CustomerController::class, 'deleteInvoiceSO'])->name('deleteInvoiceSO');
-        Route::post('/customerSupplyReturns/{returnId}/delete', [CustomerSupplyReturnController::class, 'destroy'])->name('customerSupplyReturns.destroy');
-        Route::post('/customerProductReturns/{returnId}/delete', [CustomerProductReturnController::class, 'destroy'])->name('customerProductReturns.destroy');
-        Route::post('/customerReturns/{docKey}/delete', [CustomerReturnController::class, 'destroy'])->name('customerReturns.destroy')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengiriman|others')->group(function () {
         // Acc / Lainnya — konfirmasi 2 tahap QC/Ops + ACC legacy
@@ -426,6 +408,38 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::post('/declineSoDelivery', [CustomerController::class, 'declineSoDelivery'])->name('declineSoDelivery');
         Route::post('/acceptInvoiceSO', [CustomerController::class, 'acceptInvoiceSO'])->name('acceptInvoiceSO');
         Route::post('/declineInvoiceSO', [CustomerController::class, 'declineInvoiceSO'])->name('declineInvoiceSO');
+    });
+
+    Route::middleware(['check.access:Pengembalian|view', 'check.access:Pengembalian|view_detail'])->group(function () {
+        Route::get('/customerReturns/{docKey}/print', [CustomerReturnController::class, 'printForm'])->name('customerReturns.print')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|view')->group(function () {
+        Route::get('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'index'])->name('customerSupplyReturns.index');
+        Route::get('/customerSupplyReturns/context', [CustomerSupplyReturnController::class, 'context'])->name('customerSupplyReturns.context');
+        Route::get('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'show'])->name('customerSupplyReturns.show');
+        Route::get('/customerProductReturns', [CustomerProductReturnController::class, 'index'])->name('customerProductReturns.index');
+        Route::get('/customerProductReturns/context', [CustomerProductReturnController::class, 'context'])->name('customerProductReturns.context');
+        Route::get('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'show'])->name('customerProductReturns.show');
+        Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
+        Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
+        Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|create')->group(function () {
+        Route::post('/customerSupplyReturns', [CustomerSupplyReturnController::class, 'store'])->name('customerSupplyReturns.store');
+        Route::post('/customerProductReturns', [CustomerProductReturnController::class, 'store'])->name('customerProductReturns.store');
+        Route::post('/customerReturns', [CustomerReturnController::class, 'store'])->name('customerReturns.store');
+    });
+    Route::middleware('check.access:Pengembalian|edit')->group(function () {
+        Route::post('/customerSupplyReturns/{returnId}', [CustomerSupplyReturnController::class, 'update'])->name('customerSupplyReturns.update');
+        Route::post('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'update'])->name('customerProductReturns.update');
+        Route::post('/customerReturns/{docKey}', [CustomerReturnController::class, 'update'])->name('customerReturns.update')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|delete')->group(function () {
+        Route::post('/customerSupplyReturns/{returnId}/delete', [CustomerSupplyReturnController::class, 'destroy'])->name('customerSupplyReturns.destroy');
+        Route::post('/customerProductReturns/{returnId}/delete', [CustomerProductReturnController::class, 'destroy'])->name('customerProductReturns.destroy');
+        Route::post('/customerReturns/{docKey}/delete', [CustomerReturnController::class, 'destroy'])->name('customerReturns.destroy')->where('docKey', '[A-Za-z0-9:_-]+');
+    });
+    Route::middleware('check.access:Pengembalian|others')->group(function () {
         Route::post('/customerSupplyReturns/{returnId}/accept', [CustomerSupplyReturnController::class, 'accept'])->name('customerSupplyReturns.accept');
         Route::post('/customerSupplyReturns/{returnId}/decline', [CustomerSupplyReturnController::class, 'decline'])->name('customerSupplyReturns.decline');
         Route::post('/customerProductReturns/{returnId}/accept', [CustomerProductReturnController::class, 'accept'])->name('customerProductReturns.accept');
@@ -1032,4 +1046,23 @@ Route::middleware(checkLogin::class)->group(function () {
     Route::get('/productionPlanning/ui-preview', function () {
         return view('Backoffice.Production.Production_Planning_UI_Preview');
     })->name('productionPlanning.uiPreview');
+    // Developer-only: 404 di production, plus password. Tidak masuk sidebar.
+    Route::middleware('dev.manual.sync')->prefix('dev/manual-sync')->group(function () {
+        Route::get('/', [DevManualSyncController::class, 'page'])->name('devManualSync');
+        Route::post('/unlock', [DevManualSyncController::class, 'unlock'])
+            ->middleware('throttle:8,1')
+            ->name('devManualSyncUnlock');
+        Route::post('/lock', [DevManualSyncController::class, 'lock'])->name('devManualSyncLock');
+        Route::get('/data', [DevManualSyncController::class, 'data'])->name('devManualSyncData');
+        Route::post('/preview', [DevManualSyncController::class, 'preview'])->name('devManualSyncPreview');
+        Route::post('/apply', [DevManualSyncController::class, 'apply'])->name('devManualSyncApply');
+        Route::get('/armada', [DevManualSyncController::class, 'armadaPage'])->name('devManualSyncArmada');
+        Route::get('/armada/data', [DevManualSyncController::class, 'armadaData'])->name('devManualSyncArmadaData');
+        Route::post('/armada/preview', [DevManualSyncController::class, 'armadaPreview'])->name('devManualSyncArmadaPreview');
+        Route::post('/armada/apply', [DevManualSyncController::class, 'armadaApply'])->name('devManualSyncArmadaApply');
+        Route::get('/product', [DevManualSyncController::class, 'productPage'])->name('devManualSyncProduct');
+        Route::get('/product/data', [DevManualSyncController::class, 'productData'])->name('devManualSyncProductData');
+        Route::post('/product/preview', [DevManualSyncController::class, 'productPreview'])->name('devManualSyncProductPreview');
+        Route::post('/product/apply', [DevManualSyncController::class, 'productApply'])->name('devManualSyncProductApply');
+    });
 });

@@ -927,6 +927,7 @@
 @endif
 
 @if(Route::is(['salesOrder']))
+@if (\App\Support\WarehouseMenuAccess::canViewModule('Pengiriman'))
 {{-- Tab Pengiriman: Tanggal + Status + Reset --}}
 <div class="profit-menu card sales-order-filter">
     <div class="row card-body pb-0 g-3 align-items-end">
@@ -942,7 +943,7 @@
         <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12">
             <div class="input-block mb-3">
                 <label>Status</label>
-                <select class="form-select" id="so_filter_status">
+                <select class="form-select d-none" id="so_filter_status">
                     <option value="">Semua Status</option>
                     <option value="1">Pending</option>
                     <option value="requested">Requested (tunggu QC)</option>
@@ -953,16 +954,74 @@
                          PMO — sengaja disembunyikan dari filter meski datanya masih ada, lihat
                          App\ExternalApi\Support\ShipmentStatusMap docblock untuk pemetaannya. --}}
                 </select>
+                <div class="pg-filter-dd" data-target="#so_filter_status">
+                    <button type="button" class="pg-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="pg-filter-dd-left">
+                            <span class="pg-filter-dd-dot" style="background:#64748b;"></span>
+                            <span class="pg-filter-dd-label">Semua Status</span>
+                        </span>
+                        <i class="fe fe-chevron-down pg-filter-dd-chev"></i>
+                    </button>
+                    <div class="pg-filter-dd-menu" role="listbox">
+                        <button type="button" class="pg-filter-dd-item is-selected" data-val="" data-dot="#64748b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#64748b;"></span>Semua Status</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="1" data-dot="#f59e0b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#f59e0b;"></span>Pending</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="requested" data-dot="#4f46e5">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#4f46e5;"></span>Requested (tunggu QC)</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="need_approval" data-dot="#ea580c">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#ea580c;"></span>Need Approval (tunggu Ops)</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="2" data-dot="#10b981">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#10b981;"></span>Diterima</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="3" data-dot="#ef4444">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#ef4444;"></span>Ditolak</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-2 col-md-6 col-sm-12">
             <div class="input-block mb-3">
                 <label>Sumber</label>
-                <select class="form-select" id="so_filter_source">
+                <select class="form-select d-none" id="so_filter_source">
                     <option value="">Semua</option>
                     <option value="pmo">Sinkronisasi PMO</option>
                     <option value="internal">Internal</option>
                 </select>
+                <div class="pg-filter-dd" data-target="#so_filter_source">
+                    <button type="button" class="pg-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="pg-filter-dd-left">
+                            <span class="pg-filter-dd-dot" style="background:#64748b;"></span>
+                            <span class="pg-filter-dd-label">Semua</span>
+                        </span>
+                        <i class="fe fe-chevron-down pg-filter-dd-chev"></i>
+                    </button>
+                    <div class="pg-filter-dd-menu" role="listbox">
+                        <button type="button" class="pg-filter-dd-item is-selected" data-val="" data-dot="#64748b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#64748b;"></span>Semua</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="pmo" data-dot="#2563eb">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#2563eb;"></span>Sinkronisasi PMO</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="internal" data-dot="#059669">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#059669;"></span>Internal</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-2 col-md-6 col-sm-12">
@@ -976,10 +1035,12 @@
         </div>
     </div>
 </div>
+@endif
+@if (\App\Support\WarehouseMenuAccess::canViewModule('Pengembalian'))
 {{-- Tab Pengembalian: Tanggal + Status + Tipe + Reset --}}
 <div class="profit-menu card customer-return-filter" style="display:none;">
     <div class="row card-body pb-0 g-3 align-items-end">
-        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12">
+        <div class="col-xl-5 col-lg-5 col-md-6 col-sm-12">
             <div class="input-block mb-3">
                 <label>Tanggal</label>
                 <div class="cal-icon cal-icon-info">
@@ -991,23 +1052,77 @@
         <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12">
             <div class="input-block mb-3">
                 <label>Status</label>
-                <select class="form-select" id="cr_filter_status">
+                <select class="form-select d-none" id="cr_filter_status">
                     <option value="">Semua Status</option>
                     <option value="1">Pending</option>
                     <option value="2">Diterima</option>
                     <option value="3">Ditolak</option>
                 </select>
+                <div class="pg-filter-dd" data-target="#cr_filter_status">
+                    <button type="button" class="pg-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="pg-filter-dd-left">
+                            <span class="pg-filter-dd-dot" style="background:#64748b;"></span>
+                            <span class="pg-filter-dd-label">Semua Status</span>
+                        </span>
+                        <i class="fe fe-chevron-down pg-filter-dd-chev"></i>
+                    </button>
+                    <div class="pg-filter-dd-menu" role="listbox">
+                        <button type="button" class="pg-filter-dd-item is-selected" data-val="" data-dot="#64748b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#64748b;"></span>Semua Status</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="1" data-dot="#f59e0b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#f59e0b;"></span>Pending</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="2" data-dot="#10b981">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#10b981;"></span>Diterima</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="3" data-dot="#ef4444">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#ef4444;"></span>Ditolak</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12">
+        <div class="col-xl-2 col-lg-2 col-md-6 col-sm-12">
             <div class="input-block mb-3">
                 <label>Tipe</label>
-                <select class="form-select" id="cr_filter_type">
+                <select class="form-select d-none" id="cr_filter_type">
                     <option value="">Semua Tipe</option>
                     <option value="product">Produk Jadi</option>
                     <option value="supply">Bahan Mentah</option>
                     <option value="mixed">Campuran</option>
                 </select>
+                <div class="pg-filter-dd" data-target="#cr_filter_type">
+                    <button type="button" class="pg-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="pg-filter-dd-left">
+                            <span class="pg-filter-dd-dot" style="background:#64748b;"></span>
+                            <span class="pg-filter-dd-label">Semua Tipe</span>
+                        </span>
+                        <i class="fe fe-chevron-down pg-filter-dd-chev"></i>
+                    </button>
+                    <div class="pg-filter-dd-menu" role="listbox">
+                        <button type="button" class="pg-filter-dd-item is-selected" data-val="" data-dot="#64748b">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#64748b;"></span>Semua Tipe</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="product" data-dot="#15803d">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#15803d;"></span>Produk Jadi</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="supply" data-dot="#2563eb">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#2563eb;"></span>Bahan Mentah</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                        <button type="button" class="pg-filter-dd-item" data-val="mixed" data-dot="#7c3aed">
+                            <span class="pg-filter-dd-item-left"><span class="pg-filter-dd-dot" style="background:#7c3aed;"></span>Campuran</span>
+                            <i class="fe fe-check pg-filter-dd-check"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-2 col-md-6 col-sm-12">
@@ -1021,6 +1136,7 @@
         </div>
     </div>
 </div>
+@endif
 @endif
 
 @if(Route::is(['supplies']))

@@ -117,12 +117,18 @@
         .sales-order-filter .form-select,
         .customer-return-filter .form-control,
         .customer-return-filter .form-select {
-            height: 40px !important;
+            height: 42px !important;
             border-radius: 8px !important;
-            border: 1.5px solid #e2e8f0 !important;
+            border: 1px solid #cbd5e1 !important;
             font-size: 13px !important;
             color: #1e293b !important;
-            background-color: #f8fafc !important;
+            background-color: #ffffff !important;
+        }
+        .sales-order-filter .form-control:hover,
+        .sales-order-filter .form-select:hover,
+        .customer-return-filter .form-control:hover,
+        .customer-return-filter .form-select:hover {
+            border-color: #94a3b8 !important;
         }
         .sales-order-filter .form-control:focus,
         .sales-order-filter .form-select:focus,
@@ -131,6 +137,134 @@
             border-color: #2563eb !important;
             background-color: #ffffff !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        /* Custom Modern Dropdown untuk Filter Pengiriman & Pengembalian */
+        .sales-order-filter,
+        .customer-return-filter {
+            overflow: visible !important;
+        }
+        .pg-filter-dd {
+            position: relative;
+            width: 100%;
+        }
+        .pg-filter-dd-trigger {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+        }
+        .pg-filter-dd-trigger:hover {
+            border-color: #94a3b8;
+            background: #ffffff;
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-trigger {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .pg-filter-dd-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .pg-filter-dd-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .pg-filter-dd-chev {
+            color: #64748b;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-chev {
+            transform: rotate(180deg);
+            color: #2563eb;
+        }
+        .pg-filter-dd-menu {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 6px);
+            min-width: 190px;
+            padding: 6px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+            z-index: 60;
+            transform-origin: top center;
+            animation: pgFilterDdPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pg-filter-dd.is-open .pg-filter-dd-menu {
+            display: block;
+        }
+        @keyframes pgFilterDdPop {
+            from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .pg-filter-dd-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+        .pg-filter-dd-item:hover {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+        .pg-filter-dd-item.is-selected {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .pg-filter-dd-item-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .pg-filter-dd-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .pg-filter-dd-check {
+            font-size: 13px;
+            color: #2563eb;
+            opacity: 0;
+        }
+        .pg-filter-dd-item.is-selected .pg-filter-dd-check {
+            opacity: 1;
         }
 
         .sales-order-filter .btn-clear-so-filter,
@@ -156,10 +290,16 @@
 
         #tableSalesOrder tbody td a.btn-action-icon.btn_print_detail,
         #tableSalesOrderScheduled tbody td a.btn-action-icon.btn_print_detail,
-        #tableSalesOrderShortage tbody td a.btn-action-icon.btn_print_detail {
+        #tableSalesOrderShortage tbody td a.btn-action-icon.btn_print_detail,
+        #tableCustomerReturn tbody td a.btn-action-icon.cr-print {
             background-color: #f5f3ff !important;
             border: 1px solid #ddd6fe !important;
             color: #7c3aed !important;
+        }
+        #tableCustomerReturn tbody td a.btn-action-icon.cr-print:hover {
+            background-color: #ede9fe !important;
+            border-color: #c4b5fd !important;
+            color: #6d28d9 !important;
         }
 
         /* Badge penanda kekurangan stok di kolom Status (status 4 + has_shortage_doc) */
@@ -546,6 +686,11 @@
 
 @endsection
 @section('content')
+    @php
+        $shipping = \App\Support\WarehouseMenuAccess::canViewModule('Pengiriman');
+        $returns = \App\Support\WarehouseMenuAccess::canViewModule('Pengembalian');
+    @endphp
+
     <!-- Page Wrapper -->
     <div class="page-wrapper">
         <div class="content container-fluid">
@@ -553,13 +698,14 @@
             <!-- Page Header -->
             @component('components.page-header')
                 @slot('title')
-                    Pengiriman
+                    {{ $shipping ? 'Pengiriman' : 'Pengembalian' }}
                 @endslot
             @endcomponent
             <!-- /Page Header -->
 
             <div class="d-flex mb-2 overflow-x-auto" style="scrollbar-width: none; -ms-overflow-style: none;">
                 <ul class="nav custom-premium-tabs flex-nowrap" id="customer-return-tabs" role="tablist">
+@if ($shipping)
                     <li class="nav-item flex-shrink-0" role="presentation">
                         <button class="nav-link active d-flex align-items-center gap-2 text-nowrap" id="shipping-tab" data-bs-toggle="tab"
                             data-bs-target="#shipping-pane" type="button" role="tab">
@@ -578,12 +724,15 @@
                             <i class="fe fe-file-text"></i> Form Kekurangan Barang
                         </button>
                     </li>
+@endif
+@if ($returns)
                     <li class="nav-item flex-shrink-0" role="presentation">
-                        <button class="nav-link d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
+                        <button class="nav-link {{ $shipping ? '' : 'active' }} d-flex align-items-center gap-2 text-nowrap" id="customer-return-tab" data-bs-toggle="tab"
                             data-bs-target="#customer-return-pane" type="button" role="tab">
                             <i class="fe fe-rotate-ccw"></i> Pengembalian
                         </button>
                     </li>
+@endif
                 </ul>
             </div>
 
@@ -592,6 +741,7 @@
             @endcomponent
 
             <div class="tab-content">
+@if ($shipping)
                 <div class="tab-pane fade show active" id="shipping-pane" role="tabpanel">
             <!-- Table -->
             <div class="row">
@@ -653,7 +803,9 @@
             <!-- /Table -->
                 </div>
 
-                <div class="tab-pane fade" id="customer-return-pane" role="tabpanel">
+@endif
+@if ($returns)
+                <div class="tab-pane fade {{ $shipping ? '' : 'show active' }}" id="customer-return-pane" role="tabpanel">
                     <div class="row">
                         <div class="col-sm-12">
                             <div class="card-table">
@@ -701,6 +853,8 @@
                     </div>
                 </div>
 
+@endif
+@if ($shipping)
                 <div class="tab-pane fade" id="scheduled-pane" role="tabpanel">
                     <div class="row">
                         <div class="col-sm-12">
@@ -816,13 +970,16 @@
                         </div>
                     </div>
                 </div>
+@endif
             </div>
 
         </div>
     </div>
     <!-- /Page Wrapper -->
 
+@if ($returns)
     @include('components.modals.customer-return.add-customer-return')
+@endif
 
 @endsection
 
@@ -835,12 +992,14 @@
                 $('#btn-container-pengiriman').toggle(targetId === 'shipping-tab');
                 $('#btn-container-pengembalian').toggle(targetId === 'customer-return-tab');
             }
-            syncHeaderButtons('shipping-tab');
+            syncHeaderButtons($('#customer-return-tabs .active').attr('id'));
             $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
                 syncHeaderButtons($(e.target).attr('id'));
             });
         });
     </script>
+@if ($shipping)
     <script src="{{asset('Custom_js/Backoffice/Customers/Sales_Order.js')}}?v={{time()}}"></script>
+@endif
     <script src="{{asset('Custom_js/Backoffice/Customers/Customer_Return.js')}}?v={{time()}}"></script>
 @endsection

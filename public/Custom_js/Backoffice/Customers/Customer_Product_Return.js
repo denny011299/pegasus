@@ -9,7 +9,7 @@
     var cprXhr = null;
 
     function can(action) {
-        return typeof hasAccessAction === "function" && hasAccessAction("Pengiriman", action);
+        return typeof hasAccessAction === "function" && hasAccessAction("Pengembalian", action);
     }
 
     function setCprModalMode(kind) {
@@ -116,15 +116,15 @@
         var html = '<div class="d-flex justify-content-center align-items-center gap-2">';
         var status = parseInt(row.status, 10);
         var pending = status === 1;
-        var canView = can("view");
-        var canConfirm = pending && can("others");
+        var canView = can("view_detail");
+        var canConfirm = pending && row.can_confirm_qc && can("others");
         var canEdit = pending && can("edit");
         var canDelete = pending && can("delete");
 
         if (canConfirm) {
             html += '<a class="btn-action-icon cpr-confirm btn-action-approve" data-id="' + row.return_id + '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Konfirmasi"><i class="fe fe-check-circle" style="font-size:14px;"></i></a>';
         } else if (canView) {
-            html += '<a class="btn-action-icon cpr-view" data-id="' + row.return_id + '" href="javascript:void(0);" style="background:#eff6ff;border:1px solid #bfdbfe;color:#2563eb;" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
+            html += '<a class="btn-action-icon cpr-view" data-id="' + row.return_id + '" href="javascript:void(0);" style="background:#eff6ff;border:1px solid #bfdbfe;color:#2563eb;" data-bs-toggle="tooltip" title="Lihat Detail"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
         }
         if (canEdit) {
             html += '<a class="btn-action-icon cpr-edit" data-id="' + row.return_id + '" href="javascript:void(0);" style="background:#fffbeb;border:1px solid #fde68a;color:#d97706;" data-bs-toggle="tooltip" title="Edit"><i class="fe fe-edit-2" style="font-size:14px;"></i></a>';
@@ -516,7 +516,7 @@
         );
         $("#customer-product-return-modal").modal("show");
 
-        $.get("/customerProductReturns/" + id)
+        $.get("/customerProductReturns/" + id, {intent: mode})
             .done(function (record) {
                 resetModal();
                 cprMode = mode;
@@ -543,7 +543,7 @@
                     refreshProofState();
                 }
 
-                if (mode === "view") {
+                if (mode === "view" || mode === "confirm") {
                     $("#customer-product-return-modal .modal-title").text(
                         "Detail Pengembalian Produk " + record.return_number,
                     );
@@ -551,7 +551,7 @@
                     $("#cpr-customer,#cpr-product,#cpr-unit,#cpr-warehouse").prop("disabled", true);
                     $("#cpr-btn-upload-proof").addClass("d-none");
                     $("#cpr-line-form,#cpr-save").addClass("d-none");
-                    if (parseInt(record.status, 10) === 1 && can("others")) {
+                    if (mode === "confirm" && parseInt(record.status, 10) === 1 && can("others")) {
                         $("#cpr-accept,#cpr-decline").removeClass("d-none");
                         setCprModalMode("confirm");
                         $("#customer-product-return-modal .modal-title").text(
@@ -785,7 +785,7 @@
             $("#customer-product-return-modal").modal("show");
         });
         $("#cpr-save").on("click", submitRecord);
-        $(document).on("click", ".cpr-view, .cpr-confirm", function () { openRecord($(this).data("id"), "view"); });
+        $(document).on("click", ".cpr-view, .cpr-confirm", function () { openRecord($(this).data("id"), $(this).hasClass("cpr-confirm") ? "confirm" : "view"); });
         $(document).on("click", ".cpr-edit", function () { openRecord($(this).data("id"), "edit"); });
         $(document).on("click", ".cpr-delete", function () {
             var id = $(this).data("id");

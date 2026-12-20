@@ -128,7 +128,11 @@ class PmoApi
      */
     public static function getArmada(): PmoResponse
     {
-        return static::client()->fetchCollection(PmoEndpoints::resolve('armada'));
+        return static::client()->fetchCollection(
+            PmoEndpoints::resolve('armada'),
+            [],
+            PmoEndpoints::itemsKey('armada'),
+        );
     }
 
     /**

@@ -15,7 +15,7 @@
     var crFilterClearing = false;
 
     function can(action) {
-        return typeof hasAccessAction === "function" && hasAccessAction("Pengiriman", action);
+        return typeof hasAccessAction === "function" && hasAccessAction("Pengembalian", action);
     }
 
     function setCrModalMode(kind) {
@@ -212,6 +212,44 @@
             $date.val("");
         }
 
+        function syncCustomFilterDd($dd, val) {
+            var v = String(val == null ? "" : val);
+            var $match = $dd.find('.pg-filter-dd-item[data-val="' + v + '"]').first();
+            if (!$match.length) $match = $dd.find(".pg-filter-dd-item").first();
+            $dd.find(".pg-filter-dd-item").removeClass("is-selected");
+            $match.addClass("is-selected");
+            $dd.find(".pg-filter-dd-label").text($match.find(".pg-filter-dd-item-left").text().trim());
+            $dd.find(".pg-filter-dd-trigger .pg-filter-dd-dot").css("background", $match.data("dot") || "#64748b");
+        }
+
+        $(document).on("click", ".customer-return-filter .pg-filter-dd-trigger", function (e) {
+            e.stopPropagation();
+            var $dd = $(this).closest(".pg-filter-dd");
+            var opening = !$dd.hasClass("is-open");
+            $(".customer-return-filter .pg-filter-dd").removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+            if (opening) {
+                $dd.addClass("is-open");
+                $(this).attr("aria-expanded", "true");
+            }
+        });
+
+        $(document).on("click", ".customer-return-filter .pg-filter-dd-item", function (e) {
+            e.stopPropagation();
+            var $item = $(this);
+            var $dd = $item.closest(".pg-filter-dd");
+            var val = $item.attr("data-val") || "";
+            var targetSel = $dd.attr("data-target");
+            syncCustomFilterDd($dd, val);
+            $dd.removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+            if (targetSel && $(targetSel).length) {
+                $(targetSel).val(val).trigger("change");
+            }
+        });
+
+        $(document).on("click", function () {
+            $(".customer-return-filter .pg-filter-dd").removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
+        });
+
         $(document).on("change", "#cr_filter_status, #cr_filter_type", function () {
             if (crFilterClearing) return;
             refreshCustomerReturn();
@@ -224,6 +262,9 @@
             $("#cr_filter_status").val("");
             $("#cr_filter_type").val("");
             $("#cr_filter_date").val("");
+            $(".customer-return-filter .pg-filter-dd").each(function () {
+                syncCustomFilterDd($(this), "");
+            });
             crFilterClearing = false;
             refreshCustomerReturn();
         });
@@ -255,20 +296,21 @@
         var html = '<div class="d-flex flex-wrap justify-content-center align-items-center gap-2" style="min-width:120px;">';
         var status = parseInt(row.status, 10);
         var pending = status === 1;
-        var canView = can("view");
-        var canConfirm = pending && can("others");
+        var canView = can("view_detail");
+        var canConfirm = pending && row.can_confirm_qc && can("others");
         var canEdit = pending && can("edit");
         var canDelete = pending && can("delete");
         var key = esc(row.doc_key);
 
-        // Ringkas seperti Production Planning: satu tombol buka modal (Konfirmasi
-        // bila boleh ACC, selain itu Lihat); Edit pindah ke toggle di dalam modal.
         if (canConfirm) {
             html += '<a class="btn-action-icon cr-confirm btn-action-approve" data-key="' + key + '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Konfirmasi"><i class="fe fe-check-circle" style="font-size:14px;"></i></a>';
-        } else if (canView || canEdit) {
-            html += '<a class="btn-action-icon cr-view btn-action-view" data-key="' + key + '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
+        } else if (canView) {
+            html += '<a class="btn-action-icon cr-view btn-action-view" data-key="' + key + '" href="javascript:void(0);" data-bs-toggle="tooltip" title="Lihat Detail"><i class="fe fe-eye" style="font-size:14px;"></i></a>';
         }
-        if (status === 2) {
+        if (canEdit && !canConfirm && !canView) {
+            html += '<a class="btn-action-icon cr-edit" data-key="' + key + '" href="#" title="Edit"><i class="fe fe-edit"></i></a>';
+        }
+        if (status === 2 && canView) {
             html += '<a class="btn-action-icon cr-print" data-key="' + key + '" href="javascript:void(0);" style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;" data-bs-toggle="tooltip" title="Print"><i class="fe fe-printer" style="font-size:14px;"></i></a>';
         }
         if (canDelete) {
@@ -1172,7 +1214,7 @@
         $("#cr-accept-warning").toggleClass("d-none", !blocked);
     }
 
-    function resetModal() {
+    function resetModal(loadOptions = true) {
         crMode = "create";
         supplyLines = [];
         productLines = [];
@@ -1221,7 +1263,7 @@
         $("#customer-return-modal input, #customer-return-modal textarea").prop("readonly", false).prop("disabled", false);
         setupCustomerSelect();
         renderAllLines();
-        loadContext();
+        if (loadOptions) loadContext();
     }
 
     function selectedSupply() {
@@ -1418,11 +1460,11 @@
         );
         $("#customer-return-modal").modal("show");
 
-        $.get("/customerReturns/" + encodeURIComponent(key))
+        $.get("/customerReturns/" + encodeURIComponent(key), {intent: intent})
             .done(function (record) {
-                resetModal();
+                resetModal(false);
                 var status = parseInt(record.status, 10);
-                // Confirm: pending + Pengiriman|others. Edit: pending + Pengiriman|edit.
+                // Confirm: pending + Pengembalian|others. Edit: pending + Pengembalian|edit.
                 // Tanpa hak → fallback view (tombol Acc/Edit juga di-hide di bawah).
                 var confirmMode =
                     intent === "confirm" && status === 1 && can("others");
@@ -1503,7 +1545,7 @@
                     $("#cr-customer,#cr-qc-staff,#cr-supply,#cr-supply-unit,#cr-product,#cr-product-unit").prop("disabled", true);
                     $("#cr-btn-upload-proof").addClass("d-none");
                     $("#cr-add-strip,#cr-save").addClass("d-none");
-                    $("#cr-print").toggleClass("d-none", status !== 2);
+                    $("#cr-print").toggleClass("d-none", status !== 2 || !can("view_detail"));
                     // Edit hanya Pending (status 1). Diterima/Ditolak: selalu sembunyikan.
                     $("#cr-edit-toggle").addClass("d-none");
                     if (status === 1 && can("edit")) {
@@ -1804,7 +1846,10 @@
     }
 
     $(function () {
-        if (!$("#customer-return-modal").length) return;
+        if (!$("#customer-return-modal").length) {
+            $("#shipping-tab,#scheduled-tab,#shortage-tab").on("shown.bs.tab", function () { setActiveTableFilter(this.id.replace("-tab", "")); });
+            return;
+        }
 
         setupCustomerSelect();
         setCrAddItemType("supply");
@@ -1838,6 +1883,7 @@
             if (window.tableShortage) window.tableShortage.columns.adjust();
         });
 
+        if ($("#customer-return-tab").hasClass("active")) $("#customer-return-tab").trigger("shown.bs.tab");
         $("#cr-add").on("click", function () {
             resetModal();
             syncCrActiveWarehouseBadge();
