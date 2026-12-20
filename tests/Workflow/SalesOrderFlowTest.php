@@ -159,7 +159,7 @@ class SalesOrderFlowTest extends TestCase
         // Stock is only actually checked at the Ops stage (App\Support\SalesOrderApproval::
         // confirm(), called from CustomerController::approveShipment() when the ops stage
         // completes) — QC has no stock guard at all.
-        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
+        $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view', 'others'], ['role_id' => \App\Support\RoleIds::DIREKSI]);
         $this->withActiveWarehouse(1);
         $this->post('/approveShipment', ['so_id' => $soId, 'type' => 'qc', 'confirm_items' => $this->shipmentConfirmItems($soId)])->assertStatus(200)->assertJson(['status' => 1]);
 
