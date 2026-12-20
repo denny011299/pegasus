@@ -242,32 +242,25 @@ class ProductionExecution
                 $variant = ProductVariant::where('product_variant_id', $item->product_variant_id)->where('status', 1)->firstOrFail();
                 $product = Product::findOrFail($variant->product_id);
                 $qty = self::qty($row['qty'] ?? null);
-                $isPallet = ($row['unit_id'] ?? '') === 'pallet';
-                $pallet = $isPallet
-                    ? self::resolvePalletMeta($variant, $product, (int) $item->unit_id)
-                    : null;
-                $unitId = $isPallet ? (int) ($pallet['base_unit_id'] ?? 0) : (int) ($row['unit_id'] ?? 0);
-                $perPallet = $isPallet ? (float) ($pallet['qty'] ?? 0) : null;
-                if ($isPallet && $perPallet <= 0) {
-                    throw new RuntimeException(
-                        'Isi per pallet belum diatur: isi kolom Isi/Pallet di master varian, '
-                        .'atau tambahkan satuan Pallet di product_unit + relasi ke satuan produk.'
-                    );
+                $unitId = (int) $item->unit_id;
+                // Qty hasil dibaca pada satuan planning; satuan lain (pcs, PALLET) ditolak.
+                if ((string) ($row['unit_id'] ?? '') === 'pallet'
+                    || (int) ($row['unit_id'] ?? 0) !== $unitId) {
+                    throw new RuntimeException('Satuan hasil harus sesuai satuan Production Planning.');
                 }
-                if (! Unit::where('unit_id', $unitId)->where('status', 1)->exists()
-                    || ! ProductUnitStock::canConvertUnits($unitId, (int) $item->unit_id, (int) $variant->product_variant_id)) {
-                    throw new RuntimeException('Satuan hasil tidak dapat dikonversi ke satuan target WO.');
+                if (! Unit::where('unit_id', $unitId)->where('status', 1)->exists()) {
+                    throw new RuntimeException('Satuan Production Planning tidak aktif.');
                 }
-                $actual = self::qty($qty * ($isPallet ? $perPallet : 1));
-                $targetQty = round(ProductUnitStock::convertQty($actual, $unitId, (int) $item->unit_id, (int) $variant->product_variant_id), 4);
+                $actual = $qty;
+                $targetQty = round($actual, 4);
                 if ($targetQty <= 0) throw new RuntimeException('Qty hasil terlalu kecil.');
                 $stock = self::stockQuantity((int) $variant->product_variant_id, $unitId, $actual);
                 $rows[] = $stock + [
                     'ppi_id' => (int) $item->ppi_id, 'product_variant_id' => (int) $variant->product_variant_id,
                     'product_id' => (int) $product->product_id, 'product_name' => $item->product_name,
-                    'input_qty' => $qty, 'input_unit' => $isPallet ? 'pallet' : $unitId,
-                    'unit_id' => $unitId, 'qty' => $actual, 'target_unit_id' => (int) $item->unit_id,
-                    'target_qty' => $targetQty, 'qty_per_pallet' => $perPallet,
+                    'input_qty' => $qty, 'input_unit' => $unitId,
+                    'unit_id' => $unitId, 'qty' => $actual, 'target_unit_id' => $unitId,
+                    'target_qty' => $targetQty, 'qty_per_pallet' => null,
                     'pallet_number' => mb_substr(trim((string) ($row['pallet_number'] ?? '')), 0, 100),
                 ];
             }

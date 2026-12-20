@@ -429,7 +429,7 @@
                 <button type="button" class="btn pg-btn-save" id="wo-mat-save" style="display:none;">
                     <i class="fe fe-check me-1"></i> Simpan Ambil Bahan
                 </button>
-                <button type="button" class="btn pg-btn-confirm" id="wo-mat-return-save" style="display:none;">
+                <button type="button" class="btn pg-btn-save" id="wo-mat-return-save" style="display:none;">
                     <i class="fe fe-check-circle me-1"></i> Simpan Pengembalian
                 </button>
                 <div class="wo-actions-wrap" id="wo-mat-acc-wrap"></div>

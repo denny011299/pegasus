@@ -185,10 +185,10 @@ class ProductionExecutionTest extends TestCase
         $this->assertSame('done', $pp->fresh()->pp_status);
     }
 
-    public function test_pallet_unit_issues_fg_then_ops_credits_stock(): void
+    public function test_planning_unit_issues_fg_then_ops_credits_stock(): void
     {
         [$wo, $item, $v, $pp] = $this->fixture(120);
-        $r = $this->report($wo, $item, 1, 'pallet', 'pallet-done1');
+        $r = $this->report($wo, $item, 120, 9, 'plan-unit-done1');
         $this->assertTrue($r['wo_done']);
         $this->assertSame('inprod', $wo->fresh()->execution_status);
         $this->assertEquals(0, $this->stockPcs($v));
@@ -211,9 +211,15 @@ class ProductionExecutionTest extends TestCase
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('Satuan', $e->getMessage());
         }
+        try {
+            $this->report($wo, $item, 1, 'pallet', 'pallet-reject1');
+            $this->fail('Pallet unit accepted');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Satuan', $e->getMessage());
+        }
         Staff::whereKey(session('user')->staff_id)->update(['signature_data_uri' => null]);
         try {
-            $this->report($wo, $item, 1, 'pallet', 'no-sign-key01');
+            $this->report($wo, $item, 1, 9, 'no-sign-key01');
             $this->fail('Missing signature accepted');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('tanda tangan', $e->getMessage());

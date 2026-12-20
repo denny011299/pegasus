@@ -1,7 +1,7 @@
 /**
  * Kanban WO fullscreen — board grup: status | pic | line.
  * Status: In Production → Need ACC → Completed.
- * Pin localStorage; aksi card via menu ⋮ (Pin / Print).
+ * Pin localStorage; Pin dan Print dari detail WO.
  */
 var wokXhr = null;
 var wokTimer = null;
@@ -13,7 +13,7 @@ var wokDateTo = null;
 function wokEsc(v) {
     return $("<div>")
         .text(v == null ? "" : String(v))
-        .html();
+        .html().replace(/"/g, "&quot;");
 }
 
 function wokWh() {
@@ -351,7 +351,6 @@ function wokCardHtml(row) {
     var pic = wokPicLabel(row);
     var line = wokLineLabel(row);
     var sk = wokStatusKey(row);
-    var printUrl = row.print_url || "";
     var pinned = wokIsPinned(row.id);
     var initials = wokGetInitials(pic);
 
@@ -379,64 +378,43 @@ function wokCardHtml(row) {
               ? '<span class="sloth-pill sloth-pill--orange">Need ACC</span>'
               : '<span class="sloth-pill sloth-pill--blue">In Production</span>';
 
-    var showPic = wokGroupMode !== "pic";
     var showLine = wokGroupMode !== "line" && line !== "Tanpa Lini";
-
-    var menu =
-        '<div class="sloth-card-menu">' +
-        '<button type="button" class="sloth-card-menu-btn" aria-label="Aksi" title="Aksi">' +
-        '<i class="fe fe-more-vertical"></i></button>' +
-        '<div class="sloth-card-menu-drop">' +
-        '<button type="button" class="sloth-card-menu-item wok-menu-pin" data-id="' +
-        wokEsc(row.id) +
-        '"><i class="fe fe-bookmark"></i> ' +
-        (pinned ? "Lepas pin" : "Pin ke atas") +
-        "</button>" +
-        (printUrl
-            ? '<a class="sloth-card-menu-item wok-menu-print" href="' +
-              wokEsc(printUrl) +
-              '" target="_blank" rel="noopener"><i class="fe fe-printer"></i> Print</a>'
-            : "") +
-        "</div></div>";
 
     return (
         '<div class="sloth-kanban-card wok-st-' +
         sk +
         (pinned ? " is-pinned" : "") +
-        '" data-id="' +
+        '" role="button" tabindex="0" aria-haspopup="dialog" data-id="' +
         wokEsc(row.id) +
         '">' +
-        progressBar +
-        '<div class="sloth-card-header">' +
-        '<div class="sloth-card-title-group">' +
-        '<span class="sloth-card-check-icon"><i class="fe ' +
-        (sk === "done" ? "fe-check-circle" : sk === "awaiting_acc" ? "fe-clock" : "fe-settings") +
-        '"></i></span>' +
-        '<div style="min-width:0">' +
-        '<h5 class="sloth-card-code-title">' +
+        '<div class="wok-card-top">' +
+        '<span class="wok-date-pill">' +
+        wokEsc(date) +
+        "</span>" +
+        '<div class="wok-card-top-right">' +
+        (pinned
+            ? '<span class="sloth-pinned-badge" title="Disematkan"><i class="fe fe-bookmark"></i> Pin</span>'
+            : "") +
+        statusPill +
+        "</div></div>" +
+        '<h5 class="sloth-card-code-title" title="' +
+        wokEsc(row.code || "—") +
+        '">' +
         wokEsc(row.code || "—") +
         "</h5>" +
-        '<span class="wok-card-sub">Work Order</span></div>' +
-        "</div>" +
-        (pinned ? '<span class="sloth-pinned-badge" title="Disematkan"><i class="fe fe-bookmark"></i> Pin</span>' : "") +
-        menu +
-        "</div>" +
-        '<div class="sloth-card-meta-line">' +
-        '<div class="wok-meta"><i class="fe fe-file-text"></i><span class="wok-meta-k">SPKP</span><span class="wok-meta-v" title="' +
+        '<div class="wok-card-desc">' +
+        '<div class="wok-desc-row"><i class="fe fe-file-text"></i><span class="wok-desc-k">SPKP</span><span class="wok-desc-v" title="' +
         wokEsc(pp) +
         '">' +
         wokEsc(pp) +
         "</span></div>" +
         (showLine && line !== pp
-            ? '<div class="wok-meta"><i class="fe fe-git-commit"></i><span class="wok-meta-k">Lini</span><span class="wok-meta-v" title="' +
+            ? '<div class="wok-desc-row"><i class="fe fe-git-commit"></i><span class="wok-desc-k">Lini</span><span class="wok-desc-v" title="' +
               wokEsc(line) +
               '">' +
               wokEsc(line) +
               "</span></div>"
             : "") +
-        "</div>" +
-        '<div class="sloth-pills-row">' +
-        statusPill +
         "</div>" +
         '<div class="sloth-card-footer-row">' +
         '<div class="sloth-footer-left">' +
@@ -445,14 +423,10 @@ function wokCardHtml(row) {
         '">' +
         wokEsc(initials) +
         "</span>" +
-        (showPic
-            ? '<span class="pic-name" title="' + wokEsc(pic) + '">' + wokEsc(pic) + "</span>"
-            : "") +
+        '<span class="pic-name" title="' + wokEsc(pic) + '">' + wokEsc(pic) + "</span>" +
         "</div>" +
         '<div class="sloth-footer-right">' +
-        '<span class="sloth-footer-date"><i class="fe fe-calendar"></i>' +
-        wokEsc(date) +
-        "</span>" +
+        progressBar +
         "</div></div></div>"
     );
 }
@@ -524,14 +498,30 @@ function wokPaint(rows) {
     wokRawRows = rows || [];
     wokPaintAvatars(wokRawRows);
 
-    // Ringkasan status di header (visual saja)
+    // Ringkasan status & progres penyelesaian di header
     var stat = { inprod: 0, awaiting_acc: 0, done: 0 };
+    var picSet = {};
     wokRawRows.forEach(function (r) {
         stat[wokStatusKey(r)]++;
+        var p = wokPicLabel(r);
+        if (p && p !== "Tanpa PIC") picSet[p] = true;
     });
+    var total = stat.inprod + stat.awaiting_acc + stat.done;
+    $('[data-wok-stat="total"]').text(total);
     Object.keys(stat).forEach(function (k) {
+        var pct = total > 0 ? Math.round((stat[k] / total) * 100) : 0;
         $('[data-wok-stat="' + k + '"]').text(stat[k]);
+        $('[data-wok-pct="' + k + '"]').text(pct + "%");
+        $('[data-wok-bar="' + k + '"]').css("width", (total > 0 ? (stat[k] / total) * 100 : 0) + "%");
     });
+    var donePct = total > 0 ? Math.round((stat.done / total) * 100) : 0;
+    $("[data-wok-done-pct]").text(donePct + "%");
+    var picCount = Object.keys(picSet).length;
+    $("[data-wok-pic-count]").text(picCount + " PIC aktif");
+    var nowStr = typeof moment === "function"
+        ? moment().format("HH:mm:ss")
+        : new Date().toLocaleTimeString("id-ID", { hour12: false });
+    $("[data-wok-updated]").text("Update " + nowStr);
 
     var cols =
         wokGroupMode === "status"
@@ -571,7 +561,7 @@ function wokPaint(rows) {
         cols = wokDynamicColumns(wokRawRows, wokGroupMode);
     }
 
-    $("#wok-board").html(cols.map(wokColShell).join(""));
+    $("#wok-board").removeAttr("aria-busy").html(cols.map(wokColShell).join(""));
 
     cols.forEach(function (col) {
         var list = wokSortByPin(buckets[col.key] || []);
@@ -590,82 +580,277 @@ function wokPaint(rows) {
     if (typeof feather !== "undefined") feather.replace();
 }
 
-function wokFetchState(state) {
-    var data = {
-        draw: 1,
-        start: 0,
-        length: 100,
-        light: 1,
-        state: state,
-    };
-    if (wokDateFrom) data.date_from = wokDateFrom;
-    if (wokDateTo) data.date_to = wokDateTo;
-    return $.ajax({
-        url: "/getProductionWorkOrders",
-        method: "get",
-        cache: false,
-        data: data,
-    });
+var wokPending = false;
+var wokReloadTimer = null;
+var wokStamp = null;
+var wokPolling = false;
+var wokConnected = false;
+var wokLoadFailed = false;
+var wokDetailId = null;
+var wokDetailXhr = null;
+
+function wokQueueReload() {
+    wokPending = true;
+    if (document.hidden || wokDetailId || wokXhr || wokReloadTimer) return;
+    wokReloadTimer = setTimeout(function () {
+        wokReloadTimer = null;
+        if (wokPending && !document.hidden && !wokDetailId && !wokXhr) wokLoad(true);
+    }, 150);
 }
 
 function wokLoad(soft) {
-    if (wokXhr && typeof wokXhr.abort === "function") {
-        try {
-            wokXhr.abort();
-        } catch (e) { /* ignore */ }
-    }
+    wokPending = false;
+    if (wokXhr) wokXhr.abort();
     if (!soft) $("#wok-board").addClass("sloth-board-loading");
-    var req = $.when(wokFetchState("inprod"), wokFetchState("done"));
-    wokXhr = req;
-    req
-        .done(function (a, b) {
-            var inprod = (a && a[0] && a[0].data) || [];
-            var done = (b && b[0] && b[0].data) || [];
-            wokPaint(inprod.concat(done));
-        })
-        .fail(function (xhr) {
-            if (xhr && xhr.statusText === "abort") return;
-            $("#wok-board").html(
-                '<div class="sloth-empty-box text-danger w-100"><i class="fe fe-alert-circle fs-3 d-block mb-2"></i>Gagal memuat data</div>'
-            );
-        })
-        .always(function () {
-            $("#wok-board").removeClass("sloth-board-loading");
+    var rows = [];
+    function fetchPage() {
+        var request = $.ajax({
+            url: "/getProductionWorkOrders",
+            dataType: "json",
+            cache: false,
+            timeout: 15000,
+            data: {
+                start: rows.length, length: 100, light: 1,
+                date_from: wokDateFrom || "", date_to: wokDateTo || "",
+            },
         });
+        wokXhr = request;
+        request.done(function (res) {
+            if (wokXhr !== request) return;
+            rows = rows.concat(res.data);
+            if (res.data.length && rows.length < res.recordsFiltered) {
+                fetchPage();
+                return;
+            }
+            if (!soft || wokLoadFailed || JSON.stringify(rows) !== JSON.stringify(wokRawRows)) wokPaint(rows);
+            wokLoadFailed = false;
+            wokShowConnection();
+        }).fail(function (xhr, status) {
+            if (status === "abort") return;
+            wokLoadFailed = true;
+            wokShowConnection();
+            if (!soft || !wokRawRows.length) {
+                wokRawRows = [];
+                $("#wok-board").html('<div class="sloth-empty-box text-danger w-100">Gagal memuat data</div>');
+            }
+        }).always(function () {
+            if (wokXhr !== request) return;
+            wokXhr = null;
+            $("#wok-board").removeClass("sloth-board-loading");
+            if (wokPending) wokQueueReload();
+        });
+    }
+    fetchPage();
+}
+
+function wokShowConnection() {
+    $(".wok-live span").text(wokLoadFailed ? "Gagal memuat" : wokConnected ? "Live" : "Polling");
+}
+
+function wokLiveTick() {
+    if (document.hidden || wokPolling) return;
+    wokPolling = true;
+    $.ajax({
+        url: "/getProductionPlanningLive",
+        cache: false, dataType: "json", timeout: 10000,
+    }).done(function (res) {
+        if (wokLoadFailed || (wokStamp !== null && res.stamp !== wokStamp)) wokQueueReload();
+        wokStamp = res.stamp;
+        wokShowConnection();
+    }).fail(function () {
+        if (!wokConnected) {
+            $(".wok-live span").text("Terputus");
+            wokStamp = "";
+        }
+    }).always(function () {
+        wokPolling = false;
+    });
+}
+
+function wokSetConnection(ready) {
+    wokConnected = ready;
+    wokShowConnection();
+    clearInterval(wokTimer);
+    wokTimer = setInterval(wokLiveTick, ready ? 30000 : 2000);
+    if (ready) wokQueueReload();
+    else wokLiveTick();
 }
 
 function wokStartLive() {
-    var wh = Number(window.PEGASUS_WAREHOUSE_ID) || 0;
-    var ok =
-        window.PpLive &&
-        PpLive.subscribe(wh, function () {
-            if (document.hidden) return;
-            if ($(".modal.show").length) return;
-            wokLoad(true);
-        });
-    if (ok) {
-        document.addEventListener("visibilitychange", function () {
-            if (!document.hidden) wokLoad(true);
-        });
-        return;
-    }
-    // Fallback hanya jika Reverb down.
-    if (wokTimer) return;
-    console.warn("WokLive: Reverb/Echo tidak siap — fallback poll");
-    wokTimer = setInterval(function () {
-        if (document.hidden) return;
-        wokLoad(true);
-    }, 5000);
+    var wh = Number(window.PEGASUS_WAREHOUSE_ID);
+    wokSetConnection(false);
+    if (window.PpLive && wh) window.PpLive.subscribe(wh, wokQueueReload, wokSetConnection);
     document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) wokLoad(true);
+        if (!document.hidden) wokQueueReload();
+    });
+    window.addEventListener("online", wokQueueReload);
+}
+
+function wokRenderActions(detail) {
+    var wo = detail.wo;
+    var id = wo.production_work_order_id;
+    var editable = hasAccessAction("Production Planning", "edit");
+    var canEdit = editable && hasAccessAction("Produksi", "edit");
+    var canApprove = editable && hasAccessAction("Produksi", "others");
+    var $actions = $("#wok-actions").empty();
+    var hint = { wo_number: wo.wo_number, pic: detail.pic, pp: detail.pp };
+
+    function openWarehouseForm() {
+        woShowFgAcc(detail, false);
+        $("#modalWoFgAcc").modal("show");
+    }
+
+    function action(label, open, variant, icon) {
+        var cls = "wok-dm-btn " + (variant || "wok-dm-btn--soft");
+        var html = (icon ? '<i class="fe ' + icon + '"></i>' : "") + "<span>" + wokEsc(label) + "</span>";
+        $("<button>", { type: "button", class: cls })
+            .html(html)
+            .on("click", function () {
+                $actions.find("button").prop("disabled", true);
+                $("#wok-detail").one("hidden.bs.modal", open).modal("hide");
+            }).appendTo($actions);
+    }
+
+    var status = wokStatusKey(wo);
+    if (status === "inprod" && canEdit) {
+        if (detail.can_materials) {
+            action("Ambil Bahan", function () { woOpenMatTake(id, true, hint); }, "wok-dm-btn--soft", "fe-package");
+        }
+        if (detail.can_report) {
+            action("Hasil Produksi", function () {
+                woShowExecution(detail, false);
+                $("#modalWoExecution").modal("show");
+            }, "wok-dm-btn--primary", "fe-check-square");
+        }
+    }
+    if (status === "awaiting_acc" && canEdit && detail.can_return_materials) {
+        action("Kembalikan Bahan", function () { woOpenMatReturn(id, true, hint); }, "wok-dm-btn--amber", "fe-rotate-ccw");
+    }
+
+    (detail.documents || []).forEach(function (doc) {
+        var qc = doc.document_status === "awaiting_qc";
+        if (!qc && doc.document_status !== "awaiting_ops") return;
+        var stage = qc ? "QC" : "Kepala Ops";
+        var allowed = canApprove && (qc ? detail.can_qc : detail.can_ops);
+        var name = doc.type === "warehouse" ? "Hasil Produksi" : "Bahan";
+        var label = name + " · " + doc.number + " · " + stage;
+        if (!allowed) {
+            $("<span>", { class: "wok-dm-wait-badge" })
+                .html('<i class="fe fe-clock"></i><span>Menunggu ACC ' + wokEsc(label) + "</span>")
+                .appendTo($actions);
+            return;
+        }
+        action("ACC " + label, function () {
+            if (doc.type === "warehouse") openWarehouseForm();
+            else woShowMaterialApproval(detail, doc);
+        }, "wok-dm-btn--success", "fe-check-circle");
+    });
+    if (status === "done" && woFgDoc(detail)) {
+        action("Lihat Form Gudang", openWarehouseForm, "wok-dm-btn--soft", "fe-file-text");
+    }
+}
+
+function wokOpenDetail(id) {
+    var row = wokRawRows.find(function (item) { return String(item.id) === id; });
+    if (!row || wokDetailId) return;
+    wokDetailId = id;
+    $("#wok-actions").empty();
+    var sk = wokStatusKey(row);
+    var pinned = wokIsPinned(id);
+    var pic = wokPicLabel(row);
+
+    $("#wok-detail-title").text(row.code || "Detail Work Order");
+    var statusPill =
+        sk === "done"
+            ? '<span class="sloth-pill sloth-pill--green">Completed</span>'
+            : sk === "awaiting_acc"
+              ? '<span class="sloth-pill sloth-pill--orange">Need ACC</span>'
+              : '<span class="sloth-pill sloth-pill--blue">In Production</span>';
+    $("#wok-detail-badges").html(statusPill);
+    $("#wok-detail-pin")
+        .toggleClass("is-pinned", pinned)
+        .html('<i class="fe fe-bookmark"></i><span>' + (pinned ? "Disematkan" : "Pin ke atas") + "</span>");
+    $("#wok-detail-print").attr("href", row.print_url || "").toggle(!!row.print_url);
+
+    var metaItems = [
+        { k: "Tanggal", html: '<i class="fe fe-calendar"></i><span>' + wokEsc(wokFormatDate(row.date)) + "</span>" },
+        { k: "PIC", html: '<span class="wok-dm-meta-av">' + wokEsc(wokGetInitials(pic)) + "</span><span>" + wokEsc(pic) + "</span>" },
+    ];
+    if (row.pp_number) {
+        metaItems.push({ k: "No. PP", html: '<i class="fe fe-hash"></i><span>' + wokEsc(row.pp_number) + "</span>" });
+    }
+    if (row.spkp_number) {
+        metaItems.push({ k: "No. SPKP", html: '<i class="fe fe-file-text"></i><span>' + wokEsc(row.spkp_number) + "</span>" });
+    }
+    if (row.line && row.line !== "-" && row.line !== "—" && row.line !== row.spkp_number) {
+        metaItems.push({ k: "Lini", html: '<i class="fe fe-git-commit"></i><span>' + wokEsc(row.line) + "</span>" });
+    }
+    $("#wok-detail-summary").html(
+        '<div class="wok-dm-meta-grid">' +
+        metaItems.map(function (m) {
+            return (
+                '<div class="wok-dm-meta-item">' +
+                '<span class="wok-dm-meta-k">' + wokEsc(m.k) + "</span>" +
+                '<span class="wok-dm-meta-v">' + m.html + "</span></div>"
+            );
+        }).join("") +
+        "</div>"
+    );
+
+    var $items = $("#wok-detail-items").html(
+        '<div class="wok-dm-state"><span class="spinner-border spinner-border-sm text-primary" role="status"></span><span>Memuat daftar produk…</span></div>'
+    );
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("wok-detail")).show();
+    wokDetailXhr = $.ajax({
+        url: "/productionWorkOrders/" + encodeURIComponent(id),
+        dataType: "json", timeout: 15000,
+    }).done(function (detail) {
+        if (wokDetailId !== id) return;
+        wokRenderActions(detail);
+        if (!detail.items || !detail.items.length) {
+            $items.html('<div class="wok-dm-state"><i class="fe fe-inbox"></i><span>Belum ada produk pada Work Order ini.</span></div>');
+            return;
+        }
+        var rowsHtml = detail.items.map(function (item) {
+            var target = Number(item.target) || 0;
+            var actual = Number(item.actual) || 0;
+            var unit = item.unit ? " " + item.unit : "";
+            var pct = target > 0 ? Math.min(100, Math.round((actual / target) * 100)) : 0;
+            var qtyCls = actual >= target && target > 0 ? "wok-dm-qty--done" : actual > 0 ? "wok-dm-qty--part" : "wok-dm-qty--zero";
+            var barCls = actual >= target && target > 0 ? "is-done" : actual > 0 ? "is-part" : "";
+            return (
+                "<tr>" +
+                '<td><div class="wok-dm-prod-name">' + wokEsc(item.name || "—") + "</div></td>" +
+                '<td class="wok-dm-qty wok-dm-qty--target">' + wokEsc(target.toLocaleString("id-ID", { maximumFractionDigits: 4 }) + unit) + "</td>" +
+                '<td class="wok-dm-qty ' + qtyCls + '">' + wokEsc(actual.toLocaleString("id-ID", { maximumFractionDigits: 4 }) + unit) + "</td>" +
+                '<td class="wok-dm-prog-cell"><div class="wok-dm-prog">' +
+                '<div class="wok-dm-prog-track"><div class="wok-dm-prog-fill ' + barCls + '" style="width:' + pct + '%"></div></div>' +
+                '<span class="wok-dm-prog-pct">' + pct + "%</span></div></td>" +
+                "</tr>"
+            );
+        }).join("");
+
+        $items.html(
+            '<div class="wok-dm-sec-head">' +
+            '<div class="wok-dm-sec-title">Daftar Produk <span class="wok-dm-sec-count">' + detail.items.length + " item</span></div>" +
+            "</div>" +
+            '<table class="wok-dm-table"><thead><tr>' +
+            '<th>Produk</th><th class="text-end">Target</th><th class="text-end">Realisasi</th><th class="text-end">Progres</th>' +
+            "</tr></thead><tbody>" + rowsHtml + "</tbody></table>"
+        );
+    }).fail(function (xhr, status) {
+        if (status !== "abort" && wokDetailId === id) {
+            $items.html('<div class="wok-dm-state text-danger"><i class="fe fe-alert-circle"></i><span>Gagal memuat detail produk. Buka kembali untuk mencoba lagi.</span></div>');
+        }
     });
 }
 
 $(function () {
     wokSaveGroupMode(wokLoadGroupMode());
     wokInitDatePicker();
-    wokLoad(false);
     wokStartLive();
+    wokLoad(false);
+    $(document).on("wo:changed", wokQueueReload);
 
     $(document).on("input", "#wok-search", function () {
         wokApplySearch();
@@ -679,30 +864,24 @@ $(function () {
         wokPaint(wokRawRows);
     });
 
-    $(document).on("click", ".sloth-card-menu-btn", function (e) {
+    $("#wok-board").on("click keydown", ".sloth-kanban-card", function (e) {
+        if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        e.stopPropagation();
-        var $menu = $(this).closest(".sloth-card-menu");
-        var open = $menu.hasClass("open");
-        $(".sloth-card-menu").removeClass("open");
-        if (!open) $menu.addClass("open");
+        wokOpenDetail($(this).attr("data-id"));
     });
 
-    $(document).on("click", function () {
-        $(".sloth-card-menu").removeClass("open");
-    });
-
-    $(document).on("click", ".sloth-card-menu-drop", function (e) {
-        e.stopPropagation();
-    });
-
-    $(document).on("click", ".wok-menu-pin", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var id = $(this).attr("data-id");
-        if (!id) return;
-        wokTogglePin(id);
-        $(".sloth-card-menu").removeClass("open");
+    $("#wok-detail-pin").on("click", function () {
+        if (!wokDetailId) return;
+        wokTogglePin(wokDetailId);
         wokPaint(wokRawRows);
+        bootstrap.Modal.getInstance(document.getElementById("wok-detail")).hide();
+    });
+
+    $("#wok-detail").on("hidden.bs.modal", function () {
+        if (wokDetailXhr) wokDetailXhr.abort();
+        wokDetailXhr = null;
+        $('#wok-board .sloth-kanban-card[data-id="' + wokDetailId + '"]').trigger("focus");
+        wokDetailId = null;
+        if (wokPending) wokQueueReload();
     });
 });

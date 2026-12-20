@@ -194,7 +194,7 @@
                     </table>
                 </div>
                 <div class="small text-muted mt-2" id="wo-exec-pallet-hint">
-                    <i class="fe fe-info me-1"></i>Satuan <strong>PALLET</strong> muncul jika master varian punya Isi/Pallet (contoh: 1 Pallet = 30 DOS).
+                    <i class="fe fe-info me-1"></i>Satuan mengikuti satuan yang dipilih saat Production Planning dibuat.
                 </div>
                 <div class="small text-warning mt-2" id="wo-report-hint" style="display:none;"></div>
             </div>

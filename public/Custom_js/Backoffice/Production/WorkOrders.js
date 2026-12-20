@@ -127,6 +127,7 @@ function woFgStatusLabel(status, short) {
 }
 
 function woRefreshLists() {
+    $(document).trigger("wo:changed");
     if (woTable) woTable.ajax.reload(null, false);
     if (typeof refreshPpJobTable === "function") refreshPpJobTable();
 }
@@ -661,6 +662,27 @@ function woOpenMatAccRequest(doc) {
     if (typeof feather !== "undefined") feather.replace();
 }
 
+function woShowMaterialApproval(d, doc) {
+    woDetail = d;
+    woOpenMatAccRequest({
+        id: doc.id,
+        wo_id: Number(d.wo.production_work_order_id),
+        number: doc.number,
+        stage: doc.document_status,
+        pic: d.pic,
+        wo_number: d.wo && d.wo.wo_number,
+        pp_number: d.pp,
+        items: doc.items || [],
+        can_ops: !!d.can_ops && doc.document_status === "awaiting_ops",
+        can_qc: !!d.can_qc && doc.document_status === "awaiting_qc",
+        print_url: "/printProductionDocument/" + doc.id + "/form",
+        confirmed_at: doc.confirmed_at || doc.created_at || "",
+        ops_approved_at: doc.ops_approved_at || "",
+        qc_approved_at: doc.qc_approved_at || "",
+        line: (d.wo && d.wo.production_line) || "",
+    });
+}
+
 /** Refresh ACC modal setelah ACC Ops/QC (bukan Ambil Bahan). */
 function woLoadMaterials(id, show) {
     var token = woBeginFetch();
@@ -674,11 +696,8 @@ function woLoadMaterials(id, show) {
             ) {
                 return;
             }
+            var preferId = Number(woDetail && woDetail._accDoc && woDetail._accDoc.id);
             woDetail = d;
-            var preferId =
-                woDetail && woDetail._accDoc && woDetail._accDoc.id
-                    ? Number(woDetail._accDoc.id)
-                    : null;
             var docs = ((d && d.documents) || []).filter(function (doc) {
                 return (
                     (doc.type === "material_issue" || doc.type === "material_return") &&
@@ -703,23 +722,7 @@ function woLoadMaterials(id, show) {
                 show !== false ||
                 ($("#modalWoMaterials").hasClass("show") && woMatMode === "acc")
             ) {
-                woOpenMatAccRequest({
-                    id: doc.id,
-                    wo_id: Number(id),
-                    number: doc.number,
-                    stage: doc.document_status,
-                    pic: d.pic,
-                    wo_number: d.wo && d.wo.wo_number,
-                    pp_number: d.pp,
-                    items: doc.items || [],
-                    can_ops: !!d.can_ops && doc.document_status === "awaiting_ops",
-                    can_qc: !!d.can_qc && doc.document_status === "awaiting_qc",
-                    print_url: "/printProductionDocument/" + doc.id + "/form",
-                    confirmed_at: doc.confirmed_at || doc.created_at || "",
-                    ops_approved_at: doc.ops_approved_at || "",
-                    qc_approved_at: doc.qc_approved_at || "",
-                    line: (d.wo && d.wo.production_line) || "",
-                });
+                woShowMaterialApproval(d, doc);
             }
         })
         .fail(function (xhr) {
@@ -1124,15 +1127,12 @@ function woShowExecution(d, show) {
         d.can_report && !d.wo.production_completed_at && !d.wo.closed_at;
     var html = "";
     (d.items || []).forEach(function (it) {
-        var perPallet = Number(it.qty_per_pallet) || 0;
-        var pallet = perPallet > 0;
         var dis = can ? "" : " disabled";
-        var qtyVal = can && pallet && it.result !== "OK" ? "1" : "";
         html +=
             '<tr data-ppi="' +
             it.id +
-            '" data-has-pallet="' +
-            (pallet ? "1" : "0") +
+            '" data-unit-id="' +
+            Number(it.unit_id || 0) +
             '">';
         html +=
             '<td><div class="fw-semibold text-dark">' +
@@ -1157,36 +1157,13 @@ function woShowExecution(d, show) {
         html +=
             '<td><input class="form-control wo-qty" type="number" min="0" step="any"' +
             dis +
-            ' value="' +
-            qtyVal +
-            '"></td>';
-        html += '<td><select class="form-select wo-unit"' + dis + ">";
-        if (pallet) {
-            html +=
-                '<option value="pallet" selected>PALLET (1 = ' +
-                perPallet +
-                " " +
-                woEscape(it.pallet_unit || it.unit || "") +
-                ")</option>";
-        }
-        (it.units || []).forEach(function (u) {
-            html +=
-                '<option value="' +
-                u.id +
-                '"' +
-                (!pallet && Number(u.id) === Number(it.unit_id)
-                    ? " selected"
-                    : "") +
-                ">" +
-                woEscape(u.name) +
-                "</option>";
-        });
-        html += "</select>";
-        html += "</td>";
+            ' value=""></td>';
         html +=
-            '<td><input type="text" class="form-control form-control-sm wo-pallet" placeholder="Opsional"' +
-            (can && pallet ? "" : " disabled") +
-            ' maxlength="100"></td>';
+            '<td><span class="fw-semibold wo-unit">' +
+            woEscape(it.unit || "—") +
+            "</span></td>";
+        html +=
+            '<td><input type="text" class="form-control form-control-sm wo-pallet" placeholder="Opsional" disabled maxlength="100"></td>';
         html += "</tr>";
     });
     $("#wo-output-rows").html(
@@ -1415,14 +1392,6 @@ function woLoad(id, show, mode) {
             woError(xhr);
         });
 }
-
-// Toggle No. Palet saat ganti satuan
-$(document).on("change", "#wo-output-rows .wo-unit", function () {
-    var $tr = $(this).closest("tr");
-    var isPallet = String($(this).val()) === "pallet";
-    var canHas = $tr.attr("data-has-pallet") === "1";
-    $tr.find(".wo-pallet").prop("disabled", !isPallet || !canHas);
-});
 
 function woError(xhr) {
     notifikasi(
@@ -1667,7 +1636,7 @@ $(document).on("click", "#btn-wo-acc-confirm", async function () {
             }, 280);
         } else if (parent === "#modalWoFgAcc" && woId) {
             setTimeout(function () {
-                woLoad(woId, true);
+                woLoad(woId, true, "fg");
             }, 280);
         }
     } finally {
@@ -1747,7 +1716,7 @@ $("#wo-report").on("click", function () {
             items.push({
                 ppi_id: $(this).data("ppi"),
                 qty: q,
-                unit_id: $(this).find(".wo-unit").val(),
+                unit_id: $(this).data("unit-id"),
                 pallet_number: $(this).find(".wo-pallet").val(),
             });
         }

@@ -6,52 +6,107 @@
     .daterangepicker {
         z-index: 1060 !important;
     }
-    /* KPI Ringkas & Proporsional */
+    /* KPI Strip — Equal-Width Enterprise Cards */
+    #pp-summary-cards {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    @media (max-width: 1280px) {
+        #pp-summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+        #pp-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .pp-kpi-card {
-        background: #fff;
+        --kpi-accent: #6366f1;
+        --kpi-bg: #f5f3ff;
+        --kpi-ink: #6d28d9;
+        position: relative;
+        background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        border-radius: 12px;
+        padding: 13px 15px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .pp-kpi-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--kpi-accent);
+        opacity: 0.85;
     }
     .pp-kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        transform: translateY(-1px);
+        border-color: #cbd5e1;
+        box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.14);
     }
-    .pp-kpi-card .card-body {
-        padding: 12px 14px !important;
-    }
-    .pp-kpi-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 10px;
+    .pp-kpi-card--violet { --kpi-accent: #8b5cf6; --kpi-bg: #f5f3ff; --kpi-ink: #7c3aed; }
+    .pp-kpi-card--orange { --kpi-accent: #f97316; --kpi-bg: #fff7ed; --kpi-ink: #ea580c; }
+    .pp-kpi-card--blue   { --kpi-accent: #3b82f6; --kpi-bg: #eff6ff; --kpi-ink: #2563eb; }
+    .pp-kpi-card--indigo { --kpi-accent: #6366f1; --kpi-bg: #eef2ff; --kpi-ink: #4f46e5; }
+    .pp-kpi-card--sky    { --kpi-accent: #0ea5e9; --kpi-bg: #f0f9ff; --kpi-ink: #0284c7; }
+    .pp-kpi-card--green  { --kpi-accent: #10b981; --kpi-bg: #ecfdf5; --kpi-ink: #059669; }
+
+    .pp-kpi-top {
         display: flex;
         align-items: center;
-        justify-content: center;
-        flex: 0 0 42px;
-        font-size: 18px;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
     }
-    .pp-kpi-violet { background: #f5f3ff; color: #7c3aed; }
-    .pp-kpi-orange { background: #fff7ed; color: #ea580c; }
-    .pp-kpi-blue   { background: #eff6ff; color: #2563eb; }
-    .pp-kpi-sky    { background: #e0f2fe; color: #0284c7; }
-    .pp-kpi-indigo { background: #f5f3ff; color: #7c3aed; }
-    .pp-kpi-green  { background: #dcfce7; color: #166534; }
     .pp-kpi-label {
-        font-size: 11px;
-        font-weight: 700;
+        font-size: 12px;
+        font-weight: 600;
         color: #64748b;
-        text-transform: uppercase;
-        letter-spacing: 0.35px;
-        margin-bottom: 2px;
-        line-height: 1.25;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
+    .pp-kpi-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 30px;
+        font-size: 14px;
+        background: var(--kpi-bg);
+        color: var(--kpi-ink);
+    }
+    .pp-kpi-bottom {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
     }
     .pp-kpi-val {
-        font-size: 20px;
+        font-size: 24px;
         font-weight: 700;
         color: #0f172a;
-        line-height: 1.15;
-        min-width: 1.25em;
-        display: inline-block;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+    .pp-kpi-sub {
+        font-size: 12px;
+        font-weight: 500;
+        color: #94a3b8;
+        white-space: nowrap;
     }
     /* First load: jangan tampilkan "0" palsu di KPI */
     #pp-summary-cards.is-loading .pp-kpi-val {
@@ -59,9 +114,10 @@
         background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
         background-size: 200% 100%;
         animation: ppKpiShimmer 1.1s ease-in-out infinite;
-        border-radius: 4px;
-        min-width: 2rem;
-        height: 1.25rem;
+        border-radius: 6px;
+        min-width: 2.2rem;
+        height: 1.5rem;
+        display: inline-block;
         vertical-align: middle;
     }
     #pp-summary-cards.is-loading .pp-kpi-sub {
@@ -70,12 +126,6 @@
     @keyframes ppKpiShimmer {
         0% { background-position: 200% 0; }
         100% { background-position: -200% 0; }
-    }
-    .pp-kpi-sub {
-        font-size: 11.5px;
-        font-weight: 500;
-        color: #94a3b8;
-        margin-top: 2px;
     }
 
     /* Filter Bar — seragam, presisi, rapi & ter-align sempurna */
@@ -1896,101 +1946,65 @@
             @endslot
         @endcomponent
 
-        <div class="row g-2 mb-3 is-loading" id="pp-summary-cards">
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-violet"><i class="fe fe-calendar"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">Rekomendasi</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="rekomendasi">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <div class="is-loading" id="pp-summary-cards">
+            <div class="pp-kpi-card pp-kpi-card--violet">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="Rekomendasi">Rekomendasi</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-calendar"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="rekomendasi">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-orange"><i class="fe fe-edit-3"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">Draft</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="draft">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="pp-kpi-card pp-kpi-card--orange">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="Draft">Draft</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-edit-3"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="draft">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-blue"><i class="fe fe-clipboard"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">Released to Production</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="released">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="pp-kpi-card pp-kpi-card--blue">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="Released to Production">Released to Production</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-clipboard"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="released">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-indigo"><i class="fe fe-truck"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">Work Order</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="work_order">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="pp-kpi-card pp-kpi-card--indigo">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="Work Order">Work Order</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-truck"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="work_order">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-sky"><i class="fe fe-activity"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">In Production</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="inprod">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="pp-kpi-card pp-kpi-card--sky">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="In Production">In Production</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-activity"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="inprod">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
-            <div class="col-xl col-md-4 col-sm-6">
-                <div class="card pp-kpi-card mb-0 h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="pp-kpi-icon pp-kpi-green"><i class="fe fe-check-circle"></i></div>
-                            <div class="overflow-hidden">
-                                <div class="pp-kpi-label text-truncate">Completed</div>
-                                <div class="d-flex align-items-baseline gap-1">
-                                    <span class="pp-kpi-val" data-pp-sum="done">0</span>
-                                    <span class="pp-kpi-sub">Order</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div class="pp-kpi-card pp-kpi-card--green">
+                <div class="pp-kpi-top">
+                    <span class="pp-kpi-label" title="Completed">Completed</span>
+                    <span class="pp-kpi-icon"><i class="fe fe-check-circle"></i></span>
+                </div>
+                <div class="pp-kpi-bottom">
+                    <span class="pp-kpi-val" data-pp-sum="done">0</span>
+                    <span class="pp-kpi-sub">Order</span>
                 </div>
             </div>
         </div>
