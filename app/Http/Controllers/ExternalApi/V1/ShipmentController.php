@@ -170,7 +170,7 @@ class ShipmentController extends Controller
         // dinonaktifkan tepat setelah validate()) tetap bisa menghasilkan product_variant_id/
         // internal_unit_id null di sini — dijawab galat bersih, bukan lanjut insert dan crash di
         // NOT NULL constraint sales_order_details.
-        if (array_any($check['items'], static fn (array $item) => $item['product_variant_id'] === null || $item['internal_unit_id'] === null)) {
+        if (collect($check['items'])->contains(static fn (array $item) => $item['product_variant_id'] === null || $item['internal_unit_id'] === null)) {
             return ApiResponse::error(
                 ErrorCatalog::VALIDATION_FAILED,
                 'Satu atau lebih items.sku/items.unit_id tidak lagi valid, coba ulang.',
