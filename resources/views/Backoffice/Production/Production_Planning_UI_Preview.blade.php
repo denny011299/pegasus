@@ -515,86 +515,445 @@
     }
 
     /* ═══════════════════════════════════════════════════════
-       OPSI 3 — Elevated Modern Minimal + WO Progress Bar
+       OPSI 3 — Modern Clean Folder Tabs + Elevated Table
        ═══════════════════════════════════════════════════════ */
-    .opt3-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        overflow: hidden;
-        box-shadow: 0 10px 30px -16px rgba(15, 23, 42, 0.14);
+    .opt3-folder-wrap {
+        position: relative;
     }
     .opt3-topbar {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 14px;
-        padding: 14px 20px;
-        border-bottom: 1px solid #e2e8f0;
-        background: #ffffff;
+        gap: 12px;
+        padding: 0 4px 0 0;
+        background: transparent;
+        position: relative;
+        z-index: 3;
     }
     .opt3-tabs {
-        display: flex;
+        display: inline-flex;
         flex-wrap: wrap;
+        align-items: flex-end;
         gap: 6px;
     }
     .opt3-tab {
+        position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        padding: 8px 14px;
-        border-radius: 999px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        color: #475569;
+        gap: 8px;
+        padding: 9px 15px 10px;
+        margin-bottom: -1px;
+        border: 1px solid #dde5ef;
+        border-bottom: 1px solid #d5dee9;
+        border-radius: 12px 12px 0 0;
+        background: #eef2f7;
+        color: #64748b;
         font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, padding 0.18s ease;
     }
-    .opt3-tab:hover { border-color: #cbd5e1; background: #f8fafc; color: #0f172a; }
+    .opt3-tab i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #64748b;
+        background: transparent;
+        transition: all 0.18s ease;
+    }
+    .opt3-tab:hover:not(.active) {
+        background: #f6f8fc;
+        color: #1e293b;
+        border-color: #cbd5e1;
+    }
+    .opt3-tab:hover:not(.active) i {
+        color: #2563eb;
+    }
     .opt3-tab.active {
-        background: #1e3a8a;
-        border-color: #1e3a8a;
-        color: #ffffff;
-        box-shadow: 0 4px 12px -4px rgba(30, 58, 138, 0.45);
+        z-index: 5;
+        padding: 10px 18px 12px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 700;
+        border-color: #d5dee9;
+        border-bottom-color: #ffffff;
+        box-shadow: 0 -3px 10px -6px rgba(15, 23, 42, 0.1);
+    }
+    .opt3-tab.active i {
+        background: #eff6ff;
+        color: #2563eb;
     }
     .opt3-cnt {
         padding: 1px 7px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 700;
-        background: #f1f5f9;
-        color: #334155;
+        background: rgba(255, 255, 255, 0.7);
+        color: #64748b;
+        border: 1px solid #d5dee9;
+        transition: all 0.18s ease;
     }
     .opt3-tab.active .opt3-cnt {
-        background: rgba(255, 255, 255, 0.22);
+        background: #2563eb;
         color: #ffffff;
+        border-color: #2563eb;
     }
+    .opt3-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        margin-bottom: 8px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #047857;
+        font-size: 11.5px;
+        font-weight: 700;
+    }
+    .opt3-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .opt3-card {
+        position: relative;
+        z-index: 2;
+        background: #ffffff;
+        border: 1px solid #d5dee9;
+        border-radius: 0 14px 14px 14px;
+        overflow: visible;
+        box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.16), 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: border-top-left-radius 0.18s ease;
+    }
+    .opt3-card.is-nonfirst-tab {
+        border-top-left-radius: 14px;
+    }
+    .opt3-card .pp-prev-table thead th {
+        background: #f1f5fe !important;
+        color: #1e3a8a !important;
+        border-top: 1px solid #e2e8f0 !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        letter-spacing: 0.45px !important;
+    }
+    .opt3-card .pp-prev-table tbody tr:hover {
+        background-color: #f8fbff !important;
+    }
+    .opt3-card .pp-tbl-footer {
+        border-radius: 0 0 13px 13px;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    /* Filter Bar — putih menyambung langsung dari tab folder aktif */
     .opt3-inline-filters {
+        padding: 16px 20px;
+        background: #ffffff;
+        border-radius: 13px 13px 0 0;
+    }
+    .opt3-command-bar {
         display: flex;
-        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+    .opt3-cmd-seg {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+    }
+    .opt3-cmd-seg--search {
+        flex: 1 1 auto;
+        min-width: 220px;
+    }
+    .opt3-cmd-seg--status {
+        flex: 0 0 195px;
+    }
+    .opt3-cmd-seg--date {
+        flex: 0 0 248px;
+    }
+    .opt3-cmd-seg--reset {
+        flex: 0 0 auto;
+    }
+    .opt3-cmd-ic {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 14px;
+        pointer-events: none;
+        z-index: 2;
+        transition: color 0.16s ease;
+    }
+    .opt3-cmd-seg:focus-within .opt3-cmd-ic {
+        color: #2563eb;
+    }
+    .opt3-cmd-input,
+    .opt3-cmd-select,
+    .opt3-cmd-date-input {
+        width: 100%;
+        height: 42px;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 500;
+        outline: none !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .opt3-cmd-input:hover,
+    .opt3-cmd-select:hover,
+    .opt3-cmd-date-input:hover {
+        border-color: #94a3b8 !important;
+    }
+    .opt3-cmd-input:focus,
+    .opt3-cmd-select:focus,
+    .opt3-cmd-date-input:focus {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12) !important;
+    }
+    .opt3-cmd-input {
+        padding: 0 14px 0 38px !important;
+    }
+    .opt3-cmd-input::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+    .opt3-cmd-select {
+        padding: 0 34px 0 36px !important;
+        font-weight: 600;
+        color: #1e293b;
+        cursor: pointer;
+    }
+    /* Custom Modern Status Dropdown (pengganti popup <select> bawaan OS) */
+    .opt3-dd {
+        position: relative;
+        width: 100%;
+    }
+    .opt3-dd-trigger {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px 0 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .opt3-dd-trigger:hover {
+        border-color: #94a3b8;
+        background: #fcfdff;
+    }
+    .opt3-dd.is-open .opt3-dd-trigger {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12);
+    }
+    .opt3-dd-left {
+        display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 12px 20px;
-        background: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
+        min-width: 0;
+        overflow: hidden;
     }
-    .opt3-inline-filters .form-control,
-    .opt3-inline-filters .form-select {
-        height: 36px;
-        border-radius: 999px;
-        border: 1px solid #cbd5e1;
-        font-size: 12.5px;
+    .opt3-dd-left i {
+        color: #64748b;
+        font-size: 13.5px;
+        flex-shrink: 0;
+    }
+    .opt3-dd.is-open .opt3-dd-left i {
+        color: #2563eb;
+    }
+    .opt3-dd-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .opt3-dd-chev {
+        color: #64748b;
+        font-size: 14px;
+        flex-shrink: 0;
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .opt3-dd.is-open .opt3-dd-chev {
+        transform: rotate(180deg);
+        color: #2563eb;
+    }
+    .opt3-dd-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 210px;
+        padding: 6px;
+        border-radius: 12px;
         background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+        z-index: 60;
+        transform-origin: top center;
+        animation: opt3DdPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .opt3-dd.is-open .opt3-dd-menu {
+        display: block;
+    }
+    @keyframes opt3DdPop {
+        from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .opt3-dd-item {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .opt3-dd-item:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+    .opt3-dd-item.is-selected {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+    .opt3-dd-item-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .opt3-dd-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .opt3-dd-check {
+        font-size: 13px;
+        color: #2563eb;
+        opacity: 0;
+    }
+    .opt3-dd-item.is-selected .opt3-dd-check {
+        opacity: 1;
+    }
+
+    .opt3-date-badge {
+        position: absolute;
+        left: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #eff6ff;
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        pointer-events: none;
+        z-index: 2;
+    }
+    .opt3-cmd-date-input {
+        padding: 0 14px 0 42px !important;
+        color: #1e293b;
+        font-size: 12.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+    }
+    .opt3-reset-btn {
+        height: 42px;
+        padding: 0 16px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: all 0.16s ease;
+        white-space: nowrap;
+    }
+    .opt3-reset-btn:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+    .opt3-reset-btn i {
+        font-size: 13px;
+        transition: transform 0.25s ease;
+    }
+    .opt3-reset-btn:hover i {
+        transform: rotate(-45deg);
+    }
+
+    @media (max-width: 991.98px) {
+        .opt3-command-bar {
+            flex-wrap: wrap;
+        }
+        .opt3-cmd-seg--search {
+            flex: 1 1 100%;
+        }
+        .opt3-cmd-seg--status,
+        .opt3-cmd-seg--date {
+            flex: 1 1 180px;
+        }
+        .opt3-cmd-seg--reset {
+            flex: 0 0 auto;
+        }
+    }
+    @media (max-width: 575.98px) {
+        .opt3-cmd-seg--status,
+        .opt3-cmd-seg--date,
+        .opt3-cmd-seg--reset {
+            flex: 1 1 100%;
+        }
+        .opt3-reset-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
     .opt3-wo-meter {
         display: inline-flex;
         flex-direction: column;
         align-items: center;
         gap: 4px;
-        min-width: 72px;
+        min-width: 76px;
     }
     .opt3-wo-meter-txt {
         font-size: 11.5px;
@@ -603,8 +962,8 @@
         font-variant-numeric: tabular-nums;
     }
     .opt3-wo-bar {
-        width: 64px;
-        height: 5px;
+        width: 68px;
+        height: 6px;
         border-radius: 999px;
         background: #e2e8f0;
         overflow: hidden;
@@ -613,13 +972,13 @@
         display: block;
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #3b82f6, #2563eb);
+        background: linear-gradient(90deg, #3b82f6, #1d4ed8);
     }
     .opt3-code-badge {
         display: inline-flex;
         align-items: center;
         padding: 4px 10px;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #eff6ff;
         border: 1px solid #dbeafe;
         color: #1d4ed8;
@@ -627,6 +986,12 @@
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
+        transition: all 0.15s ease;
+    }
+    .opt3-code-badge:hover {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1e40af;
     }
 
     /* Polish table padding inside preview cards */
@@ -864,8 +1229,8 @@
              OPSI 3 — ELEVATED MODERN + NAVY ACTIVE PILLS + WO BAR
              ═══════════════════════════════════════════════════ --}}
         <div class="pp-option-section" data-opt="opt3">
-            <div class="pp-option-label"><i class="fe fe-zap"></i> Opsi 3 — Elevated Modern Minimal (Navy Pill Tabs + Compact Filter + WO Mini Progress)</div>
-            <div class="opt3-card">
+            <div class="pp-option-label"><i class="fe fe-folder"></i> Opsi 3 — Archive / Folder Tabs + Modern Table</div>
+            <div class="opt3-folder-wrap">
                 <div class="opt3-topbar">
                     <div class="opt3-tabs js-demo-tabs">
                         <button type="button" class="opt3-tab active"><i class="fe fe-list"></i> Daftar Planning <span class="opt3-cnt">4</span></button>
@@ -873,18 +1238,59 @@
                         <button type="button" class="opt3-tab"><i class="fe fe-package"></i> ACC Bahan <span class="opt3-cnt">2</span></button>
                         <button type="button" class="opt3-tab"><i class="fe fe-clock"></i> Histori Produksi</button>
                     </div>
+                    <span class="opt3-live-pill"><span class="opt3-live-dot"></span>Realtime</span>
                 </div>
+                <div class="opt3-card">
                 <div class="opt3-inline-filters">
-                    <div class="opt1-input-wrap" style="flex:1 1 240px;max-width:340px;">
-                        <i class="fe fe-search"></i>
-                        <input type="text" class="form-control" placeholder="Cari kode, produk, SKU...">
+                    <div class="opt3-command-bar">
+                        <div class="opt3-cmd-seg opt3-cmd-seg--search">
+                            <i class="fe fe-search opt3-cmd-ic"></i>
+                            <input type="text" class="opt3-cmd-input" placeholder="Cari kode produksi, produk, atau SKU...">
+                        </div>
+                        <div class="opt3-cmd-seg opt3-cmd-seg--status">
+                            <div class="opt3-dd" id="opt3-status-dd">
+                                <button type="button" class="opt3-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="opt3-dd-left">
+                                        <i class="fe fe-sliders"></i>
+                                        <span class="opt3-dd-dot" id="opt3-dd-active-dot" style="background:#64748b;"></span>
+                                        <span class="opt3-dd-label" id="opt3-dd-active-label">Semua Status</span>
+                                    </span>
+                                    <i class="fe fe-chevron-down opt3-dd-chev"></i>
+                                </button>
+                                <div class="opt3-dd-menu" role="listbox">
+                                    <button type="button" class="opt3-dd-item is-selected" data-val="" data-dot="#64748b">
+                                        <span class="opt3-dd-item-left"><span class="opt3-dd-dot" style="background:#64748b;"></span>Semua Status</span>
+                                        <i class="fe fe-check opt3-dd-check"></i>
+                                    </button>
+                                    <button type="button" class="opt3-dd-item" data-val="draft" data-dot="#f59e0b">
+                                        <span class="opt3-dd-item-left"><span class="opt3-dd-dot" style="background:#f59e0b;"></span>Draft</span>
+                                        <i class="fe fe-check opt3-dd-check"></i>
+                                    </button>
+                                    <button type="button" class="opt3-dd-item" data-val="released" data-dot="#4f46e5">
+                                        <span class="opt3-dd-item-left"><span class="opt3-dd-dot" style="background:#4f46e5;"></span>Released</span>
+                                        <i class="fe fe-check opt3-dd-check"></i>
+                                    </button>
+                                    <button type="button" class="opt3-dd-item" data-val="in_production" data-dot="#2563eb">
+                                        <span class="opt3-dd-item-left"><span class="opt3-dd-dot" style="background:#2563eb;"></span>In Production</span>
+                                        <i class="fe fe-check opt3-dd-check"></i>
+                                    </button>
+                                    <button type="button" class="opt3-dd-item" data-val="completed" data-dot="#10b981">
+                                        <span class="opt3-dd-item-left"><span class="opt3-dd-dot" style="background:#10b981;"></span>Completed</span>
+                                        <i class="fe fe-check opt3-dd-check"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="opt3-cmd-seg opt3-cmd-seg--date">
+                            <span class="opt3-date-badge"><i class="fe fe-calendar"></i></span>
+                            <input type="text" class="opt3-cmd-date-input" value="01-12-2026 — 17-12-2026" readonly>
+                        </div>
+                        <div class="opt3-cmd-seg opt3-cmd-seg--reset">
+                            <button type="button" class="opt3-reset-btn">
+                                <i class="fe fe-rotate-ccw"></i> Reset
+                            </button>
+                        </div>
                     </div>
-                    <select class="form-select" style="width:auto;min-width:150px;"><option>Status: Semua</option><option>In Production</option></select>
-                    <div class="opt1-input-wrap" style="min-width:220px;">
-                        <i class="fe fe-calendar"></i>
-                        <input type="text" class="form-control" value="01-12-2026 — 17-12-2026" readonly>
-                    </div>
-                    <button type="button" class="opt1-reset-btn ms-auto" style="height:36px;border-radius:999px;"><i class="fe fe-rotate-ccw"></i> Reset</button>
                 </div>
                 <div class="table-responsive border-0 rounded-0">
                     <table class="table table-hover pp-prev-table mb-0">
@@ -937,6 +1343,7 @@
                         <span class="pp-pg-btn"><i class="fe fe-chevron-right"></i></span>
                     </div>
                 </div>
+                </div>
             </div>
         </div>
     </div>
@@ -959,8 +1366,39 @@
     });
 
     $('.js-demo-tabs').on('click', 'button', function () {
-        $(this).closest('.js-demo-tabs').find('button').removeClass('active');
+        var $tabs = $(this).closest('.js-demo-tabs');
+        $tabs.find('button').removeClass('active');
         $(this).addClass('active');
+        // Untuk Opsi 3 folder tabs: sudut kiri-atas card ikut rounded kalau tab selain pertama aktif
+        var $card = $tabs.closest('.opt3-folder-wrap').find('.opt3-card');
+        if ($card.length) {
+            $card.toggleClass('is-nonfirst-tab', $(this).index() > 0);
+        }
+    });
+
+    // Interaksi custom status dropdown Opsi 3
+    $('#opt3-status-dd').on('click', '.opt3-dd-trigger', function (e) {
+        e.stopPropagation();
+        var $dd = $('#opt3-status-dd');
+        var opening = !$dd.hasClass('is-open');
+        $dd.toggleClass('is-open', opening);
+        $(this).attr('aria-expanded', opening ? 'true' : 'false');
+    });
+
+    $('#opt3-status-dd').on('click', '.opt3-dd-item', function (e) {
+        e.stopPropagation();
+        var $item = $(this);
+        var label = $item.find('.opt3-dd-item-left').text().trim();
+        var dot = $item.data('dot') || '#64748b';
+        $('#opt3-status-dd .opt3-dd-item').removeClass('is-selected');
+        $item.addClass('is-selected');
+        $('#opt3-dd-active-label').text(label);
+        $('#opt3-dd-active-dot').css('background', dot);
+        $('#opt3-status-dd').removeClass('is-open').find('.opt3-dd-trigger').attr('aria-expanded', 'false');
+    });
+
+    $(document).on('click', function () {
+        $('#opt3-status-dd').removeClass('is-open').find('.opt3-dd-trigger').attr('aria-expanded', 'false');
     });
 </script>
 @endsection

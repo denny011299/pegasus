@@ -83,7 +83,12 @@ class ProductionExecutionController extends Controller
         if ($light) {
             $total = $filtered;
         }
-        $sort = ['wo_number', 'wo_date', 'pic_staff_id', 'production_line', 'execution_status'][(int) $request->input('order.0.column', 1)] ?? 'wo_date';
+        // Kanban and standalone WO keep their original column layout.
+        $jobTab = $request->input('pp_table') === 'job';
+        $columns = $jobTab
+            ? ['wo_date', 'wo_number']
+            : ['wo_number', 'wo_date', 'pic_staff_id', 'production_line', 'execution_status'];
+        $sort = $columns[(int) $request->input('order.0.column', $jobTab ? 0 : 1)] ?? 'wo_date';
         $direction = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
         $rows = $base->orderBy($sort, $direction)->orderByDesc('production_work_order_id')->skip($dt['start'])->take($dt['length'])
             ->get([
@@ -320,6 +325,14 @@ class ProductionExecutionController extends Controller
             });
         }
         $filtered = (clone $base)->count();
+        if ($request->input('pp_table') === 'bahan') {
+            $direction = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
+            $sort = (int) $request->input('order.0.column', 0) === 1
+                ? ProductionWorkOrder::select('wo_number')
+                    ->whereColumn('production_work_order_id', 'production_execution_documents.production_work_order_id')
+                : 'number';
+            $base->orderBy($sort, $direction);
+        }
         $rows = $base->orderByDesc('id')->skip($dt['start'])->take($dt['length'])->get();
         $woIds = $rows->pluck('production_work_order_id')->unique()->all();
         $wos = ProductionWorkOrder::whereIn('production_work_order_id', $woIds)

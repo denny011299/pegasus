@@ -119,7 +119,11 @@ class ProductionExecutionTest extends TestCase
     public function test_partial_keeps_inprod_no_fg_no_stock(): void
     {
         [$wo, $item, $v] = $this->fixture(24);
+        $before = ProductionPlanning::liveSummary();
         $r1 = $this->report($wo, $item, 12, 9, 'partial-rep-a');
+        $after = ProductionPlanning::liveSummary();
+        $this->assertSame($before['tabs'], $after['tabs']);
+        $this->assertNotSame($before['stamp'], $after['stamp']);
         $this->assertFalse($r1['production_complete']);
         $this->assertEquals(12, (float) $item->fresh()->actual_qty);
         $this->assertEquals(0, $this->stockPcs($v));
@@ -217,12 +221,111 @@ class ProductionExecutionTest extends TestCase
         $this->assertSame(0, ProductionOutputReport::where('production_work_order_id', $wo->production_work_order_id)->count());
     }
 
+    public function test_planning_orders_filtered_rows_before_pagination(): void
+    {
+        config(['features.production_planning' => true]);
+        \App\Models\Warehouse::whereKey(1)->update(['sidebar_menus' => '["Production Planning"]']);
+        [, $item] = $this->fixture();
+        $prefix = uniqid('S');
+        $staff = Staff::orderBy('staff_id')->limit(2)->pluck('staff_id');
+        Staff::whereKey($staff[0])->update(['staff_name' => 'Zaki']);
+        Staff::whereKey($staff[1])->update(['staff_name' => 'Aini']);
+        foreach ([
+            ['B', '2026-12-31', 10, 0],
+            ['A', '2027-01-01', 2, 1],
+            ['C', '2026-12-31', 5, 1],
+            ['D', '2027-01-02', 1, 0],
+        ] as [$suffix, $date, $qty, $creator]) {
+            $pp = new ProductionPlanning();
+            $pp->forceFill([
+                'pp_number' => $prefix.$suffix, 'pp_date' => $date, 'warehouse_id' => 1,
+                'created_by' => $staff[$creator], 'pp_status' => 'draft', 'status' => 1,
+            ])->save();
+            $item->replicate()->forceFill([
+                'production_planning_id' => $pp->getKey(), 'production_work_order_id' => null, 'qty' => $qty,
+            ])->save();
+        }
+        $codes = function ($column, $dir, $start = 0, $length = 5) use ($prefix) {
+            $response = $this->getJson('/getProductionPlanning?'.http_build_query([
+                'stage' => 'planning', 'search' => ['value' => $prefix], 'date_to' => '2027-01-01',
+                'start' => $start, 'length' => $length, 'order' => [compact('column', 'dir')],
+            ]))->assertOk()->assertJsonPath('recordsFiltered', 3);
+
+            return implode('', array_map(fn ($row) => substr($row['code'], -1), $response->json('data')));
+        };
+        $this->assertSame('CB', $codes(0, 'asc', 0, 2));
+        $this->assertSame('A', $codes(0, 'asc', 2, 2));
+        $this->assertSame('ACB', $codes(0, 'desc'));
+        $this->assertSame('ABC', $codes(1, 'asc'));
+        $this->assertSame('CBA', $codes(1, 'desc'));
+        $this->assertSame('ACB', $codes(3, 'asc'));
+        $this->assertSame('BCA', $codes(3, 'desc'));
+        $this->assertSame('CAB', $codes(7, 'asc'));
+        $this->assertSame('BCA', $codes(7, 'desc'));
+        $this->assertSame('ACB', $codes(99, 'asc'));
+    }
+
+    public function test_planning_tab_sorting_is_isolated_from_standalone_wo(): void
+    {
+        config(['features.production_planning' => true]);
+        \App\Models\Warehouse::whereKey(1)->update(['sidebar_menus' => '["Production Planning"]']);
+        $prefix = uniqid('T');
+        $staff = Staff::orderBy('staff_id')->limit(2)->pluck('staff_id');
+        foreach (['A', 'B'] as $index => $suffix) {
+            [$wo, $item, , $pp] = $this->fixture($index ? 2 : 10);
+            $date = $index ? '2026-12-31' : '2027-01-01';
+            $pp->forceFill(['pp_number' => $prefix.$suffix, 'pp_status' => 'done',
+                'pp_date' => '2026-11-01'])->save();
+            $wo->forceFill(['wo_number' => $prefix.$suffix, 'wo_date' => $date,
+                'production_completed_at' => $date.' 10:00:00'])->save();
+            Staff::whereKey($staff[$index])->update(['staff_name' => $index ? 'Zaki' : 'Aini']);
+            $item->forceFill(['pic_staff_id' => $staff[$index]])->save();
+            ProductionExecutionDocument::create([
+                'production_work_order_id' => $wo->getKey(), 'warehouse_id' => 1,
+                'number' => $prefix.($index ? '1' : '2'), 'request_id' => uniqid(),
+                'type' => 'material_issue', 'document_status' => 'awaiting_qc',
+                'items' => [], 'signatures' => [], 'created_by' => $staff[$index], 'confirmed_at' => now(),
+            ]);
+        }
+        $first = function ($table, $column, $dir = 'asc') use ($prefix) {
+            $endpoint = match ($table) {
+                'histori' => 'getProductionPlanning',
+                'bahan' => 'getProductionPendingMaterials',
+                default => 'getProductionWorkOrders',
+            };
+            return $this->getJson('/'.$endpoint.'?'.http_build_query([
+                'pp_table' => $table, 'stage' => $table === 'histori' ? 'histori' : null,
+                'search' => ['value' => $prefix], 'length' => 1, 'order' => [compact('column', 'dir')],
+            ]))->assertOk()->assertJsonPath('recordsFiltered', 2)->json('data.0');
+        };
+        $this->assertSame($prefix.'B', $first('job', 0)['code']);
+        $this->assertSame($prefix.'A', $first('job', 0, 'desc')['code']);
+        $this->assertSame($prefix.'A', $first('job', 1)['code']);
+        $this->assertSame($prefix.'A', $first(null, 0)['code']);
+        $this->assertSame($prefix.'B', $first(null, 1)['code']);
+        $this->assertSame($prefix.'1', $first('bahan', 0)['number']);
+        $this->assertSame($prefix.'2', $first('bahan', 1)['number']);
+        $this->assertSame('31 Dec 2026', $first('histori', 0)['date']);
+        $this->assertSame($prefix.'A', $first('histori', 0, 'desc')['code']);
+        $this->assertSame($prefix.'A', $first('histori', 1)['code']);
+        $this->assertSame($prefix.'B', $first('histori', 3)['code']);
+        $this->assertSame('Aini', $first('histori', 4)['pic_name']);
+    }
+
     public function test_listing_and_monitor_routes(): void
     {
+        config(['features.production_planning' => true]);
+        \App\Models\Warehouse::whereKey(1)->update(['sidebar_menus' => '["Production Planning"]']);
         [$wo] = $this->fixture();
         $this->withActiveWarehouse(2);
         $this->get('/productionWorkOrders/'.$wo->production_work_order_id)->assertForbidden();
         $this->withActiveWarehouse(1);
+        $this->get('/productionPlanning')->assertOk();
+        $summary = $this->getJson('/getProductionPlanningLive')->assertOk()->json();
+        $this->getJson('/getProductionPlanning?stage=planning&date_to=1900-01-01')
+            ->assertOk()->assertJsonPath('recordsFiltered', 0)
+            ->assertJsonPath('tabs.bahan', 0)->assertJsonPath('tabs.histori', 0)
+            ->assertJsonPath('stamp', $summary['stamp']);
         $this->get('/getProductionWorkOrders?draw=1&start=0&length=10')->assertOk()->assertJsonStructure(['data', 'recordsTotal', 'recordsFiltered']);
         $this->get('/productionWorkOrders')->assertRedirect(route('productionPlanning', ['tab' => 'job']));
         $this->get('/productionWorkOrders?monitor=1')->assertOk();

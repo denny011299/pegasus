@@ -1121,7 +1121,724 @@
     /* Theme default .tab-content padding-top: 32px */
     .tab-content {
         padding-top: 0 !important;
-        margin-top: 10px !important;
+        margin-top: 0 !important;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       PRODUCTION PLANNING — Opsi 3 Folder Tabs + Modern Table
+       (UI/CSS only — tidak menyentuh backend / realtime)
+       ═══════════════════════════════════════════════════════ */
+    .pp-folder-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 4px 0 0;
+        margin-bottom: -1px !important;
+        position: relative;
+        z-index: 10;
+    }
+    #pp-main-tabs.custom-premium-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 2px !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border-bottom: none !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-item {
+        margin: 0 !important;
+        position: relative;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link {
+        position: relative;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 7px !important;
+        padding: 9px 14px 10px !important;
+        margin-bottom: 0 !important;
+        border: 1px solid #dde5ef !important;
+        border-bottom: 1px solid #d5dee9 !important;
+        border-radius: 11px 11px 0 0 !important;
+        background: #eef2f7 !important;
+        color: #64748b !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, padding 0.18s ease;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px !important;
+        color: #64748b;
+        background: transparent;
+        transition: all 0.18s ease;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link:hover:not(.active) {
+        background: #f6f8fc !important;
+        color: #1e293b !important;
+        border-color: #cbd5e1 !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link:hover:not(.active) i {
+        color: #2563eb;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link.active {
+        z-index: 12;
+        padding: 10px 16px 12px !important;
+        margin-bottom: -1px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        border: 1px solid #d5dee9 !important;
+        border-bottom: 0 !important;
+        /* Masking putih ke bawah supaya border atas card hilang total di bawah tab aktif */
+        box-shadow: 0 4px 0 0 #ffffff !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link.active::before,
+    #pp-main-tabs.custom-premium-tabs .nav-link.active::after {
+        display: none !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-link.active i {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+    #pp-main-tabs .pp-tab-badge:not(.is-pending) {
+        padding: 1px 7px !important;
+        min-width: 20px;
+        height: 20px;
+        border-radius: 999px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        background: rgba(255, 255, 255, 0.8) !important;
+        color: #64748b !important;
+        border: 1px solid #d5dee9 !important;
+        margin-left: 2px;
+        transition: all 0.18s ease;
+    }
+    #pp-main-tabs .nav-link.active .pp-tab-badge:not(.is-pending) {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border-color: #2563eb !important;
+    }
+
+    /* Card menyatu langsung dengan tab folder aktif */
+    #pp-pane-planning > .card.card-table,
+    #pp-pane-job > .card.card-table,
+    #pp-pane-bahan > .card.card-table,
+    #pp-pane-histori > .card.card-table {
+        position: relative;
+        z-index: 2;
+        background: #ffffff !important;
+        border: 1px solid #d5dee9 !important;
+        border-radius: 0 14px 14px 14px !important;
+        overflow: visible !important;
+        box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.16), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    #pp-pane-job > .card.card-table,
+    #pp-pane-bahan > .card.card-table,
+    #pp-pane-histori > .card.card-table {
+        border-top-left-radius: 14px !important;
+    }
+    #pp-pane-planning,
+    #pp-pane-job,
+    #pp-pane-bahan,
+    #pp-pane-histori {
+        overflow: visible !important;
+    }
+
+    /* Filter Bar — putih bersih menyambung dari tab folder, input terpisah tanpa ruang kosong */
+    #pp-pane-planning .pp-filter-box,
+    #pp-pane-job .pp-filter-box,
+    #pp-pane-bahan .pp-filter-box,
+    #pp-pane-histori .pp-filter-box {
+        padding: 16px 20px !important;
+        background: #ffffff !important;
+        border-bottom: none !important;
+        border-radius: 0 13px 0 0 !important;
+        z-index: 4 !important;
+    }
+    #pp-pane-job .pp-filter-box,
+    #pp-pane-bahan .pp-filter-box,
+    #pp-pane-histori .pp-filter-box {
+        border-top-left-radius: 13px !important;
+    }
+    .pp-cmd-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+    .pp-cmd-seg {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+    }
+    .pp-cmd-seg--search {
+        flex: 1 1 auto;
+        min-width: 210px;
+    }
+    .pp-cmd-seg--select2 {
+        flex: 0 0 195px;
+        min-width: 165px;
+    }
+    .pp-cmd-seg--select2-grow {
+        flex: 1 1 200px;
+        min-width: 175px;
+    }
+    .pp-cmd-seg--status {
+        flex: 0 0 210px;
+    }
+    .pp-cmd-seg--date {
+        flex: 0 0 248px;
+    }
+    .pp-cmd-seg--reset {
+        flex: 0 0 auto;
+    }
+    .pp-cmd-ic {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 14px;
+        pointer-events: none;
+        z-index: 2;
+        transition: color 0.16s ease;
+    }
+    .pp-cmd-seg:focus-within .pp-cmd-ic {
+        color: #2563eb;
+    }
+
+    /* Override height & radius control di dalam .pp-cmd-bar (42px / 10px) */
+    .pp-cmd-bar input.form-control,
+    .pp-cmd-bar .form-control,
+    .pp-cmd-bar .select2-container--default .select2-selection--single,
+    .pp-cmd-bar .select2-container .select2-selection--single,
+    .pp-cmd-bar .btn {
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        border-radius: 10px !important;
+        border: 1px solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+    }
+    .pp-cmd-bar input.form-control:hover,
+    .pp-cmd-bar .select2-container--default .select2-selection--single:hover {
+        border-color: #94a3b8 !important;
+    }
+    .pp-cmd-bar input.form-control:focus,
+    .pp-cmd-bar .select2-container--default.select2-container--open .select2-selection--single,
+    .pp-cmd-bar .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12) !important;
+    }
+    .pp-cmd-bar .pp-cmd-input {
+        padding: 0 14px 0 38px !important;
+    }
+    .pp-cmd-bar .pp-cmd-input::placeholder {
+        color: #94a3b8 !important;
+        font-weight: 400 !important;
+    }
+    .pp-cmd-bar .select2-container {
+        width: 100% !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__rendered,
+    .pp-cmd-bar .select2-container .select2-selection__rendered {
+        line-height: 40px !important;
+        padding-left: 13px !important;
+        padding-right: 30px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #64748b !important;
+        font-weight: 500 !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__arrow,
+    .pp-cmd-bar .select2-container .select2-selection__arrow {
+        height: 40px !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__clear,
+    .pp-cmd-bar .select2-container .select2-selection__clear {
+        height: 40px !important;
+        line-height: 40px !important;
+    }
+
+    /* Date input dengan soft-blue calendar icon badge */
+    .pp-date-badge {
+        position: absolute;
+        left: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #eff6ff;
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        pointer-events: none;
+        z-index: 2;
+    }
+    .pp-cmd-bar .pp-cmd-date-input,
+    .pp-filter-box #pp_filter_date.pp-cmd-date-input,
+    .pp-filter-box #pp_job_filter_date.pp-cmd-date-input,
+    .pp-filter-box #pp_bahan_filter_date.pp-cmd-date-input,
+    .pp-filter-box #pp_histori_filter_date.pp-cmd-date-input {
+        padding: 0 14px 0 42px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer !important;
+    }
+
+    /* Custom Modern Status Dropdown */
+    .pp-filter-dd {
+        position: relative;
+        width: 100%;
+    }
+    .pp-filter-dd-trigger {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px 0 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .pp-filter-dd-trigger:hover {
+        border-color: #94a3b8;
+        background: #fcfdff;
+    }
+    .pp-filter-dd.is-open .pp-filter-dd-trigger {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12);
+    }
+    .pp-filter-dd-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        overflow: hidden;
+    }
+    .pp-filter-dd-left > i {
+        color: #64748b;
+        font-size: 13.5px;
+        flex-shrink: 0;
+    }
+    .pp-filter-dd.is-open .pp-filter-dd-left > i {
+        color: #2563eb;
+    }
+    .pp-filter-dd-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pp-filter-dd-chev {
+        color: #64748b;
+        font-size: 14px;
+        flex-shrink: 0;
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pp-filter-dd.is-open .pp-filter-dd-chev {
+        transform: rotate(180deg);
+        color: #2563eb;
+    }
+    .pp-filter-dd-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 220px;
+        padding: 6px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+        z-index: 60;
+        transform-origin: top center;
+        animation: ppDdPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pp-filter-dd.is-open .pp-filter-dd-menu {
+        display: block;
+    }
+    @keyframes ppDdPop {
+        from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pp-filter-dd-item {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .pp-filter-dd-item:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+    .pp-filter-dd-item.is-selected {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+    .pp-filter-dd-item-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .pp-filter-dd-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .pp-filter-dd-check {
+        font-size: 13px;
+        color: #2563eb;
+        opacity: 0;
+    }
+    .pp-filter-dd-item.is-selected .pp-filter-dd-check {
+        opacity: 1;
+    }
+
+    /* Reset button modern */
+    .pp-cmd-bar .pp-reset-btn {
+        padding: 0 16px !important;
+        color: #475569 !important;
+        font-weight: 600 !important;
+    }
+    .pp-cmd-bar .pp-reset-btn:hover {
+        background: #f1f5f9 !important;
+        border-color: #94a3b8 !important;
+        color: #0f172a !important;
+    }
+    .pp-cmd-bar .pp-reset-btn i {
+        font-size: 13px;
+        transition: transform 0.25s ease;
+    }
+    .pp-cmd-bar .pp-reset-btn:hover i {
+        transform: rotate(-45deg);
+    }
+
+    @media (max-width: 1199.98px) {
+        .pp-cmd-bar {
+            flex-wrap: wrap;
+        }
+        .pp-cmd-seg--search {
+            flex: 1 1 100%;
+        }
+        .pp-cmd-seg--select2,
+        .pp-cmd-seg--select2-grow,
+        .pp-cmd-seg--status,
+        .pp-cmd-seg--date {
+            flex: 1 1 185px;
+        }
+        .pp-cmd-seg--reset {
+            flex: 0 0 auto;
+        }
+    }
+    @media (max-width: 575.98px) {
+        .pp-cmd-seg--select2,
+        .pp-cmd-seg--select2-grow,
+        .pp-cmd-seg--status,
+        .pp-cmd-seg--date,
+        .pp-cmd-seg--reset {
+            flex: 1 1 100%;
+        }
+        .pp-cmd-bar .pp-reset-btn {
+            width: 100%;
+        }
+    }
+
+    /* Table Header, Hover, Code Pill & Footer Polish (semua 4 tab utama) */
+    #tablePpPlanning thead th,
+    #tablePpJob thead th,
+    #tablePpBahan thead th,
+    #tablePpHistori thead th {
+        background: #f1f5fe !important;
+        color: #1e3a8a !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.45px !important;
+        border-top: 1px solid #e2e8f0 !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        padding: 13px 16px !important;
+        white-space: nowrap !important;
+    }
+    /* DataTables sets aria-sort on the active header after each draw. */
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting {
+        position: relative;
+        padding-right: 28px !important;
+        cursor: pointer;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting::before,
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting::after {
+        content: "" !important;
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        bottom: auto;
+        width: 0;
+        height: 0;
+        border: 4px solid transparent;
+        opacity: 1;
+        pointer-events: none;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting::before {
+        margin-top: -6px;
+        border-top: 0;
+        border-bottom-color: #94a3b8;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting::after {
+        margin-top: 2px;
+        border-bottom: 0;
+        border-top-color: #94a3b8;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th.sorting[aria-sort] {
+        background: #e0ebff !important;
+        color: #1d4ed8 !important;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="ascending"]::before,
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="descending"]::after {
+        margin-top: -3px;
+        border-width: 6px;
+        right: 8px;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="ascending"]::before {
+        border-top: 0;
+        border-bottom-color: #1d4ed8;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="descending"]::after {
+        border-bottom: 0;
+        border-top-color: #1d4ed8;
+    }
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="ascending"]::after,
+    :is(#tablePpPlanning, #tablePpJob, #tablePpBahan, #tablePpHistori) thead th[aria-sort="descending"]::before {
+        display: none;
+    }
+    #tablePpBahan {
+        width: 100% !important;
+    }
+    #tablePpBahan th,
+    #tablePpBahan td {
+        vertical-align: middle;
+        padding: 12px 16px !important;
+    }
+    #tablePpBahan tbody td {
+        color: #334155;
+        font-size: 13px;
+        border-bottom: 1px solid #eef2f7;
+        background: #fff;
+    }
+    #tablePpPlanning tbody tr:hover td,
+    #tablePpJob tbody tr:hover td,
+    #tablePpBahan tbody tr:hover td,
+    #tablePpHistori tbody tr:hover td {
+        background-color: #f8fbff !important;
+    }
+    #tablePpPlanning tbody td > .pp-cell-code,
+    #tablePpJob tbody td > .pp-cell-code,
+    #tablePpBahan tbody td > .pp-cell-code,
+    #tablePpHistori tbody td > .pp-cell-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        color: #1d4ed8 !important;
+        background: #f8fbff;
+        border: 1px solid #dbeafe;
+        padding: 3px 9px;
+        border-radius: 7px;
+        display: inline-block;
+        letter-spacing: 0.15px;
+    }
+
+    /* Empty state modern untuk semua 4 tabel utama */
+    #tablePpPlanning tbody td.dataTables_empty,
+    #tablePpJob tbody td.dataTables_empty,
+    #tablePpBahan tbody td.dataTables_empty,
+    #tablePpHistori tbody td.dataTables_empty {
+        height: auto !important;
+        padding: 56px 24px !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        background: #ffffff !important;
+        border-bottom: none !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        color: #334155 !important;
+        line-height: 1.45 !important;
+    }
+    #tablePpPlanning tbody td.dataTables_empty::before,
+    #tablePpJob tbody td.dataTables_empty::before,
+    #tablePpBahan tbody td.dataTables_empty::before,
+    #tablePpHistori tbody td.dataTables_empty::before {
+        content: "";
+        display: block;
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 14px;
+        border-radius: 14px;
+        border: 1px solid #dbeafe;
+        background-color: #eff6ff;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 24px 24px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+    }
+    #tablePpPlanning tbody td.dataTables_empty::after,
+    #tablePpJob tbody td.dataTables_empty::after,
+    #tablePpBahan tbody td.dataTables_empty::after,
+    #tablePpHistori tbody td.dataTables_empty::after {
+        content: "Belum ada data untuk filter atau rentang tanggal yang dipilih.";
+        display: block;
+        margin-top: 4px;
+        font-size: 12.5px;
+        font-weight: 400;
+        color: #94a3b8;
+    }
+    #tablePpPlanning tbody tr:has(> td.dataTables_empty):hover td,
+    #tablePpJob tbody tr:has(> td.dataTables_empty):hover td,
+    #tablePpBahan tbody tr:has(> td.dataTables_empty):hover td,
+    #tablePpHistori tbody tr:has(> td.dataTables_empty):hover td {
+        background-color: #ffffff !important;
+    }
+
+    /* Footer DataTables — bersih menyatu dengan card folder */
+    #tablePpPlanning_wrapper,
+    #tablePpJob_wrapper,
+    #tablePpBahan_wrapper,
+    #tablePpHistori_wrapper {
+        display: grid !important;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "table table"
+            "length paginate";
+        align-items: center;
+        column-gap: 0;
+        row-gap: 0;
+        width: 100%;
+        min-height: 0 !important;
+        padding-bottom: 0 !important;
+    }
+    #tablePpBahan_wrapper::after { display: none !important; }
+    #tablePpBahan_wrapper > .dataTables_filter,
+    #tablePpBahan_wrapper > .dt-buttons,
+    #tablePpBahan_wrapper > .dataTables_info { display: none !important; }
+    #tablePpBahan_wrapper > table { grid-area: table; width: 100% !important; margin: 0 !important; }
+    #tablePpPlanning_wrapper > .dataTables_length,
+    #tablePpJob_wrapper > .dataTables_length,
+    #tablePpBahan_wrapper > .dataTables_length,
+    #tablePpHistori_wrapper > .dataTables_length {
+        grid-area: length;
+        float: none !important;
+        margin: 0 !important;
+        padding: 12px 0 12px 20px !important;
+        background: #f8fafc !important;
+        border-top: 1px solid #e2e8f0 !important;
+        border-bottom-left-radius: 13px;
+        width: 100%;
+        justify-self: stretch;
+        align-self: stretch;
+        display: flex !important;
+        align-items: center;
+    }
+    #tablePpPlanning_wrapper > .dataTables_paginate,
+    #tablePpJob_wrapper > .dataTables_paginate,
+    #tablePpBahan_wrapper > .dataTables_paginate,
+    #tablePpHistori_wrapper > .dataTables_paginate {
+        grid-area: paginate;
+        float: none !important;
+        margin: 0 !important;
+        padding: 12px 20px 12px 0 !important;
+        background: #f8fafc !important;
+        border-top: 1px solid #e2e8f0 !important;
+        border-bottom-right-radius: 13px;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-end;
+        align-items: center;
+        align-self: stretch;
+    }
+    #tablePpBahan_wrapper .dataTables_paginate .pagination {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+        margin: 0 !important;
+    }
+    #tablePpBahan_wrapper .dataTables_paginate .page-link {
+        min-width: 34px !important;
+        height: 34px !important;
+        padding: 0 10px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #fff !important;
+        color: #0f172a !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    #tablePpPlanning_wrapper .dataTables_paginate .page-item.active .page-link,
+    #tablePpPlanning_wrapper .dataTables_paginate .paginate_button.current .page-link,
+    #tablePpPlanning_wrapper .dataTables_paginate .paginate_button.current,
+    #tablePpJob_wrapper .dataTables_paginate .page-item.active .page-link,
+    #tablePpJob_wrapper .dataTables_paginate .paginate_button.current .page-link,
+    #tablePpJob_wrapper .dataTables_paginate .paginate_button.current,
+    #tablePpBahan_wrapper .dataTables_paginate .page-item.active .page-link,
+    #tablePpBahan_wrapper .dataTables_paginate .paginate_button.current .page-link,
+    #tablePpBahan_wrapper .dataTables_paginate .paginate_button.current,
+    #tablePpHistori_wrapper .dataTables_paginate .page-item.active .page-link,
+    #tablePpHistori_wrapper .dataTables_paginate .paginate_button.current .page-link,
+    #tablePpHistori_wrapper .dataTables_paginate .paginate_button.current {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border-color: #2563eb !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25) !important;
     }
 
     /* Modal Buat PP */
@@ -1278,7 +1995,7 @@
             </div>
         </div>
 
-        <div class="d-flex mb-3">
+        <div class="pp-folder-topbar">
             <ul class="nav custom-premium-tabs" id="pp-main-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active d-flex align-items-center gap-2" id="pp-tab-planning" data-bs-toggle="tab"
@@ -1315,30 +2032,55 @@
             <div class="tab-pane fade show active" id="pp-pane-planning" role="tabpanel">
                 <div class="card card-table mb-2">
                     <div class="pp-filter-box">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-xl-5 col-md-6">
-                                <label for="pp_filter_search">Cari</label>
-                                <input type="text" class="form-control" id="pp_filter_search"
-                                    placeholder="Kode / produk / SKU…" autocomplete="off">
+                        <div class="pp-cmd-bar">
+                            <div class="pp-cmd-seg pp-cmd-seg--search">
+                                <i class="fe fe-search pp-cmd-ic"></i>
+                                <input type="text" class="form-control pp-cmd-input" id="pp_filter_search"
+                                    placeholder="Cari kode produksi, produk, atau SKU…" autocomplete="off" aria-label="Cari">
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_filter_status">Status</label>
-                                <select class="form-select" id="pp_filter_status">
+                            <div class="pp-cmd-seg pp-cmd-seg--status">
+                                <div class="pp-filter-dd" data-pp-dd="#pp_filter_status">
+                                    <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="pp-filter-dd-left">
+                                            <i class="fe fe-sliders"></i>
+                                            <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
+                                            <span class="pp-filter-dd-label">Semua Status</span>
+                                        </span>
+                                        <i class="fe fe-chevron-down pp-filter-dd-chev"></i>
+                                    </button>
+                                    <div class="pp-filter-dd-menu" role="listbox">
+                                        <button type="button" class="pp-filter-dd-item is-selected" data-val="" data-dot="#64748b" data-label="Semua Status">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#64748b;"></span> Semua Status</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="draft" data-dot="#ea580c" data-label="Draft">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#ea580c;"></span> Draft</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="released" data-dot="#2563eb" data-label="Released to Production">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#2563eb;"></span> Released to Production</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="inprod" data-dot="#0284c7" data-label="In Production">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#0284c7;"></span> In Production</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <select class="form-select d-none" id="pp_filter_status" aria-hidden="true" tabindex="-1">
                                     <option value="" selected>Semua</option>
                                     <option value="draft">Draft</option>
                                     <option value="released">Released to Production</option>
                                     <option value="inprod">In Production</option>
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-md-6">
-                                <label for="pp_filter_date">Tanggal</label>
-                                <div class="cal-icon cal-icon-info">
-                                    <input type="text" class="form-control" id="pp_filter_date" placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly>
-                                </div>
+                            <div class="pp-cmd-seg pp-cmd-seg--date">
+                                <span class="pp-date-badge"><i class="fe fe-calendar"></i></span>
+                                <input type="text" class="form-control pp-cmd-date-input" id="pp_filter_date"
+                                    placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly aria-label="Tanggal">
                             </div>
-                            <div class="col-xl-2 col-md-12">
-                                <label class="d-none d-md-block opacity-0 user-select-none" aria-hidden="true">&nbsp;</label>
-                                <button type="button" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1" id="pp_filter_clear">
+                            <div class="pp-cmd-seg pp-cmd-seg--reset">
+                                <button type="button" class="btn btn-outline-secondary pp-reset-btn" id="pp_filter_clear">
                                     <i class="fe fe-rotate-ccw"></i> Reset
                                 </button>
                             </div>
@@ -1397,38 +2139,55 @@
             <div class="tab-pane fade" id="pp-pane-job" role="tabpanel">
                 <div class="card card-table mb-2">
                     <div class="pp-filter-box">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-xl-4 col-md-6">
-                                <label for="pp_job_filter_product">Produk</label>
-                                <input type="text" class="form-control" id="pp_job_filter_product"
-                                    placeholder="Kode / produk / SKU…" autocomplete="off">
+                        <div class="pp-cmd-bar">
+                            <div class="pp-cmd-seg pp-cmd-seg--search">
+                                <i class="fe fe-search pp-cmd-ic"></i>
+                                <input type="text" class="form-control pp-cmd-input" id="pp_job_filter_product"
+                                    placeholder="Cari kode WO, produk, atau SKU…" autocomplete="off" aria-label="Produk">
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_job_filter_supervisor">PIC</label>
-                                <select class="form-select" id="pp_job_filter_supervisor">
+                            <div class="pp-cmd-seg pp-cmd-seg--select2">
+                                <select class="form-select" id="pp_job_filter_supervisor" aria-label="PIC">
                                     <option value=""></option>
                                 </select>
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_job_filter_status">Status</label>
-                                <select class="form-select" id="pp_job_filter_status">
+                            <div class="pp-cmd-seg pp-cmd-seg--status">
+                                <div class="pp-filter-dd" data-pp-dd="#pp_job_filter_status">
+                                    <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="pp-filter-dd-left">
+                                            <i class="fe fe-sliders"></i>
+                                            <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
+                                            <span class="pp-filter-dd-label">Semua (aktif)</span>
+                                        </span>
+                                        <i class="fe fe-chevron-down pp-filter-dd-chev"></i>
+                                    </button>
+                                    <div class="pp-filter-dd-menu" role="listbox">
+                                        <button type="button" class="pp-filter-dd-item is-selected" data-val="" data-dot="#64748b" data-label="Semua (aktif)">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#64748b;"></span> Semua (aktif)</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="inprod" data-dot="#0284c7" data-label="In Production">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#0284c7;"></span> In Production</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="done" data-dot="#16a34a" data-label="Completed">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#16a34a;"></span> Completed</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <select class="form-select d-none" id="pp_job_filter_status" aria-hidden="true" tabindex="-1">
                                     <option value="" selected>Semua (aktif)</option>
                                     <option value="inprod">In Production</option>
                                     <option value="done">Completed</option>
                                 </select>
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_job_filter_date">Tanggal</label>
-                                <div class="cal-icon cal-icon-info">
-                                    <input type="text" class="form-control" id="pp_job_filter_date"
-                                        placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly>
-                                </div>
+                            <div class="pp-cmd-seg pp-cmd-seg--date">
+                                <span class="pp-date-badge"><i class="fe fe-calendar"></i></span>
+                                <input type="text" class="form-control pp-cmd-date-input" id="pp_job_filter_date"
+                                    placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly aria-label="Tanggal">
                             </div>
-                            <div class="col-xl-2 col-md-12">
-                                <label class="d-none d-md-block opacity-0 user-select-none" aria-hidden="true">&nbsp;</label>
-                                <button type="button"
-                                    class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
-                                    id="pp_job_filter_clear">
+                            <div class="pp-cmd-seg pp-cmd-seg--reset">
+                                <button type="button" class="btn btn-outline-secondary pp-reset-btn" id="pp_job_filter_clear">
                                     <i class="fe fe-rotate-ccw"></i> Reset
                                 </button>
                             </div>
@@ -1480,39 +2239,55 @@
             <div class="tab-pane fade" id="pp-pane-bahan" role="tabpanel">
                 <div class="card card-table mb-2">
                     <div class="pp-filter-box">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-xl-3 col-md-6">
-                                <label for="pp_bahan_filter_wo">Work Order</label>
-                                <select class="form-select" id="pp_bahan_filter_wo">
+                        <div class="pp-cmd-bar">
+                            <div class="pp-cmd-seg pp-cmd-seg--select2-grow">
+                                <select class="form-select" id="pp_bahan_filter_wo" aria-label="Work Order">
                                     <option value=""></option>
                                 </select>
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_bahan_filter_pic">PIC</label>
-                                <select class="form-select" id="pp_bahan_filter_pic">
+                            <div class="pp-cmd-seg pp-cmd-seg--select2-grow">
+                                <select class="form-select" id="pp_bahan_filter_pic" aria-label="PIC">
                                     <option value=""></option>
                                 </select>
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_bahan_filter_stage">Status</label>
-                                <select class="form-select" id="pp_bahan_filter_stage">
+                            <div class="pp-cmd-seg pp-cmd-seg--status">
+                                <div class="pp-filter-dd" data-pp-dd="#pp_bahan_filter_stage">
+                                    <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="pp-filter-dd-left">
+                                            <i class="fe fe-sliders"></i>
+                                            <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
+                                            <span class="pp-filter-dd-label">Semua Status</span>
+                                        </span>
+                                        <i class="fe fe-chevron-down pp-filter-dd-chev"></i>
+                                    </button>
+                                    <div class="pp-filter-dd-menu" role="listbox">
+                                        <button type="button" class="pp-filter-dd-item is-selected" data-val="" data-dot="#64748b" data-label="Semua Status">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#64748b;"></span> Semua Status</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="awaiting_qc" data-dot="#0284c7" data-label="Menunggu QC">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#0284c7;"></span> Menunggu QC</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                        <button type="button" class="pp-filter-dd-item" data-val="awaiting_ops" data-dot="#eab308" data-label="Menunggu Kepala Ops">
+                                            <span class="pp-filter-dd-item-left"><span class="pp-filter-dd-dot" style="background:#eab308;"></span> Menunggu Kepala Ops</span>
+                                            <i class="fe fe-check pp-filter-dd-check"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <select class="form-select d-none" id="pp_bahan_filter_stage" aria-hidden="true" tabindex="-1">
                                     <option value="" selected>Semua</option>
                                     <option value="awaiting_qc">Menunggu QC</option>
                                     <option value="awaiting_ops">Menunggu Kepala Ops</option>
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-md-6">
-                                <label for="pp_bahan_filter_date">Tanggal</label>
-                                <div class="cal-icon cal-icon-info">
-                                    <input type="text" class="form-control" id="pp_bahan_filter_date"
-                                        placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly>
-                                </div>
+                            <div class="pp-cmd-seg pp-cmd-seg--date">
+                                <span class="pp-date-badge"><i class="fe fe-calendar"></i></span>
+                                <input type="text" class="form-control pp-cmd-date-input" id="pp_bahan_filter_date"
+                                    placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly aria-label="Tanggal">
                             </div>
-                            <div class="col-xl-2 col-md-12">
-                                <label class="d-none d-md-block opacity-0 user-select-none" aria-hidden="true">&nbsp;</label>
-                                <button type="button"
-                                    class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
-                                    id="pp_bahan_filter_clear">
+                            <div class="pp-cmd-seg pp-cmd-seg--reset">
+                                <button type="button" class="btn btn-outline-secondary pp-reset-btn" id="pp_bahan_filter_clear">
                                     <i class="fe fe-rotate-ccw"></i> Reset
                                 </button>
                             </div>
@@ -1560,30 +2335,24 @@
             <div class="tab-pane fade" id="pp-pane-histori" role="tabpanel">
                 <div class="card card-table mb-2">
                     <div class="pp-filter-box">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-xl-5 col-md-6">
-                                <label for="pp_histori_filter_product">Produk</label>
-                                <input type="text" class="form-control" id="pp_histori_filter_product"
-                                    placeholder="Kode / produk / SKU…" autocomplete="off">
+                        <div class="pp-cmd-bar">
+                            <div class="pp-cmd-seg pp-cmd-seg--search">
+                                <i class="fe fe-search pp-cmd-ic"></i>
+                                <input type="text" class="form-control pp-cmd-input" id="pp_histori_filter_product"
+                                    placeholder="Cari kode produksi, produk, atau SKU…" autocomplete="off" aria-label="Produk">
                             </div>
-                            <div class="col-xl-2 col-md-6">
-                                <label for="pp_histori_filter_supervisor">Supervisor</label>
-                                <select class="form-select" id="pp_histori_filter_supervisor">
+                            <div class="pp-cmd-seg pp-cmd-seg--select2">
+                                <select class="form-select" id="pp_histori_filter_supervisor" aria-label="Supervisor">
                                     <option value=""></option>
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-md-6">
-                                <label for="pp_histori_filter_date">Tanggal Selesai</label>
-                                <div class="cal-icon cal-icon-info">
-                                    <input type="text" class="form-control" id="pp_histori_filter_date"
-                                        placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly>
-                                </div>
+                            <div class="pp-cmd-seg pp-cmd-seg--date">
+                                <span class="pp-date-badge"><i class="fe fe-calendar"></i></span>
+                                <input type="text" class="form-control pp-cmd-date-input" id="pp_histori_filter_date"
+                                    placeholder="DD-MM-YYYY — DD-MM-YYYY" readonly aria-label="Tanggal Selesai">
                             </div>
-                            <div class="col-xl-2 col-md-12">
-                                <label class="d-none d-md-block opacity-0 user-select-none" aria-hidden="true">&nbsp;</label>
-                                <button type="button"
-                                    class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
-                                    id="pp_histori_filter_clear">
+                            <div class="pp-cmd-seg pp-cmd-seg--reset">
+                                <button type="button" class="btn btn-outline-secondary pp-reset-btn" id="pp_histori_filter_clear">
                                     <i class="fe fe-rotate-ccw"></i> Reset
                                 </button>
                             </div>
@@ -2112,6 +2881,22 @@
     #modalViewPlanning #pp-view-items-table {
         width: 100%;
         margin-bottom: 0;
+    }
+    /* Fix hover di #pp-view-items-table agar halus & tidak merusak sel rowspan */
+    #modalViewPlanning #pp-view-items-table {
+        --bs-table-hover-bg: transparent !important;
+        --bs-table-accent-bg: transparent !important;
+    }
+    #modalViewPlanning #pp-view-items-table > tbody > tr > td {
+        background-color: #ffffff;
+        box-shadow: none !important;
+        transition: background-color 0.14s ease;
+    }
+    #modalViewPlanning #pp-view-items-table > tbody > tr:not(.pp-row-stock-short):hover > td:not([rowspan]) {
+        background-color: #f8fbff !important;
+    }
+    #modalViewPlanning #pp-view-items-table > tbody > tr:not(.pp-row-stock-short):hover > td[rowspan] {
+        background-color: #ffffff !important;
     }
     #modalViewPlanning .pp-rel-table > thead > tr > th,
     #modalViewPlanning #pp-view-items-table > thead > tr > th {
@@ -2858,4 +3643,78 @@
 </script>
 <script src="{{ asset('Custom_js/Backoffice/Production/WorkOrders.js') }}?v={{ time() }}"></script>
 <script src="{{ asset('Custom_js/Backoffice/Production/Production_Planning.js') }}?v={{ time() }}"></script>
+<script>
+    (function () {
+        function syncPpDd($dd) {
+            var targetSel = $dd.attr('data-pp-dd');
+            if (!targetSel) return;
+            var $sel = $(targetSel);
+            if (!$sel.length) return;
+            var val = String($sel.val() || '');
+            var $match = $dd.find('.pp-filter-dd-item').filter(function () {
+                return String($(this).attr('data-val') || '') === val;
+            }).first();
+            if (!$match.length) $match = $dd.find('.pp-filter-dd-item').first();
+            $dd.find('.pp-filter-dd-item').removeClass('is-selected');
+            $match.addClass('is-selected');
+            $dd.find('.pp-filter-dd-label').text($match.attr('data-label') || $.trim($match.text()));
+            var dot = $match.attr('data-dot') || '#64748b';
+            $dd.find('.pp-filter-dd-trigger .pp-filter-dd-dot').css('background', dot);
+        }
+
+        function syncAllPpDd() {
+            $('.pp-filter-dd').each(function () { syncPpDd($(this)); });
+        }
+
+        $(document).on('click', '.pp-filter-dd-trigger', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $dd = $(this).closest('.pp-filter-dd');
+            var willOpen = !$dd.hasClass('is-open');
+            $('.pp-filter-dd.is-open').not($dd).removeClass('is-open').find('.pp-filter-dd-trigger').attr('aria-expanded', 'false');
+            $dd.toggleClass('is-open', willOpen);
+            $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        $(document).on('click', '.pp-filter-dd-item', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $item = $(this);
+            var $dd = $item.closest('.pp-filter-dd');
+            var targetSel = $dd.attr('data-pp-dd');
+            var val = $item.attr('data-val');
+            $dd.removeClass('is-open').find('.pp-filter-dd-trigger').attr('aria-expanded', 'false');
+            if (targetSel && $(targetSel).length) {
+                $(targetSel).val(val).trigger('change');
+            }
+            syncPpDd($dd);
+        });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.pp-filter-dd').length) {
+                $('.pp-filter-dd.is-open').removeClass('is-open').find('.pp-filter-dd-trigger').attr('aria-expanded', 'false');
+            }
+        });
+
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') {
+                $('.pp-filter-dd.is-open').removeClass('is-open').find('.pp-filter-dd-trigger').attr('aria-expanded', 'false');
+            }
+        });
+
+        $(document).on('change', '#pp_filter_status, #pp_job_filter_status, #pp_bahan_filter_stage', function () {
+            var id = '#' + this.id;
+            $('.pp-filter-dd[data-pp-dd="' + id + '"]').each(function () { syncPpDd($(this)); });
+        });
+
+        $(document).on('click', '#pp_filter_clear, #pp_job_filter_clear, #pp_bahan_filter_clear', function () {
+            setTimeout(syncAllPpDd, 0);
+        });
+
+        $(function () {
+            setTimeout(syncAllPpDd, 50);
+            setTimeout(syncAllPpDd, 300);
+        });
+    })();
+</script>
 @endsection

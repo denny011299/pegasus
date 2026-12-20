@@ -20,16 +20,14 @@ var ppViewAssignSnapshot = null;
 var ppViewAssignEditMode = false;
 var ppLoadXhr = null;
 
-/**
- * Live PP via Reverb/Echo (bukan poll). Fallback poll hanya jika WS gagal connect.
- * Pause hanya modal / Select2 / datepicker / ketik filter — jangan hover.
- */
+// Poll until Reverb acknowledges the channel. Keep a slower check for missed pushes.
 var ppLiveStamp = null;
-var ppLivePendingStamp = null;
+var ppLivePending = false;
 var ppLiveXhr = null;
 var ppLiveTimer = null;
-var ppLiveWs = false;
+var ppLiveRetry = null;
 var PP_LIVE_INTERVAL_MS = 2000;
+var PP_LIVE_WATCHDOG_MS = 30000;
 /** Soft reload: jangan skeleton penuh (hindari “lompat” halaman). */
 var ppReloadSoft = false;
 var ppLiveUiPaused = false;
@@ -718,20 +716,7 @@ function ppBindLiveUiPause() {
                 ppLiveUiPauseTimer = setTimeout(function () {
                     ppLiveUiPaused = false;
                     ppLiveUiPauseTimer = null;
-                    if (
-                        ppLivePendingStamp &&
-                        ppLivePendingStamp !== ppLiveStamp &&
-                        !ppLiveBusyUi()
-                    ) {
-                        if (ppLivePendingStamp === "ws" && ppLiveWs) {
-                            ppLivePendingStamp = null;
-                            ppLiveOnPush();
-                        } else {
-                            ppLiveStamp = ppLivePendingStamp;
-                            ppLivePendingStamp = null;
-                            ppLiveSoftReloadActive();
-                        }
-                    }
+                    ppFlushLiveReload();
                 }, 600);
             }
         )
@@ -744,6 +729,7 @@ function ppBindLiveUiPause() {
                 ppLiveUiPauseTimer = setTimeout(function () {
                     ppLiveUiPaused = false;
                     ppLiveUiPauseTimer = null;
+                    ppFlushLiveReload();
                 }, 1200);
             }
         );
@@ -755,161 +741,79 @@ function ppLiveBusyUi() {
     if (ppLiveUiPaused) return true;
     if ($(".modal.show").length) return true;
     if ($(".select2-container--open").length) return true;
+    if ($(".pp-filter-dd.is-open").length) return true;
     if ($(".daterangepicker:visible").length) return true;
     if (typeof woBusy !== "undefined" && woBusy) return true;
     return false;
 }
 
-function ppLiveSoftReloadActive() {
-    var active = $(".tab-pane.active").attr("id") || $(".tab-pane.show.active").attr("id");
-    if (active === "pp-pane-job") {
-        refreshPpJobTable(true);
-    } else if (active === "pp-pane-bahan") {
-        if (typeof refreshPpBahanTable === "function") refreshPpBahanTable(true);
-    } else if (active === "pp-pane-histori") {
-        refreshPpHistoriTable(true);
-    } else {
-        refreshPpTable(true);
+function ppQueueLiveReload(delay) {
+    ppLivePending = true;
+    if (!ppLiveRetry) ppLiveRetry = setTimeout(ppFlushLiveReload, delay || 150);
+}
+
+function ppFlushLiveReload() {
+    clearTimeout(ppLiveRetry);
+    ppLiveRetry = null;
+    if (!ppLivePending || document.hidden) return;
+    // Wait for the current draw, rather than canceling pagination or an in-flight filter.
+    var busy = [ppLoadXhr, ppJobLoadXhr, ppBahanLoadXhr, ppHistoriLoadXhr, _ppStageXhr]
+        .some(function (xhr) { return xhr && xhr.readyState > 0 && xhr.readyState < 4; });
+    if (busy || ppLiveBusyUi()) {
+        ppQueueLiveReload(400);
+        return;
     }
-    if (typeof refreshPpStageMiniTables === "function") {
-        refreshPpStageMiniTables();
-    }
+    ppLivePending = false;
+    // The planning response owns the date-filtered KPIs. Other tabs own their
+    // own filtered badges once initialized. Unopened tables stay lazy.
+    refreshPpTable(true);
+    if (ppJobTable) refreshPpJobTable(true);
+    if (ppBahanTable) refreshPpBahanTable(true);
+    if (ppHistoriTable) refreshPpHistoriTable(true);
 }
 
 function ppLiveTick() {
-    if (ppLiveBusyUi()) return;
-    // Stamp tertunda saat busy → apply soft reload dulu
-    if (ppLivePendingStamp && ppLivePendingStamp !== ppLiveStamp) {
-        ppLiveStamp = ppLivePendingStamp;
-        ppLivePendingStamp = null;
-        ppLiveSoftReloadActive();
-        return;
-    }
-    if (ppLiveXhr && ppLiveXhr.readyState !== 4) return;
+    if (document.hidden || (ppLiveXhr && ppLiveXhr.readyState !== 4)) return;
     ppLiveXhr = $.ajax({
         url: "/getProductionPlanningLive",
         method: "get",
+        dataType: "json",
+        timeout: 10000,
         cache: false,
         success: function (res) {
-            if (!res) return;
-            // Badge ACC Bahan + KPI dari live (tanpa tunggu reload tabel).
-            if (res.tabs && res.tabs.bahan != null) {
-                applyPpTabBadges({ bahan: res.tabs.bahan });
-            } else if (res.counts && res.counts.bahan_pending != null) {
-                applyPpTabBadges({ bahan: res.counts.bahan_pending });
-            }
-            if (res.counts) {
-                applyPpCounts(res.counts, res.tabs);
-            }
-            var stamp = res.stamp || "";
-            if (ppLiveStamp === null) {
-                ppLiveStamp = stamp;
-                if (typeof refreshPpStageMiniTables === "function") {
-                    refreshPpStageMiniTables();
-                }
-                return;
-            }
-            if (stamp === ppLiveStamp) return;
-            if (ppLiveBusyUi()) {
-                ppLivePendingStamp = stamp;
-                return;
-            }
-            ppLiveStamp = stamp;
-            ppLivePendingStamp = null;
-            ppLiveSoftReloadActive();
-        },
-        error: function () {
-            /* diam — polling berikutnya */
+            if (!res || !res.stamp) return;
+            if (ppLiveStamp !== res.stamp) ppQueueLiveReload();
+            ppLiveStamp = res.stamp;
         },
     });
 }
 
-/** Satu fetch ringan untuk badge/KPI + soft reload tabel — dipicu event WS. */
-function ppLiveOnPush() {
-    if (ppLiveBusyUi()) {
-        ppLivePendingStamp = "ws";
-        return;
-    }
-    if (ppLivePendingStamp === "ws") ppLivePendingStamp = null;
-    if (ppLiveXhr && ppLiveXhr.readyState !== 4) {
-        try {
-            ppLiveXhr.abort();
-        } catch (e) { /* ignore */ }
-    }
-    ppLiveXhr = $.ajax({
-        url: "/getProductionPlanningLive",
-        method: "get",
-        cache: false,
-        success: function (res) {
-            if (!res) {
-                ppLiveSoftReloadActive();
-                return;
-            }
-            if (res.tabs && res.tabs.bahan != null) {
-                applyPpTabBadges({ bahan: res.tabs.bahan });
-            } else if (res.counts && res.counts.bahan_pending != null) {
-                applyPpTabBadges({ bahan: res.counts.bahan_pending });
-            }
-            if (res.counts) {
-                applyPpCounts(res.counts, res.tabs);
-            }
-            if (res.stamp) ppLiveStamp = res.stamp;
-            ppLiveSoftReloadActive();
-        },
-        error: function () {
-            ppLiveSoftReloadActive();
-        },
-    });
-}
-
-function startPpLivePolling() {
-    if (ppLiveTimer) return;
-    ppLiveTick();
-    ppLiveTimer = setInterval(ppLiveTick, PP_LIVE_INTERVAL_MS);
+function ppSetLiveConnection(ready) {
+    clearInterval(ppLiveTimer);
+    ppLiveTimer = setInterval(ppLiveTick, ready ? PP_LIVE_WATCHDOG_MS : PP_LIVE_INTERVAL_MS);
+    // Reconcile changes made during connection setup or disconnection.
+    if (ready) ppQueueLiveReload();
+    else ppLiveTick();
 }
 
 function startPpLive() {
+    if (ppLiveTimer) return;
     ppBindLiveUiPause();
-    $(
-        "#tablePpPlanning-wrap, #tablePpJob-wrap, #tablePpBahan-wrap, #tablePpHistori-wrap"
-    ).removeClass("is-loading");
-
+    ppSetLiveConnection(false);
     var wh = Number(window.PEGASUS_WAREHOUSE_ID) || 0;
-    var ok =
-        window.PpLive &&
-        PpLive.subscribe(wh, function () {
-            if (ppLiveBusyUi()) {
-                ppLivePendingStamp = "ws";
-                return;
-            }
-            ppLiveOnPush();
-        });
-
-    ppLiveWs = !!ok;
-    if (ok) {
-        // Snapshot awal badge/KPI sekali; selanjutnya hanya push WS.
-        ppLiveOnPush();
-        document.addEventListener("visibilitychange", function () {
-            if (!document.hidden && ppLivePendingStamp === "ws" && !ppLiveBusyUi()) {
-                ppLiveOnPush();
-            }
-        });
-        return;
+    if (window.PpLive && wh) {
+        window.PpLive.subscribe(wh, function () { ppQueueLiveReload(); }, ppSetLiveConnection);
     }
-
-    console.warn("PpLive: Reverb/Echo tidak siap — fallback poll sementara");
-    startPpLivePolling();
-    document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) ppLiveTick();
+    $(document).on("hidden.bs.modal.ppLive select2:close.ppLive hide.daterangepicker.ppLive", function () {
+        if (ppLivePending) ppQueueLiveReload();
     });
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) ppQueueLiveReload();
+    });
+    window.addEventListener("online", function () { ppQueueLiveReload(); });
 }
 
-/**
- * KPI kartu atas (global, tanpa filter tanggal).
- * Badge nav-tab JANGAN diisi dari sini — ikut recordsFiltered tiap tabel
- * supaya sinkron dengan filter. Hanya badge "bahan" dari live (belum filter tanggal).
- */
-function applyPpCounts(counts, tabs) {
+function applyPpCounts(counts) {
     if (!counts) return;
     $("#pp-summary-cards").removeClass("is-loading");
     $('[data-pp-sum="draft"]').text(ppFormatNumber(counts.draft || 0));
@@ -930,14 +834,7 @@ function applyPpCounts(counts, tabs) {
                 (counts.done || 0)
         )
     );
-    // Bahan: badge dari response list (ikut filter tanggal shared)
-    var bahan =
-        tabs && tabs.bahan != null
-            ? tabs.bahan
-            : counts.bahan_pending != null
-              ? counts.bahan_pending
-              : null;
-    if (bahan != null) applyPpTabBadges({ bahan: bahan });
+
 }
 
 function getPpListExtraParams(stage) {
@@ -995,7 +892,7 @@ function ppDtSoftReload(table) {
 function refreshPpTable(soft) {
     if (!ppTable) return;
     // Soft/hard: stage board harus ikut mirror daftar Planning
-        window._ppStageMiniLoaded = false;
+    window._ppStageMiniLoaded = false;
     if (soft) {
         // Soft: tanpa skeleton / is-loading agar tombol aksi tetap bisa diklik
         $("#tablePpPlanning-wrap").removeClass("dt-pending is-loading").addClass("dt-ready");
@@ -1065,6 +962,7 @@ function ppFetchStageMiniTables() {
         } catch (e) { /* ignore */ }
     }
     _ppStageXhr = $.ajax({
+        timeout: 30000,
         url: "/getProductionPlanningStageCards",
         method: "get",
         cache: false,
@@ -1099,6 +997,7 @@ function ppFetchStageMiniTables() {
         },
         error: function (err) {
             if (err && err.statusText === "abort") return;
+            if (!err.status || err.status >= 500) ppQueueLiveReload(5000);
             [
                 "tablePpReleased-wrap",
                 "tablePpWorkOrder-wrap",
@@ -1163,7 +1062,8 @@ function inisialisasiPp() {
         lengthMenu: [5, 10, 25, 50, 100],
         searching: false,
         info: true,
-        order: [],
+        order: [[0, "desc"]],
+        orderMulti: false,
         sDom: "fBtlpi",
         language: {
             processing:
@@ -1191,18 +1091,20 @@ function inisialisasiPp() {
             });
             delete payload.q;
             ppLoadXhr = $.ajax({
+                timeout: 30000,
                 url: "/getProductionPlanning",
                 method: "get",
                 data: payload,
                 success: function (json) {
-                    applyPpCounts(json.counts, json.tabs);
-                    applyPpTabBadges({
-                        planning: json.recordsFiltered || 0,
-                        job: (json.counts && json.counts.wo_active) || 0,
-                        histori: (json.counts && json.counts.done) || 0,
-                        bahan: (json.counts && json.counts.bahan_pending) || 0,
-                    });
-                    if (json.stamp) ppLiveStamp = json.stamp;
+                    applyPpCounts(json.counts);
+                    var badges = { planning: json.recordsFiltered || 0 };
+                    if (json.tabs) {
+                        if (!ppJobTable) badges.job = json.tabs.job;
+                        if (!ppHistoriTable) badges.histori = json.tabs.histori;
+                        if (!ppBahanTable) badges.bahan = json.tabs.bahan;
+                    }
+                    applyPpTabBadges(badges);
+                    if (ppLiveStamp === null && json.stamp) ppLiveStamp = json.stamp;
                     PP_DATA = Array.isArray(json.data) ? json.data : [];
                     $("#pp_table_count").text(
                         (json.recordsFiltered || 0) + " Planning"
@@ -1225,6 +1127,7 @@ function inisialisasiPp() {
                 error: function (err) {
                     ppReloadSoft = false;
                     if (err && err.statusText === "abort") return;
+                    if (!err.status || err.status >= 500) ppQueueLiveReload(5000);
                     $("#pp-summary-cards").removeClass("is-loading");
                     if (typeof handlePermissionError === "function" && handlePermissionError(err)) {
                     hidePpSkeleton();
@@ -1757,7 +1660,8 @@ function inisialisasiPpJob() {
         lengthMenu: [5, 10, 25, 50, 100],
         searching: false,
         info: true,
-        order: [],
+        order: [[0, "desc"]],
+        orderMulti: false,
         sDom: "fBtlpi",
         language: {
             processing:
@@ -1778,8 +1682,8 @@ function inisialisasiPpJob() {
             if (ppJobLoadXhr && ppJobLoadXhr.readyState !== 4) ppJobLoadXhr.abort();
             // Pagination/filter: soft loading (bukan skeleton penuh) — terasa lebih cepat
             if (!ppJobTableReady) {
-            showPpJobSkeleton();
-            } else {
+                showPpJobSkeleton();
+            } else if (!ppReloadSoft) {
                 $("#tablePpJob-wrap")
                     .removeClass("dt-pending")
                     .addClass("dt-ready is-loading");
@@ -1787,6 +1691,7 @@ function inisialisasiPpJob() {
             var state = $("#pp_job_filter_status").val() || "";
             var productQ = String($("#pp_job_filter_product").val() || "").trim();
             var payload = $.extend({}, dtData, {
+                pp_table: "job",
                 active_only: state ? 0 : 1,
                 state: state || undefined,
                 date_from: ppJobFilterDateStart || "",
@@ -1798,6 +1703,7 @@ function inisialisasiPpJob() {
             });
             payload.search = $.extend({}, dtData.search || {}, { value: productQ });
             ppJobLoadXhr = $.ajax({
+                timeout: 30000,
                 url: "/getProductionWorkOrders",
                 method: "get",
                 data: payload,
@@ -1813,6 +1719,7 @@ function inisialisasiPpJob() {
                 error: function (err) {
                     ppReloadSoft = false;
                     if (err && err.statusText === "abort") return;
+                    if (!err.status || err.status >= 500) ppQueueLiveReload(5000);
                     if (typeof handlePermissionError === "function" && handlePermissionError(err)) {
                     hidePpJobSkeleton();
                         return;
@@ -2047,7 +1954,8 @@ function inisialisasiPpBahan() {
         lengthMenu: [5, 10, 25, 50],
         searching: false,
         info: true,
-        order: [],
+        order: [[0, "desc"]],
+        orderMulti: false,
         sDom: "fBtlpi",
         language: {
             processing:
@@ -2068,9 +1976,11 @@ function inisialisasiPpBahan() {
             if (ppBahanLoadXhr && ppBahanLoadXhr.readyState !== 4) ppBahanLoadXhr.abort();
             if (!ppReloadSoft) showPpBahanSkeleton();
             ppBahanLoadXhr = $.ajax({
+                timeout: 30000,
                 url: "/getProductionPendingMaterials",
                 method: "get",
                 data: $.extend({}, dtData, {
+                    pp_table: "bahan",
                     stage: $("#pp_bahan_filter_stage").val() || "",
                     date_from: ppFilterDateStart || "",
                     date_to: ppFilterDateEnd || "",
@@ -2089,6 +1999,7 @@ function inisialisasiPpBahan() {
                 error: function (err) {
                     ppReloadSoft = false;
                     if (err && err.statusText === "abort") return;
+                    if (!err.status || err.status >= 500) ppQueueLiveReload(5000);
                     if (typeof handlePermissionError === "function" && handlePermissionError(err)) {
                         hidePpBahanSkeleton();
                         return;
@@ -2185,7 +2096,8 @@ function inisialisasiPpHistori() {
         lengthMenu: [10, 25, 50, 100],
         searching: false,
         info: true,
-        order: [],
+        order: [[0, "desc"]],
+        orderMulti: false,
         sDom: "fBtlpi",
         language: {
             processing:
@@ -2211,14 +2123,15 @@ function inisialisasiPpHistori() {
                 value: extraH.q || "",
             });
             delete payloadH.q;
+            payloadH.pp_table = "histori";
+            payloadH.skip_metrics = 1;
             ppHistoriLoadXhr = $.ajax({
+                timeout: 30000,
                 url: "/getProductionPlanning",
                 method: "get",
                 data: payloadH,
                 success: function (json) {
-                    applyPpCounts(json.counts, json.tabs);
                     applyPpTabBadges({ histori: json.recordsFiltered || 0 });
-                    if (json.stamp) ppLiveStamp = json.stamp;
                     callback({
                         draw: json.draw,
                         recordsTotal: json.recordsTotal || 0,
@@ -2229,6 +2142,7 @@ function inisialisasiPpHistori() {
                 error: function (err) {
                     ppReloadSoft = false;
                     if (err && err.statusText === "abort") return;
+                    if (!err.status || err.status >= 500) ppQueueLiveReload(5000);
                     if (typeof handlePermissionError === "function" && handlePermissionError(err)) {
                     hidePpHistoriSkeleton();
                         return;

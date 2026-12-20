@@ -655,6 +655,25 @@ class ProductionPlanning extends Model
         self::whereIn('production_planning_id', $ids->all())->update(['pp_status' => 'done']);
     }
 
+    private static function completionDateSql(): string
+    {
+        return '(SELECT DATE(MAX(COALESCE(wo.production_completed_at, wo.closed_at)))
+            FROM production_work_orders wo
+            WHERE wo.production_planning_id = production_plannings.production_planning_id
+              AND wo.status = 1)';
+    }
+
+    private static function filterCompletionDate($query, ?string $from, ?string $to): void
+    {
+        $completed = self::completionDateSql();
+        if ($from) {
+            $query->whereRaw($completed.' >= ?', [$from]);
+        }
+        if ($to) {
+            $query->whereRaw($completed.' <= ?', [$to]);
+        }
+    }
+
     function paginateList(array $data): array
     {
         $dt = DataTableParams::from($data);
@@ -708,31 +727,8 @@ class ProductionPlanning extends Model
             } catch (\Throwable $e) {
             }
         }
-        if ($filterByCompletion && ($dateFrom || $dateTo)) {
-            $scope->whereRaw(
-                '(SELECT DATE(MAX(COALESCE(wo.production_completed_at, wo.closed_at)))
-                  FROM production_work_orders wo
-                  WHERE wo.production_planning_id = production_plannings.production_planning_id
-                    AND wo.status = 1) IS NOT NULL'
-            );
-            if ($dateFrom) {
-                $scope->whereRaw(
-                    '(SELECT DATE(MAX(COALESCE(wo.production_completed_at, wo.closed_at)))
-                      FROM production_work_orders wo
-                      WHERE wo.production_planning_id = production_plannings.production_planning_id
-                        AND wo.status = 1) >= ?',
-                    [$dateFrom]
-                );
-            }
-            if ($dateTo) {
-                $scope->whereRaw(
-                    '(SELECT DATE(MAX(COALESCE(wo.production_completed_at, wo.closed_at)))
-                      FROM production_work_orders wo
-                      WHERE wo.production_planning_id = production_plannings.production_planning_id
-                        AND wo.status = 1) <= ?',
-                    [$dateTo]
-                );
-            }
+        if ($filterByCompletion) {
+            self::filterCompletionDate($scope, $dateFrom, $dateTo);
         }
         if (! empty($data['product_variant_id'])) {
             $vid = (int) $data['product_variant_id'];
@@ -812,14 +808,49 @@ class ProductionPlanning extends Model
         }
         $recordsFiltered = (clone $filtered)->count('production_planning_id');
 
-        $rows = (clone $filtered)
-            ->orderByDesc('pp_date')
+        $ordered = clone $filtered;
+        $historyTab = $stage === 'histori' && ($data['pp_table'] ?? '') === 'histori';
+        if ($historyTab) {
+            $ordered->select('production_plannings.*')->selectRaw(self::completionDateSql().' AS completed_date');
+        }
+        $sort = $stage === 'planning' || $historyTab ? ($data['order'][0] ?? []) : [];
+        $column = $sort['column'] ?? null;
+        $direction = $sort['dir'] ?? null;
+        $allowedColumns = $historyTab ? ['0', '1', '3', '4'] : ['0', '1', '3', '7'];
+        if ((! is_int($column) && ! is_string($column)) || ! in_array((string) $column, $allowedColumns, true)
+            || ! in_array($direction, ['asc', 'desc'], true)) {
+            $column = 0;
+            $direction = 'desc';
+        }
+        $key = match ((int) $column) {
+            1 => 'pp_number',
+            // Match the numeric qty returned by presentPlanningList.
+            3 => ProductionPlanningItem::selectRaw('COALESCE(SUM(qty), 0)')
+                ->whereColumn('production_planning_id', 'production_plannings.production_planning_id')
+                ->where('status', 1),
+            // History displays the supervisor of the first active planning item.
+            4 => ProductionPlanningItem::select('staffs.staff_name')
+                ->leftJoin('staffs', 'staffs.staff_id', '=', 'production_planning_items.pic_staff_id')
+                ->whereColumn('production_planning_items.production_planning_id', 'production_plannings.production_planning_id')
+                ->where('production_planning_items.status', 1)->orderBy('ppi_id')->limit(1),
+            7 => Staff::select('staff_name')
+                ->whereColumn('staff_id', 'production_plannings.created_by'),
+            default => $historyTab ? 'completed_date' : 'pp_date',
+        };
+        $rows = $ordered->orderBy($key, $direction)
             ->orderByDesc('production_planning_id')
             ->skip($dt['start'])
             ->take($dt['length'] > 0 ? $dt['length'] : 25)
             ->get();
 
         $presented = $this->presentPlanningList($rows);
+        if ($historyTab) {
+            foreach ($rows as $index => $row) {
+                $date = $row->completed_date;
+                $presented[$index]['date'] = $date ? Carbon::parse($date)->format('d M Y') : null;
+                $presented[$index]['date_iso'] = $date;
+            }
+        }
 
         if (! empty($data['skip_metrics'])) {
             return [
@@ -867,10 +898,19 @@ class ProductionPlanning extends Model
         }
         $counts['wo_active'] = (int) $woQ->count();
 
-        $live = self::liveMetrics($whId, [
-            'draft' => 0, 'released' => 0, 'work_order' => 0, 'inprod' => 0, 'done' => 0,
-        ]);
-        $counts['bahan_pending'] = (int) ($live['counts']['bahan_pending'] ?? 0);
+        // Match the date fields used by the Materials and History tables.
+        $materials = ProductionExecutionDocument::where('warehouse_id', $whId)
+            ->whereIn('type', ['material_issue', 'material_return'])
+            ->whereIn('document_status', ['awaiting_ops', 'awaiting_qc']);
+        if ($dateFrom) {
+            $materials->whereDate('created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $materials->whereDate('created_at', '<=', $dateTo);
+        }
+        $counts['bahan_pending'] = $materials->count();
+        $history = self::where('warehouse_id', $whId)->where('status', 1)->where('pp_status', 'done');
+        self::filterCompletionDate($history, $dateFrom, $dateTo);
 
         return [
             'draw' => $dt['draw'],
@@ -882,9 +922,9 @@ class ProductionPlanning extends Model
                 'planning' => $counts['draft'] + $counts['released'] + $counts['inprod'],
                 'job' => $counts['wo_active'],
                 'bahan' => $counts['bahan_pending'],
-                'histori' => $counts['done'],
+                'histori' => $history->count(),
             ],
-            'stamp' => $live['stamp'],
+            'stamp' => self::liveSummary()['stamp'],
         ];
     }
 
@@ -1042,7 +1082,17 @@ class ProductionPlanning extends Model
                 (SELECT MAX(production_work_order_id) FROM production_work_orders
                     WHERE warehouse_id = ? AND status = 1) AS wo_max_id,
                 (SELECT MAX(updated_at) FROM production_work_orders
-                    WHERE warehouse_id = ? AND status = 1) AS wo_max_at',
+                    WHERE warehouse_id = ? AND status = 1) AS wo_max_at,
+                (SELECT MAX(e.id) FROM production_execution_events e
+                    JOIN production_work_orders w ON w.production_work_order_id = e.production_work_order_id
+                    WHERE w.warehouse_id = ?) AS event_id,
+                (SELECT MAX(updated_at) FROM production_execution_documents
+                    WHERE warehouse_id = ?) AS document_at,
+                (SELECT COUNT(*) FROM production_execution_documents
+                    WHERE warehouse_id = ? AND document_status = ?) AS waiting_qc,
+                (SELECT MAX(i.updated_at) FROM production_planning_items i
+                    JOIN production_plannings p ON p.production_planning_id = i.production_planning_id
+                    WHERE p.warehouse_id = ?) AS item_at',
             [
                 $whId, 'inprod',
                 $whId, 'material_issue', 'material_return', 'awaiting_ops', 'awaiting_qc',
@@ -1050,6 +1100,7 @@ class ProductionPlanning extends Model
                 $whId,
                 $whId,
                 $whId,
+                $whId, $whId, $whId, 'awaiting_qc', $whId,
             ]
         );
 
@@ -1068,6 +1119,14 @@ class ProductionPlanning extends Model
             (string) ($meta->pp_max_at ?? ''),
             (string) ((int) ($meta->wo_max_id ?? 0)),
             (string) ($meta->wo_max_at ?? ''),
+            (string) ($meta->event_id ?? 0),
+            (string) ($meta->document_at ?? ''),
+            (string) ($meta->waiting_qc ?? 0),
+            (string) ($meta->item_at ?? ''),
+            (string) $counts['draft'],
+            (string) $counts['released'],
+            (string) $counts['work_order'],
+            (string) $counts['inprod'],
             (string) $tabs['planning'],
             (string) $tabs['job'],
             (string) $tabs['bahan'],

@@ -1,6 +1,6 @@
 /**
  * Production floor live — Laravel Echo + Reverb (bukan poll).
- * window.PpLive.subscribe(warehouseId, onChange) → true jika WS siap.
+ * window.PpLive.subscribe(warehouseId, onChange) → true jika listener terpasang. Status koneksi dikirim lewat onReady.
  */
 (function (window) {
     "use strict";
@@ -36,20 +36,39 @@
         }
     }
 
-    function subscribe(warehouseId, onChange) {
+    function subscribe(warehouseId, onChange, onReady) {
         var wh = Number(warehouseId) || 0;
         if (!wh || typeof onChange !== "function") return false;
         if (!ensureEcho()) return false;
 
         var name = "pp.warehouse." + wh;
-        if (channelCache[name]) {
-            channelCache[name].callbacks.push(onChange);
+        var entry = channelCache[name];
+        if (entry) {
+            entry.callbacks.push(onChange);
+            if (onReady) {
+                entry.statusListeners.push(onReady);
+                onReady(entry.ready);
+            }
             return true;
         }
 
         var ch = window.Echo.channel(name);
-        var entry = { channel: ch, callbacks: [onChange] };
+        entry = { callbacks: [onChange], statusListeners: onReady ? [onReady] : [], ready: false };
         channelCache[name] = entry;
+
+        function setReady(ready) {
+            if (entry.ready === ready) return;
+            entry.ready = ready;
+            entry.statusListeners.forEach(function (notify) { notify(ready); });
+        }
+
+        // A channel is available only after the server acknowledges the subscription.
+        var connection = window.Echo.connector.pusher.connection;
+        connection.bind("state_change", function (state) {
+            if (state.current !== "connected") setReady(false);
+        });
+        ch.subscribed(function () { setReady(true); });
+        ch.error(function () { setReady(false); });
 
         ch.listen(".floor.changed", function (payload) {
             var list = entry.callbacks.slice();
