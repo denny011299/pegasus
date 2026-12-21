@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LogStock;
 use App\Models\Product;
+use App\Models\ProductStock;
 use App\Models\ProductVariant;
 use App\Models\Staff;
 use App\Models\StockTransfer;
@@ -1346,6 +1347,8 @@ class StockTransferController extends Controller
 
                 $variant->retail_unit = $unitId;
                 $variant->save();
+                // Hanya varian ini di gudang eceran. Jangan syncStock produk: itu menyentuh varian dan gudang lain.
+                $this->reactivateRetailUnitStock($variant, $unitId);
 
                 return $unitId;
             });
@@ -2807,6 +2810,40 @@ class StockTransferController extends Controller
         }
 
         return array_values($normalized);
+    }
+
+    /**
+     * Nyalakan lagi baris retail_unit varian ini di gudang eceran. Qty tidak diubah.
+     * Baris nonaktif yang masih memegang unique key membuat Terima insert bentrok.
+     */
+    private function reactivateRetailUnitStock(ProductVariant $variant, int $retailUnitId): void
+    {
+        $retailWarehouseIds = Warehouse::query()
+            ->where('status', 1)
+            ->whereHas('type', fn ($q) => $q->where('is_main_warehouse', 0))
+            ->pluck('id');
+
+        foreach ($retailWarehouseIds as $warehouseId) {
+            $row = ProductStock::withoutGlobalScope('active_warehouse')
+                ->where('warehouse_id', (int) $warehouseId)
+                ->where('product_variant_id', (int) $variant->product_variant_id)
+                ->where('unit_id', $retailUnitId)
+                ->orderBy('ps_id')
+                ->first();
+
+            // Tidak insert baris baru: Terima sudah membuat baris bila belum ada. Insert di sini bisa membuat stok 0 di gudang eceran lain.
+            if (! $row || (int) $row->status === 1) {
+                continue;
+            }
+
+            ProductStock::withoutGlobalScope('active_warehouse')
+                ->where('ps_id', $row->ps_id)
+                ->where('product_variant_id', (int) $variant->product_variant_id)
+                ->where('warehouse_id', (int) $warehouseId)
+                ->where('unit_id', $retailUnitId)
+                ->where('status', 0)
+                ->update(['status' => 1]);
+        }
     }
 
     protected function warehouseIsMain(int $warehouseId): ?bool
