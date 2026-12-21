@@ -153,6 +153,8 @@ class CustomerProductReturnRollUpTest extends TestCase
     public function test_returning_pcs_at_main_warehouse_rolls_up_into_the_bigger_unit(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $warehouseId = $this->mainWarehouseId();
         $v = $this->makeLadderedVariant($warehouseId, dosStock: 0, pcsStock: 0, ratio: 12);
@@ -162,6 +164,7 @@ class CustomerProductReturnRollUpTest extends TestCase
         // menumpuk sebagai 100 Piece polos.
         $record = $this->makeReturn($customer, $v, $warehouseId, 'pcs', 100);
 
+        $this->post("/customerProductReturns/{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerProductReturns/{$record->return_id}/accept");
         $response->assertOk();
 
@@ -172,6 +175,8 @@ class CustomerProductReturnRollUpTest extends TestCase
     public function test_returning_pcs_at_retail_warehouse_stays_flat_no_roll_up(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $retailId = $this->retailWarehouseId();
         if ($retailId <= 0) {
@@ -192,6 +197,7 @@ class CustomerProductReturnRollUpTest extends TestCase
         $customer = $this->createArmada();
         $record = $this->makeReturn($customer, $v, $retailId, 'pcs', 100);
 
+        $this->post("/customerProductReturns/{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerProductReturns/{$record->return_id}/accept");
         $response->assertOk();
 
@@ -213,6 +219,8 @@ class CustomerProductReturnRollUpTest extends TestCase
     public function test_returning_pcs_rolls_up_together_with_stock_already_on_hand(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $warehouseId = $this->mainWarehouseId();
         // 6 pcs already sitting there, below the 12-pcs DOS ratio on its own.
@@ -222,6 +230,7 @@ class CustomerProductReturnRollUpTest extends TestCase
         // 6 more pcs returned -- not a multiple of 12 by itself, but 6 + 6 = 12 = exactly 1 DOS.
         $record = $this->makeReturn($customer, $v, $warehouseId, 'pcs', 6);
 
+        $this->post("/customerProductReturns/{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerProductReturns/{$record->return_id}/accept");
         $response->assertOk();
 

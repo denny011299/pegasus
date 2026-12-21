@@ -101,6 +101,8 @@ class CustomerReturnAcceptSupplyRollUpTest extends TestCase
     public function test_accepting_a_supply_only_combined_return_rolls_up_together_with_stock_already_on_hand(): void
     {
         $this->actingAsSuperAdminStaff();
+        \App\Models\Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $warehouseId = $this->mainWarehouseId();
         // 6 pcs already sitting there, below the 12-pcs DOS ratio on its own.
@@ -126,6 +128,7 @@ class CustomerReturnAcceptSupplyRollUpTest extends TestCase
         $detail->save();
 
         // docKey "S:<id>" = supply-only bundle (no product side) -- see resolveBundle().
+        $this->post("/customerReturns/S:{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerReturns/S:{$record->return_id}/accept");
         $response->assertOk();
 

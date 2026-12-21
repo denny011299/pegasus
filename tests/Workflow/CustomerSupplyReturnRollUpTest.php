@@ -126,6 +126,8 @@ class CustomerSupplyReturnRollUpTest extends TestCase
     public function test_returning_pcs_rolls_up_into_the_bigger_unit(): void
     {
         $this->actingAsSuperAdminStaff();
+        \App\Models\Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $warehouseId = $this->mainWarehouseId();
         $s = $this->makeLadderedSupplies($warehouseId, dosStock: 0, pcsStock: 0, ratio: 12);
@@ -134,6 +136,7 @@ class CustomerSupplyReturnRollUpTest extends TestCase
         // Dikembalikan 100 pcs (1 DOS = 12 pcs) -> harus tergulung jadi 8 DOS + 4 Piece.
         $record = $this->makeReturn($customer, $s, $warehouseId, 'pcs', 100);
 
+        $this->post("/customerSupplyReturns/{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerSupplyReturns/{$record->return_id}/accept");
         $response->assertOk();
 
@@ -144,6 +147,8 @@ class CustomerSupplyReturnRollUpTest extends TestCase
     public function test_returning_pcs_rolls_up_together_with_stock_already_on_hand(): void
     {
         $this->actingAsSuperAdminStaff();
+        \App\Models\Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
 
         $warehouseId = $this->mainWarehouseId();
         // 6 pcs already sitting there, below the 12-pcs DOS ratio on its own.
@@ -153,6 +158,7 @@ class CustomerSupplyReturnRollUpTest extends TestCase
         // 6 more pcs returned -- not a multiple of 12 by itself, but 6 + 6 = 12 = exactly 1 DOS.
         $record = $this->makeReturn($customer, $s, $warehouseId, 'pcs', 6);
 
+        $this->post("/customerSupplyReturns/{$record->return_id}/accept")->assertOk();
         $response = $this->post("/customerSupplyReturns/{$record->return_id}/accept");
         $response->assertOk();
 

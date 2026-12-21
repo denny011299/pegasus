@@ -69,6 +69,8 @@ class CustomerReturnAcceptWarehousePickTest extends TestCase
     public function test_accept_is_rejected_while_warehouse_is_empty(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $detail = $this->makePendingReturnWithoutWarehouse();
 
         $this->postJson("/customerReturns/S:{$detail->return_id}/accept")->assertStatus(422);
@@ -80,6 +82,8 @@ class CustomerReturnAcceptWarehousePickTest extends TestCase
     {
         $this->actingAsSuperAdminStaff();
         $warehouseId = $this->mainWarehouseId();
+        Warehouse::whereKey($warehouseId)->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($warehouseId);
         $this->assertGreaterThan(0, $warehouseId, 'fixture butuh gudang utama aktif');
         $detail = $this->makePendingReturnWithoutWarehouse();
 
@@ -90,6 +94,9 @@ class CustomerReturnAcceptWarehousePickTest extends TestCase
         ])->assertOk();
 
         $this->assertSame($warehouseId, (int) $detail->fresh()->warehouse_id);
+        $this->assertSame(1, (int) CustomerSupplyReturn::find($detail->return_id)->status, 'ACC QC belum menambah stok / menutup dokumen');
+
+        $this->postJson("/customerReturns/S:{$detail->return_id}/accept")->assertOk();
         $this->assertSame(2, (int) CustomerSupplyReturn::find($detail->return_id)->status);
     }
 }

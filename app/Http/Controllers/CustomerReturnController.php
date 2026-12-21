@@ -11,10 +11,12 @@ use App\Models\Staff;
 use App\Models\StockTransfer;
 use App\Models\StockTransferDetail;
 use App\Models\SuppliesStock;
+use App\Support\CustomerReturnApproval;
 use App\Support\CustomerReturnCreation;
 use App\Support\ProductUnitStock;
 use App\Support\RoleAccess;
 use App\Support\CustomerReturnAccess;
+use App\Support\SalesOrderStock;
 use App\Support\SuppliesUnitStock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -81,9 +83,25 @@ class CustomerReturnController extends Controller
         });
 
         $page = array_slice($rows, $start, $length);
-        $canConfirmQc = CustomerReturnAccess::canConfirmQc();
+        $user = Session::get('user');
+        $mainWh = SalesOrderStock::mainWarehouseId();
+        $activeWh = $this->activeWarehouseId();
         foreach ($page as &$row) {
-            $row['can_confirm_qc'] = $canConfirmQc;
+            $state = (object) [
+                'status' => (int) ($row['status'] ?? 0),
+                'qc_approved_by' => (int) ($row['qc_approved_by'] ?? 0),
+                'ops_approved_by' => (int) ($row['ops_approved_by'] ?? 0),
+                'rejected_by' => (int) ($row['rejected_by'] ?? 0),
+            ];
+            $actor = CustomerReturnApproval::resolveActorRole($user, $mainWh, $state);
+            if ($actor === 'ops' && ! CustomerReturnApproval::isAtWarehouseForApproval($user, $mainWh, $activeWh)) {
+                $actor = null;
+            }
+            $row['qc_approved'] = CustomerReturnApproval::isQcApproved($state);
+            $row['approval_stage'] = CustomerReturnApproval::stage($state);
+            $row['can_approve_qc'] = $actor === 'qc';
+            $row['can_approve_ops'] = $actor === 'ops';
+            $row['can_confirm_qc'] = $actor !== null;
         }
         unset($row);
 
@@ -115,9 +133,14 @@ class CustomerReturnController extends Controller
             return response()->json(['message' => 'Pengembalian tidak ditemukan.'], 404);
         }
 
-        if (in_array($intent, ['edit', 'confirm'], true)) {
+        $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) ($bundle['status'] ?? 0));
+        if ($intent === 'edit') {
+            abort_if(CustomerReturnApproval::isLocked($approval), 403);
+        }
+        $actor = $this->returnActorRole($approval);
+        if ($intent === 'confirm') {
             abort_unless((int) ($bundle['header']['status'] ?? 0) === 1, 403);
-            abort_if($intent === 'confirm' && ! CustomerReturnAccess::canConfirmQc(), 403);
+            abort_if($actor === null, 403);
         }
 
         $header = $bundle['header'];
@@ -130,7 +153,12 @@ class CustomerReturnController extends Controller
         $header['supply_details'] = $bundle['supply_details'];
         $header['product_details'] = $bundle['product_details'];
         $header['context'] = $this->buildReturnContext();
-        $header['can_confirm_qc'] = CustomerReturnAccess::canConfirmQc();
+        $header['qc_approved'] = CustomerReturnApproval::isQcApproved($approval);
+        $header['approval_stage'] = CustomerReturnApproval::stage($approval);
+        $header['can_approve_qc'] = $actor === 'qc';
+        $header['can_approve_ops'] = $actor === 'ops';
+        $header['can_confirm_qc'] = $actor !== null;
+        $header['reject_reason'] = $bundle['supply']->reject_reason ?? $bundle['product']->reject_reason ?? null;
 
         return response()->json($header);
     }
@@ -201,6 +229,10 @@ class CustomerReturnController extends Controller
                 }
                 if ((int) $bundle['status'] !== 1) {
                     throw ValidationException::withMessages(['status' => 'Hanya pengembalian Pending yang dapat diubah.']);
+                }
+                $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
+                if (CustomerReturnApproval::isQcApproved($approval)) {
+                    throw ValidationException::withMessages(['status' => 'Pengembalian sudah di-ACC QC dan tidak dapat diubah.']);
                 }
 
                 $this->validateSupplyDetails($supplyDetails);
@@ -330,6 +362,10 @@ class CustomerReturnController extends Controller
             if ((int) $bundle['status'] !== 1) {
                 throw ValidationException::withMessages(['status' => 'Hanya pengembalian Pending yang dapat dihapus.']);
             }
+            $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
+            if (CustomerReturnApproval::isQcApproved($approval)) {
+                throw ValidationException::withMessages(['status' => 'Pengembalian sudah di-ACC QC dan tidak dapat dihapus.']);
+            }
             if ($bundle['supply']) {
                 $bundle['supply']->status = 0;
                 $bundle['supply']->save();
@@ -348,58 +384,48 @@ class CustomerReturnController extends Controller
     public function accept(Request $request, string $docKey): JsonResponse
     {
         $this->authorizeAbility('others');
-        abort_unless(CustomerReturnAccess::canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
 
         $supplyPicks = $this->parseWarehousePicks($request->input('supply_warehouses'));
         $productPicks = $this->parseWarehousePicks($request->input('product_warehouses'));
 
         $bundle = $this->resolveBundle($docKey, false);
-        if ($bundle) {
-            // Domain-aware: supply cek opname Bahan; product cek opname Produk.
-            if ($bundle['supply']) {
-                $supplyWh = CustomerSupplyReturnDetail::where('return_id', $bundle['supply']->return_id)
-                    ->where('status', 1)
-                    ->pluck('warehouse_id')
-                    ->merge(array_column($supplyPicks, 'warehouse_id'));
-                $softBlock = \App\Support\PendingStockSoftBlock::messageIfAnyWarehouseBlocked(
-                    $supplyWh,
-                    \App\Support\StockOpname\OpenOpnameGuard::DOMAIN_SUPPLIES
-                );
-                if ($softBlock !== null) {
-                    return response()->json([
-                        'success' => false,
-                        'header' => 'Stock Opname',
-                        'message' => $softBlock,
-                    ], 422);
-                }
-            }
-            if ($bundle['product']) {
-                $productWh = CustomerProductReturnDetail::where('return_id', $bundle['product']->return_id)
-                    ->where('status', 1)
-                    ->pluck('warehouse_id')
-                    ->merge(array_column($productPicks, 'warehouse_id'));
-                $softBlock = \App\Support\PendingStockSoftBlock::messageIfAnyWarehouseBlocked(
-                    $productWh,
-                    \App\Support\StockOpname\OpenOpnameGuard::DOMAIN_PRODUCT
-                );
-                if ($softBlock !== null) {
-                    return response()->json([
-                        'success' => false,
-                        'header' => 'Stock Opname',
-                        'message' => $softBlock,
-                    ], 422);
-                }
+        $approval = $bundle
+            ? CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status'])
+            : (object) ['status' => 1, 'qc_approved_by' => 0, 'ops_approved_by' => 0, 'rejected_by' => 0];
+        $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $request->input('type'), $approval);
+        if ($resolved['status'] === 403) {
+            return response()->json(['success' => false, 'message' => $resolved['error']], 403);
+        }
+        if (! $bundle) {
+            return response()->json(['success' => false, 'message' => 'Pengembalian tidak ditemukan.'], 404);
+        }
+        if ($resolved['error']) {
+            return response()->json(['success' => false, 'message' => $resolved['error']], $resolved['status']);
+        }
+        $type = $resolved['type'];
+
+        // Stok baru bergerak di tahap Ops. QC hanya mencatat approval.
+        if ($type === 'ops') {
+            $blocked = $this->opnameBlockResponse($bundle, $supplyPicks, $productPicks);
+            if ($blocked) {
+                return $blocked;
             }
         }
 
         $createdTransferIds = [];
-        DB::transaction(function () use ($docKey, $supplyPicks, $productPicks, &$createdTransferIds) {
+        DB::transaction(function () use ($docKey, $supplyPicks, $productPicks, $type, &$createdTransferIds) {
             $bundle = $this->resolveBundle($docKey, true);
             if (! $bundle) {
                 throw ValidationException::withMessages(['doc_key' => 'Pengembalian tidak ditemukan.']);
             }
             if ((int) $bundle['status'] !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses dan tidak dapat di-ACC ulang.']);
+            }
+
+            $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
+            $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $type, $approval);
+            if ($resolved['error'] || $resolved['type'] !== $type) {
+                throw ValidationException::withMessages(['status' => $resolved['error'] ?: 'Tahap approval berubah. Muat ulang.']);
             }
 
             if ($bundle['supply']) {
@@ -409,17 +435,40 @@ class CustomerReturnController extends Controller
                 $this->applyWarehousePicks(CustomerProductReturnDetail::class, (int) $bundle['product']->return_id, $productPicks, true);
             }
 
+            $staffId = (int) $this->userId();
+            if ($type === 'qc') {
+                $this->assertBundleWarehousesReady($bundle);
+                if ($bundle['supply']) {
+                    CustomerReturnApproval::stampQc($bundle['supply'], $staffId);
+                }
+                if ($bundle['product']) {
+                    CustomerReturnApproval::stampQc($bundle['product'], $staffId);
+                }
+
+                return;
+            }
+
             $customerName = DB::table('customers')
                 ->where('customer_id', $bundle['header']['customer_id'])
                 ->value('customer_notes') ?: '-';
 
             if ($bundle['supply']) {
                 $this->acceptSupply($bundle['supply'], $customerName);
+                CustomerReturnApproval::stampOps($bundle['supply']->fresh(), $staffId);
             }
             if ($bundle['product']) {
                 $createdTransferIds = $this->acceptProduct($bundle['product'], $customerName);
+                CustomerReturnApproval::stampOps($bundle['product']->fresh(), $staffId);
             }
         }, 3);
+
+        if ($type === 'qc') {
+            return response()->json([
+                'success' => true,
+                'message' => 'QC menyetujui pengembalian. Selanjutnya menunggu approval Kepala Operasional.',
+                'stock_transfer_ids' => [],
+            ]);
+        }
 
         $transferController = new StockTransferController();
         foreach ($createdTransferIds as $transferId) {
@@ -434,12 +483,31 @@ class CustomerReturnController extends Controller
         return response()->json(['success' => true, 'message' => $message, 'stock_transfer_ids' => $createdTransferIds]);
     }
 
-    public function decline(string $docKey): JsonResponse
+    public function decline(Request $request, string $docKey): JsonResponse
     {
         $this->authorizeAbility('others');
-        abort_unless(CustomerReturnAccess::canConfirmQc(), 403, 'Akses ditolak. Hanya Staf QC & Gudang, Direksi, atau Developer yang boleh konfirmasi.');
 
-        DB::transaction(function () use ($docKey) {
+        $bundle = $this->resolveBundle($docKey, false);
+        $approval = $bundle
+            ? CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status'])
+            : (object) ['status' => 1, 'qc_approved_by' => 0, 'ops_approved_by' => 0, 'rejected_by' => 0];
+        $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $request->input('type'), $approval);
+        if ($resolved['status'] === 403) {
+            return response()->json(['success' => false, 'message' => $resolved['error']], 403);
+        }
+        if (! $bundle) {
+            return response()->json(['success' => false, 'message' => 'Pengembalian tidak ditemukan.'], 404);
+        }
+        if ($resolved['error']) {
+            return response()->json(['success' => false, 'message' => $resolved['error']], $resolved['status']);
+        }
+        $reason = trim((string) $request->input('reason', ''));
+        if ($reason === '') {
+            return response()->json(['success' => false, 'message' => 'Alasan penolakan wajib diisi.'], 422);
+        }
+        $type = $resolved['type'];
+
+        DB::transaction(function () use ($docKey, $type, $reason) {
             $bundle = $this->resolveBundle($docKey, true);
             if (! $bundle) {
                 throw ValidationException::withMessages(['doc_key' => 'Pengembalian tidak ditemukan.']);
@@ -447,20 +515,111 @@ class CustomerReturnController extends Controller
             if ((int) $bundle['status'] !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses.']);
             }
-            $userId = $this->userId();
+            $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
+            $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $type, $approval);
+            if ($resolved['error']) {
+                throw ValidationException::withMessages(['status' => $resolved['error']]);
+            }
+            $staffId = (int) $this->userId();
             if ($bundle['supply']) {
-                $bundle['supply']->status = 3;
-                $bundle['supply']->acc_by = $userId;
-                $bundle['supply']->save();
+                CustomerReturnApproval::stampReject($bundle['supply'], $staffId, $type, $reason);
             }
             if ($bundle['product']) {
-                $bundle['product']->status = 3;
-                $bundle['product']->acc_by = $userId;
-                $bundle['product']->save();
+                CustomerReturnApproval::stampReject($bundle['product'], $staffId, $type, $reason);
             }
         });
 
         return response()->json(['success' => true, 'message' => 'Pengembalian ditolak tanpa perubahan stok.']);
+    }
+
+    private function returnActorRole(object $approval): ?string
+    {
+        $user = Session::get('user');
+        $mainWh = SalesOrderStock::mainWarehouseId();
+        $actor = CustomerReturnApproval::resolveActorRole($user, $mainWh, $approval);
+        if ($actor === 'ops' && ! CustomerReturnApproval::isAtWarehouseForApproval($user, $mainWh, $this->activeWarehouseId())) {
+            return null;
+        }
+
+        return $actor;
+    }
+
+    private function opnameBlockResponse(array $bundle, array $supplyPicks, array $productPicks): ?JsonResponse
+    {
+        if ($bundle['supply']) {
+            $supplyWh = CustomerSupplyReturnDetail::where('return_id', $bundle['supply']->return_id)
+                ->where('status', 1)
+                ->pluck('warehouse_id')
+                ->merge(array_column($supplyPicks, 'warehouse_id'));
+            $softBlock = \App\Support\PendingStockSoftBlock::messageIfAnyWarehouseBlocked(
+                $supplyWh,
+                \App\Support\StockOpname\OpenOpnameGuard::DOMAIN_SUPPLIES
+            );
+            if ($softBlock !== null) {
+                return response()->json([
+                    'success' => false,
+                    'header' => 'Stock Opname',
+                    'message' => $softBlock,
+                ], 422);
+            }
+        }
+        if ($bundle['product']) {
+            $productWh = CustomerProductReturnDetail::where('return_id', $bundle['product']->return_id)
+                ->where('status', 1)
+                ->pluck('warehouse_id')
+                ->merge(array_column($productPicks, 'warehouse_id'));
+            $softBlock = \App\Support\PendingStockSoftBlock::messageIfAnyWarehouseBlocked(
+                $productWh,
+                \App\Support\StockOpname\OpenOpnameGuard::DOMAIN_PRODUCT
+            );
+            if ($softBlock !== null) {
+                return response()->json([
+                    'success' => false,
+                    'header' => 'Stock Opname',
+                    'message' => $softBlock,
+                ], 422);
+            }
+        }
+
+        return null;
+    }
+
+    private function assertBundleWarehousesReady(array $bundle): void
+    {
+        if ($bundle['supply']) {
+            $details = CustomerSupplyReturnDetail::where('return_id', $bundle['supply']->return_id)
+                ->where('status', 1)
+                ->get()
+                ->map(fn ($detail) => [
+                    'supplies_id' => (int) $detail->supplies_id,
+                    'unit_id' => (int) $detail->unit_id,
+                    'warehouse_id' => (int) $detail->warehouse_id,
+                    'qty' => (int) $detail->qty,
+                ])->all();
+            $this->assertWarehousesFilled($details, 'supply_details');
+            $this->validateSupplyDetails($details);
+        }
+        if ($bundle['product']) {
+            $hasDest = Schema::hasColumn('customer_product_return_details', 'destination_warehouse_id');
+            $details = CustomerProductReturnDetail::where('return_id', $bundle['product']->return_id)
+                ->where('status', 1)
+                ->get()
+                ->map(function ($detail) use ($hasDest) {
+                    $row = [
+                        'product_variant_id' => (int) $detail->product_variant_id,
+                        'unit_id' => (int) $detail->unit_id,
+                        'warehouse_id' => (int) $detail->warehouse_id,
+                        'qty' => (int) $detail->qty,
+                    ];
+                    if ($hasDest) {
+                        $row['destination_warehouse_id'] = (int) ($detail->destination_warehouse_id ?? 0);
+                    }
+
+                    return $row;
+                })->all();
+            $this->assertWarehousesFilled($details, 'product_details');
+            $this->validateProductDetails($details);
+        }
     }
 
     /**
@@ -972,6 +1131,7 @@ class CustomerReturnController extends Controller
                 'approver.staff_name as acc_by_name',
                 DB::raw("'supply' as side"),
             ]);
+        $this->selectApprovalColumns($supplyQuery, 'csr');
         $this->applyWarehouseScope($supplyQuery, 'csr', $activeWh);
         if ($like) {
             $supplyQuery->where(function ($query) use ($like) {
@@ -1005,6 +1165,7 @@ class CustomerReturnController extends Controller
                 'approver.staff_name as acc_by_name',
                 DB::raw("'product' as side"),
             ]);
+        $this->selectApprovalColumns($productQuery, 'cpr');
         $this->applyWarehouseScope($productQuery, 'cpr', $activeWh);
         if ($like) {
             $productQuery->where(function ($query) use ($like) {
@@ -1064,6 +1225,9 @@ class CustomerReturnController extends Controller
             'status' => (int) $row->status,
             'created_by_name' => $row->created_by_name,
             'acc_by_name' => $row->acc_by_name,
+            'qc_approved_by' => (int) ($row->qc_approved_by ?? 0),
+            'ops_approved_by' => (int) ($row->ops_approved_by ?? 0),
+            'rejected_by' => (int) ($row->rejected_by ?? 0),
             'has_supply' => false,
             'has_product' => false,
             'supply_return_id' => null,
@@ -1115,6 +1279,16 @@ class CustomerReturnController extends Controller
         }
         if ($row->acc_by_name) {
             $target['acc_by_name'] = $row->acc_by_name;
+        }
+        // Sisi yang belum ACC menahan tahap dokumen campuran.
+        foreach (['qc_approved_by', 'ops_approved_by'] as $col) {
+            $value = (int) ($row->{$col} ?? 0);
+            if (! isset($target[$col]) || $value <= 0) {
+                $target[$col] = $value;
+            }
+        }
+        if ((int) ($row->rejected_by ?? 0) > 0) {
+            $target['rejected_by'] = (int) $row->rejected_by;
         }
         // If sides diverge on status, surface the more "open" one (pending wins)
         $status = (int) $row->status;
@@ -1374,8 +1548,31 @@ class CustomerReturnController extends Controller
         ];
     }
 
+    private function selectApprovalColumns($query, string $alias): void
+    {
+        $table = $alias === 'csr' ? 'customer_supply_returns' : 'customer_product_returns';
+        if (Schema::hasColumn($table, 'qc_approved_by')) {
+            $query->addSelect([
+                $alias . '.qc_approved_by',
+                $alias . '.ops_approved_by',
+                $alias . '.rejected_by',
+            ]);
+
+            return;
+        }
+        $query->addSelect([
+            DB::raw('NULL as qc_approved_by'),
+            DB::raw('NULL as ops_approved_by'),
+            DB::raw('NULL as rejected_by'),
+        ]);
+    }
+
     private function kepalaOperasionalGudangName(array $bundle): string
     {
+        $opsId = (int) ($bundle['product']->ops_approved_by ?? $bundle['supply']->ops_approved_by ?? 0);
+        if ($opsId > 0) {
+            return trim((string) (DB::table('staffs')->where('staff_id', $opsId)->value('staff_name') ?? ''));
+        }
         if (! Schema::hasTable('staff_warehouses') || ! Schema::hasColumn('staff_warehouses', 'is_kepala_cabang')) {
             return '';
         }

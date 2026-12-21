@@ -69,10 +69,13 @@
         }
     }
 
-    function statusBadge(status) {
+    function statusBadge(status, type, row) {
         status = parseInt(status, 10);
         if (status === 1) {
-            return '<span class="badge" style="background-color:#fff7ed;color:#ea580c;border:1px solid #ffedd5;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;"><i class="fe fe-clock me-1"></i> Pending</span>';
+            if (row && row.qc_approved) {
+                return '<span class="badge" style="background-color:#fff7ed;color:#c2410c;border:1px solid #fed7aa;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;"><i class="fe fe-alert-circle me-1"></i> Need Approval</span>';
+            }
+            return '<span class="badge" style="background-color:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;"><i class="fe fe-inbox me-1"></i> Requested</span>';
         }
         if (status === 2) {
             return '<span class="badge" style="background-color:#dcfce7;color:#166534;border:1px solid #bbf7d0;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;"><i class="fe fe-check-circle me-1"></i> Diterima</span>';
@@ -297,9 +300,10 @@
         var status = parseInt(row.status, 10);
         var pending = status === 1;
         var canView = can("view_detail");
-        var canConfirm = pending && row.can_confirm_qc && can("others");
-        var canEdit = pending && can("edit");
-        var canDelete = pending && can("delete");
+        var canConfirm = pending && (row.can_approve_qc || row.can_approve_ops || row.can_confirm_qc) && can("others");
+        var unlocked = pending && !row.qc_approved;
+        var canEdit = unlocked && can("edit");
+        var canDelete = unlocked && can("delete");
         var key = esc(row.doc_key);
 
         if (canConfirm) {
@@ -423,7 +427,7 @@
                         return '<span class="fw-semibold text-dark">' + esc(data) + "</span>";
                     },
                 },
-                { data: "status", className: "text-center align-middle", width: "120px", render: statusBadge },
+                { data: "status", className: "text-center align-middle", width: "140px", render: statusBadge },
                 {
                     data: "created_by_name",
                     defaultContent: "-",
@@ -1467,11 +1471,12 @@
                 // Confirm: pending + Pengembalian|others. Edit: pending + Pengembalian|edit.
                 // Tanpa hak → fallback view (tombol Acc/Edit juga di-hide di bawah).
                 var confirmMode =
-                    intent === "confirm" && status === 1 && can("others");
+                    intent === "confirm" && status === 1 && can("others") &&
+                    (record.can_approve_qc || record.can_approve_ops || record.can_confirm_qc);
                 if (intent === "confirm" && !confirmMode) {
                     intent = "view";
                 }
-                if (intent === "edit" && (status !== 1 || !can("edit"))) {
+                if (intent === "edit" && (status !== 1 || record.qc_approved || !can("edit"))) {
                     intent = "view";
                 }
                 crMode = intent;
@@ -1548,11 +1553,17 @@
                     $("#cr-print").toggleClass("d-none", status !== 2 || !can("view_detail"));
                     // Edit hanya Pending (status 1). Diterima/Ditolak: selalu sembunyikan.
                     $("#cr-edit-toggle").addClass("d-none");
-                    if (status === 1 && can("edit")) {
+                    if (status === 1 && !record.qc_approved && can("edit")) {
                         $("#cr-edit-toggle").removeClass("d-none").html('<i class="fe fe-edit me-1"></i>Edit');
                     }
                     if (confirmMode) {
                         showCrAccButtons();
+                        var opsStage = record.approval_stage === "ops" || record.can_approve_ops;
+                        $("#cr-accept").html(opsStage
+                            ? '<i class="fe fe-check-circle me-1"></i>ACC Kepala Ops'
+                            : '<i class="fe fe-check-circle me-1"></i>ACC QC');
+                        $("#cr-accept").attr("data-type", opsStage ? "ops" : "qc");
+                        $("#cr-decline").attr("data-type", opsStage ? "ops" : "qc");
                         $("#customer-return-modal .modal-title").text("Konfirmasi Pengembalian " + number);
                     } else {
                         hideCrAccButtons();
@@ -1671,10 +1682,15 @@
             action === "accept"
                 ? "btn-accept-customer-return"
                 : "btn-decline-customer-return";
+        var approvalType = action === "accept"
+            ? ($("#cr-accept").attr("data-type") || "qc")
+            : ($("#cr-decline").attr("data-type") || "qc");
         var detail =
             action === "accept"
                 ? question +
-                  '<br><small class="text-muted">Stok akan bertambah dan tindakan ini tidak dapat diulang.</small>'
+                  (approvalType === "ops"
+                    ? '<br><small class="text-muted">Stok akan bertambah dan tindakan ini tidak dapat diulang.</small>'
+                    : '<br><small class="text-muted">Stok belum berubah. Selanjutnya menunggu Kepala Operasional.</small>')
                 : question +
                   '<br><small class="text-muted">Penolakan tidak mengubah stok.</small>';
         if (typeof showModalKonfirmasi !== "function") {
@@ -1695,18 +1711,33 @@
         }
         $("#customer-return-modal").modal("hide");
         showModalKonfirmasi(detail, btnId, action === "decline");
+        if (action === "decline" && typeof showKonfirmasiRejectReason === "function") {
+            showKonfirmasiRejectReason();
+        } else if (typeof hideKonfirmasiRejectReason === "function") {
+            hideKonfirmasiRejectReason();
+        }
         $("#" + btnId)
             .attr("data-key", key)
-            .attr("data-action", action);
+            .attr("data-action", action)
+            .attr("data-type", approvalType);
     }
 
     function postProcessRecord(key, action, $loadingBtn) {
+        if (action === "decline" && typeof assertKonfirmasiRejectReason === "function" && !assertKonfirmasiRejectReason()) {
+            if ($loadingBtn && $loadingBtn.length) $loadingBtn.data("busy", false);
+            return;
+        }
         if ($loadingBtn && $loadingBtn.length && typeof LoadingButton === "function") {
             LoadingButton($loadingBtn);
         }
-        $.post("/customerReturns/" + encodeURIComponent(key) + "/" + action, {
+        var payload = {
             _token: csrf(),
-        })
+            type: ($loadingBtn && $loadingBtn.attr("data-type")) || "qc",
+        };
+        if (action === "decline" && typeof getKonfirmasiRejectReason === "function") {
+            payload.reason = getKonfirmasiRejectReason();
+        }
+        $.post("/customerReturns/" + encodeURIComponent(key) + "/" + action, payload)
             .done(function (response) {
                 if (typeof closeModalConfirm === "function") closeModalConfirm();
                 $("#customer-return-modal").modal("hide");
@@ -2114,7 +2145,14 @@
         });
         $("#cr-accept").off("click.crAccept").on("click.crAccept", function () {
             if (crMode !== "confirm" || !can("others")) return;
-            processRecord($("#cr-doc-key").val(), "accept", "ACC pengembalian?");
+            var ops = $("#cr-accept").attr("data-type") === "ops";
+            processRecord(
+                $("#cr-doc-key").val(),
+                "accept",
+                ops
+                    ? "Setujui pengembalian ini (Kepala Operasional)?"
+                    : "Setujui pengembalian ini (Staf QC & Gudang)?",
+            );
         });
         $("#cr-decline").off("click.crDecline").on("click.crDecline", function () {
             if (crMode !== "confirm" || !can("others")) return;

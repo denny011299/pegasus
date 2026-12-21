@@ -174,6 +174,8 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
     public function test_show_returns_a_bahan_mentah_line_with_a_null_warehouse_instead_of_silently_dropping_it(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $fx = $this->makeSupplyReturnWithNullWarehouse();
 
         $response = $this->getJson('/customerReturns/S:'.$fx['record']->return_id);
@@ -189,6 +191,8 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
     public function test_accept_rejects_a_bahan_mentah_line_with_a_null_warehouse(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $fx = $this->makeSupplyReturnWithNullWarehouse();
 
         $response = $this->postJson('/customerReturns/S:'.$fx['record']->return_id.'/accept');
@@ -200,6 +204,8 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
     public function test_accept_succeeds_once_the_warehouse_is_filled_in(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $fx = $this->makeSupplyReturnWithNullWarehouse();
         $mainWarehouseId = $this->mainWarehouseId();
         $this->assertGreaterThan(0, $mainWarehouseId, 'fixture needs a main warehouse (is_main_warehouse=1) in the seeded data');
@@ -207,6 +213,7 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
         CustomerSupplyReturnDetail::where('return_id', $fx['record']->return_id)
             ->update(['warehouse_id' => $mainWarehouseId]);
 
+        $this->postJson('/customerReturns/S:'.$fx['record']->return_id.'/accept')->assertOk();
         $response = $this->postJson('/customerReturns/S:'.$fx['record']->return_id.'/accept');
 
         $response->assertOk();
@@ -221,6 +228,8 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
     public function test_accept_succeeds_with_a_retail_warehouse_for_a_bahan_line(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $fx = $this->makeSupplyReturnWithNullWarehouse();
         $retailWarehouseId = (int) Warehouse::query()
             ->where('warehouses.status', 1)
@@ -233,6 +242,7 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
             ->update(['warehouse_id' => $retailWarehouseId]);
 
         $this->postJson('/customerReturns/S:'.$fx['record']->return_id.'/accept')->assertOk();
+        $this->postJson('/customerReturns/S:'.$fx['record']->return_id.'/accept')->assertOk();
 
         $this->assertSame(2, (int) CustomerSupplyReturn::find($fx['record']->return_id)->status, 'status 2 = accepted');
         $this->assertEquals(4, (float) SuppliesStock::withoutGlobalScope('active_warehouse')->where('supplies_id', $fx['supplies']->supplies_id)
@@ -244,6 +254,8 @@ class PengembalianNullWarehouseAdminEditTest extends TestCase
     public function test_list_surfaces_an_unassigned_eceran_produk_line_while_viewing_the_main_warehouse(): void
     {
         $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($this->mainWarehouseId())->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($this->mainWarehouseId());
         $this->withActiveWarehouse($this->mainWarehouseId());
         $fx = $this->makeProductReturnWithNullWarehouse();
 
