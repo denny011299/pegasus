@@ -1069,8 +1069,9 @@ function inisialisasiPp() {
             processing:
                 '<div><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>',
             emptyTable:
-                '<div class="text-muted"><i class="fe fe-inbox d-block mb-2" style="font-size:28px;opacity:.5;"></i>Belum ada production planning<br><small>Buat planning manual atau otomatis dari Form Kekurangan (API)</small></div>',
-            zeroRecords: "Tidak ada data yang cocok",
+                '<div class="pp-empty-state"><span class="pp-empty-icon"><i class="fe fe-inbox"></i></span><div class="pp-empty-title">Belum ada Production Planning</div><p class="pp-empty-desc">Buat planning manual, terima dari Form Kekurangan (API), atau ubah filter tanggal yang dipilih.</p></div>',
+            zeroRecords:
+                '<div class="pp-empty-state"><span class="pp-empty-icon pp-empty-icon--muted"><i class="fe fe-search"></i></span><div class="pp-empty-title">Tidak ada data yang cocok</div><p class="pp-empty-desc">Coba ubah kata kunci pencarian, status, atau rentang tanggal.</p></div>',
             sLengthMenu: "_MENU_",
             lengthMenu: "Tampilkan _MENU_ data",
             info: "_START_ - _END_ of _TOTAL_ items",
@@ -1300,8 +1301,8 @@ function initPpStageTable(tableId, wrapId, rows) {
         sDom: "tp",
         autoWidth: false,
         language: {
-            emptyTable: '<div class="text-center py-3 text-muted small"><i class="fe fe-inbox d-block mb-1" style="font-size:18px;"></i>Belum ada data</div>',
-            zeroRecords: '<div class="text-center py-3 text-muted small">Tidak ada data</div>',
+            emptyTable: '<div class="pp-stage-empty"><i class="fe fe-inbox"></i><span>Belum ada data</span></div>',
+            zeroRecords: '<div class="pp-stage-empty"><i class="fe fe-search"></i><span>Tidak ada data</span></div>',
             paginate: {
                 next: '<i class="fa fa-angle-right"></i>',
                 previous: '<i class="fa fa-angle-left"></i>',
@@ -1667,8 +1668,9 @@ function inisialisasiPpJob() {
             processing:
                 '<div><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>',
             emptyTable:
-                '<div class="text-muted"><i class="fe fe-file-text d-block mb-2" style="font-size:28px;opacity:.5;"></i>Belum ada Work Order<br><small>Setelah Released dibagikan ke PIC, WO per SPV tampil di sini</small></div>',
-            zeroRecords: "Tidak ada data yang cocok",
+                '<div class="pp-empty-state"><span class="pp-empty-icon"><i class="fe fe-file-text"></i></span><div class="pp-empty-title">Belum ada Work Order</div><p class="pp-empty-desc">Setelah planning berstatus Released dibagikan ke PIC, Work Order akan muncul di sini.</p></div>',
+            zeroRecords:
+                '<div class="pp-empty-state"><span class="pp-empty-icon pp-empty-icon--muted"><i class="fe fe-search"></i></span><div class="pp-empty-title">Tidak ada Work Order yang cocok</div><p class="pp-empty-desc">Coba ubah kata kunci pencarian, status, atau rentang tanggal.</p></div>',
             sLengthMenu: "_MENU_",
             lengthMenu: "Tampilkan _MENU_ data",
             info: "_START_ - _END_ of _TOTAL_ items",
@@ -1961,8 +1963,9 @@ function inisialisasiPpBahan() {
             processing:
                 '<div><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>',
             emptyTable:
-                '<div class="text-muted"><i class="fe fe-package d-block mb-2" style="font-size:28px;opacity:.5;"></i>Tidak ada bahan menunggu ACC<br><small>STB muncul di sini setelah PIC Ambil Bahan</small></div>',
-            zeroRecords: "Tidak ada data yang cocok",
+                '<div class="pp-empty-state"><span class="pp-empty-icon"><i class="fe fe-package"></i></span><div class="pp-empty-title">Tidak ada bahan menunggu ACC</div><p class="pp-empty-desc">Dokumen Serah Terima Bahan akan tampil di sini setelah PIC mengajukan Ambil Bahan.</p></div>',
+            zeroRecords:
+                '<div class="pp-empty-state"><span class="pp-empty-icon pp-empty-icon--muted"><i class="fe fe-search"></i></span><div class="pp-empty-title">Tidak ada dokumen yang cocok</div><p class="pp-empty-desc">Coba ubah kata kunci pencarian atau rentang tanggal.</p></div>',
             sLengthMenu: "_MENU_",
             lengthMenu: "Tampilkan _MENU_ data",
             info: "_START_ - _END_ of _TOTAL_ items",
@@ -2103,8 +2106,9 @@ function inisialisasiPpHistori() {
             processing:
                 '<div><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>',
             emptyTable:
-                '<div class="text-muted"><i class="fe fe-clock d-block mb-2" style="font-size:28px;opacity:.5;"></i>Belum ada histori produksi<br><small>Batch selesai akan tampil di sini</small></div>',
-            zeroRecords: "Tidak ada data yang cocok",
+                '<div class="pp-empty-state"><span class="pp-empty-icon"><i class="fe fe-clock"></i></span><div class="pp-empty-title">Belum ada histori produksi</div><p class="pp-empty-desc">Batch produksi yang sudah selesai akan tercatat otomatis di sini.</p></div>',
+            zeroRecords:
+                '<div class="pp-empty-state"><span class="pp-empty-icon pp-empty-icon--muted"><i class="fe fe-search"></i></span><div class="pp-empty-title">Tidak ada histori yang cocok</div><p class="pp-empty-desc">Coba ubah kata kunci pencarian atau rentang tanggal.</p></div>',
             sLengthMenu: "_MENU_",
             lengthMenu: "Tampilkan _MENU_ data",
             info: "_START_ - _END_ of _TOTAL_ items",

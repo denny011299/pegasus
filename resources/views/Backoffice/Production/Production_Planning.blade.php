@@ -1750,43 +1750,74 @@
     #tablePpBahan tbody td.dataTables_empty,
     #tablePpHistori tbody td.dataTables_empty {
         height: auto !important;
-        padding: 56px 24px !important;
+        padding: 52px 24px !important;
         text-align: center !important;
         vertical-align: middle !important;
         background: #ffffff !important;
         border-bottom: none !important;
-        font-size: 14px !important;
-        font-weight: 700 !important;
-        color: #334155 !important;
-        line-height: 1.45 !important;
     }
-    #tablePpPlanning tbody td.dataTables_empty::before,
-    #tablePpJob tbody td.dataTables_empty::before,
-    #tablePpBahan tbody td.dataTables_empty::before,
-    #tablePpHistori tbody td.dataTables_empty::before {
-        content: "";
-        display: block;
+    .pp-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        max-width: 420px;
+        margin: 0 auto;
+    }
+    .pp-empty-icon {
         width: 52px;
         height: 52px;
-        margin: 0 auto 14px;
         border-radius: 14px;
+        background: #eff6ff;
         border: 1px solid #dbeafe;
-        background-color: #eff6ff;
-        background-repeat: no-repeat;
-        background-position: center;
-        background-size: 24px 24px;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        margin-bottom: 14px;
     }
-    #tablePpPlanning tbody td.dataTables_empty::after,
-    #tablePpJob tbody td.dataTables_empty::after,
-    #tablePpBahan tbody td.dataTables_empty::after,
-    #tablePpHistori tbody td.dataTables_empty::after {
-        content: "Belum ada data untuk filter atau rentang tanggal yang dipilih.";
-        display: block;
-        margin-top: 4px;
+    .pp-empty-icon--muted {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        color: #64748b;
+    }
+    .pp-empty-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.35;
+        margin-bottom: 5px;
+    }
+    .pp-empty-desc {
         font-size: 12.5px;
         font-weight: 400;
+        color: #64748b;
+        line-height: 1.5;
+        margin: 0;
+    }
+    .pp-stage-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 22px 12px;
         color: #94a3b8;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .pp-stage-empty i {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
     }
     #tablePpPlanning tbody tr:has(> td.dataTables_empty):hover td,
     #tablePpJob tbody tr:has(> td.dataTables_empty):hover td,
