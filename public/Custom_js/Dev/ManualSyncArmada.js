@@ -1,6 +1,29 @@
 (function () {
     var catalog = null;
     var createIds = {};
+    var pmoFilter = 'all';
+    var ipmFilter = 'all';
+    var syncUrl = window.MANUAL_SYNC || {};
+
+    function esc(v) {
+        return $('<div>').text(v == null ? '' : String(v)).html();
+    }
+
+    function updatePendingBar() {
+        var m = mappings();
+        var c = creates();
+        var total = m.length + c.length;
+        $('#dms-pending-dot').toggleClass('has-changes', total > 0);
+        $('#dms-reset-changes').toggleClass('d-none', total === 0);
+        if (!total) {
+            $('#dms-pending-text').text('Belum ada perubahan dipilih');
+            return;
+        }
+        var parts = [];
+        if (c.length) parts.push(c.length + ' buat baru di IPM');
+        if (m.length) parts.push(m.length + ' mapping IPM');
+        $('#dms-pending-text').text(parts.join(' · ') + ' siap disimpan');
+    }
 
     function mappings() {
         var rows = [];
@@ -32,16 +55,54 @@
     function renderSnapshot(s) {
         if (!s) return;
         var items = [
-            ['Armada aktif', s.customers_active],
-            ['Aktif tanpa ref PMO', s.customers_active_no_ref],
-            ['Sudah terhubung PMO', s.customers_linked],
-            ['Total SO', s.so_total],
+            { lbl: 'Armada Aktif', val: s.customers_active, cls: 'dms-kpi--blue', ic: 'fe-truck' },
+            { lbl: 'Belum Terhubung PMO', val: s.customers_active_no_ref, cls: 'dms-kpi--amber', ic: 'fe-alert-circle' },
+            { lbl: 'Sudah Terhubung PMO', val: s.customers_linked, cls: 'dms-kpi--green', ic: 'fe-link' },
+            { lbl: 'Total SO', val: Number(s.so_total || 0).toLocaleString('id-ID'), cls: 'dms-kpi--indigo', ic: 'fe-shopping-bag' },
         ];
+        var isGrid = !$('#dms-snapshot').hasClass('row');
         var html = items.map(function (it) {
+            if (isGrid) {
+                return '<div class="dms-kpi ' + it.cls + '">' +
+                    '<div class="dms-kpi-top"><span class="dms-kpi-lbl">' + it.lbl + '</span><span class="dms-kpi-ic"><i class="fe ' + it.ic + '"></i></span></div>' +
+                    '<div class="dms-kpi-val">' + it.val + '</div></div>';
+            }
             return '<div class="col-md"><div class="card"><div class="card-body py-3"><div class="dms-note">' +
-                it[0] + '</div><div class="fs-5 fw-semibold">' + it[1] + '</div></div></div></div>';
+                it.lbl + '</div><div class="fs-5 fw-semibold">' + it.val + '</div></div></div></div>';
         }).join('');
         $('#dms-snapshot').html(html);
+    }
+
+    function holderSelectValue(customerId) {
+        var $sel = $('#dms-body tr[data-customer="' + customerId + '"] select');
+        return $sel.length ? String($sel.val() || '') : '';
+    }
+
+    function pmoTakenMessage(pmoId, exceptCustomerId) {
+        var holders = [];
+        (catalog.pmo_armadas || []).forEach(function (u) {
+            if (String(u.id) !== String(pmoId)) return;
+            holders = u.ipm_customers || [];
+        });
+        for (var i = 0; i < holders.length; i++) {
+            var holder = holders[i];
+            if (exceptCustomerId && Number(holder.customer_id) === Number(exceptCustomerId)) continue;
+            if (holderSelectValue(holder.customer_id) === 'unlink') continue;
+            return 'Armada PMO ini sudah terhubung ke ' + (holder.customer_pic || 'armada') + ' #' + holder.customer_id + '. Lepas dulu hubungan itu.';
+        }
+        var pickedElsewhere = false;
+        $('#dms-body tr[data-customer]').each(function () {
+            var id = Number($(this).data('customer'));
+            if (exceptCustomerId && id === Number(exceptCustomerId)) return;
+            if (String($(this).find('select').val() || '') === 'pmo:' + pmoId) pickedElsewhere = true;
+        });
+        if (pickedElsewhere) {
+            return 'Armada PMO ini sudah dipilih di baris armada IPM lain.';
+        }
+        if (exceptCustomerId && createIds[String(pmoId)]) {
+            return 'Armada PMO ini sudah dicentang untuk dibuat baru di IPM.';
+        }
+        return '';
     }
 
     function optionHtml(row) {
@@ -52,7 +113,7 @@
         });
         html += '</optgroup>';
         if (row.ref_armada_id) {
-            html += '<optgroup label="Lepas hubungan"><option value="unlink">Lepas ref PMO sekarang</option></optgroup>';
+            html += '<optgroup label="Lepas hubungan"><option value="unlink">Lepas hubungan</option></optgroup>';
         }
         return html;
     }
@@ -71,56 +132,95 @@
 
     function renderPmoTable() {
         var q = String($('#dms-search-pmo').val() || '').toLowerCase();
+        var rows = catalog.pmo_armadas || [];
+        var missingCount = 0;
+        var linkedCount = 0;
+        rows.forEach(function (u) {
+            if ((u.ipm_customers || []).length) linkedCount++;
+            else missingCount++;
+        });
+        $('[data-pmo-count="all"]').text(rows.length);
+        $('[data-pmo-count="missing"]').text(missingCount);
+        $('[data-pmo-count="linked"]').text(linkedCount);
+
         var html = '';
-        (catalog.pmo_armadas || []).forEach(function (u) {
-            var ipm = (u.ipm_customers || []).map(function (x) {
+        rows.forEach(function (u) {
+            var linkedList = u.ipm_customers || [];
+            var missing = !linkedList.length;
+            if (pmoFilter === 'missing' && !missing) return;
+            if (pmoFilter === 'linked' && missing) return;
+            var ipmText = linkedList.map(function (x) {
                 return (x.customer_pic || '-') + ' / ' + (x.customer_notes || '-') + ' #' + x.customer_id;
-            }).join(', ') || '-';
-            if (q && haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipm).indexOf(q) === -1) return;
-            var missing = !(u.ipm_customers || []).length;
+            }).join(', ');
+            if (q && haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipmText).indexOf(q) === -1) return;
+
+            var statusHtml = missing
+                ? '<span class="text-muted">—</span>'
+                : '<span class="fw-medium text-dark">' + esc(ipmText) + '</span>';
+            var checked = !!createIds[u.id];
             var createCell = missing
-                ? '<input type="checkbox" class="form-check-input dms-create" data-pmo="' + u.id + '"' + (createIds[u.id] ? ' checked' : '') + '>'
-                : '-';
-            html += '<tr>' +
-                '<td>' + (u.code || '-') + '</td>' +
-                '<td>' + (u.pic_name || '-') + '</td>' +
-                '<td>' + (u.nomer_pol || '-') + '</td>' +
-                '<td>' + u.id + '</td>' +
-                '<td>' + ipm + '</td>' +
-                '<td>' + createCell + '</td>' +
+                ? '<label class="dms-create-label"><input type="checkbox" class="form-check-input dms-create" data-pmo="' + esc(u.id) + '"' + (checked ? ' checked' : '') + '><span>Buat baru</span></label>'
+                : '<span class="text-muted small">Sudah ada</span>';
+            html += '<tr class="' + (checked ? 'is-changed' : '') + '">' +
+                '<td><span class="dms-code-chip">' + esc(u.code || '-') + '</span></td>' +
+                '<td class="fw-semibold text-dark">' + esc(u.pic_name || '-') + '</td>' +
+                '<td><span class="dms-nopol">' + esc(u.nomer_pol || '-') + '</span></td>' +
+                '<td><span class="dms-id-muted">' + esc(u.id) + '</span></td>' +
+                '<td>' + statusHtml + '</td>' +
+                '<td class="text-center">' + createCell + '</td>' +
                 '</tr>';
         });
-        $('#dms-pmo-body').html(html || '<tr><td colspan="6" class="text-center text-muted">Tidak ada armada PMO.</td></tr>');
+        $('#dms-pmo-body').html(html || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada armada PMO yang sesuai filter.</td></tr>');
+        updatePendingBar();
     }
 
     function renderTable() {
         $('#dms-body select').each(function () {
             if ($(this).hasClass('select2-hidden-accessible')) $(this).select2('destroy');
         });
+        var rows = catalog.ipm_customers || [];
+        var linkedCount = 0;
+        var unlinkedCount = 0;
+        rows.forEach(function (r) {
+            if (r.ref_armada_id) linkedCount++;
+            else unlinkedCount++;
+        });
+        $('[data-ipm-count="all"]').text(rows.length);
+        $('[data-ipm-count="unlinked"]').text(unlinkedCount);
+        $('[data-ipm-count="linked"]').text(linkedCount);
+
         var html = '';
-        (catalog.ipm_customers || []).forEach(function (row) {
-            var off = row.status !== 1 ? ' <span class="badge dms-badge-off">nonaktif</span>' : '';
-            var pmoNow = row.pmo_label
-                ? row.pmo_label + ' <span class="text-muted">' + row.ref_armada_id + '</span>'
-                : (row.ref_armada_id || '-');
-            html += '<tr data-customer="' + row.customer_id + '" data-search="' +
-                haystack(row.customer_pic, row.customer_notes, row.customer_code, row.customer_id, row.ref_armada_id, row.pmo_label) + '">' +
-                '<td>' + (row.customer_pic || row.customer_code || '-') + ' <span class="text-muted">#' + row.customer_id + ' · ' + row.customer_code + '</span>' + off + '</td>' +
-                '<td>' + (row.customer_notes || '-') + '</td>' +
+        rows.forEach(function (row) {
+            var off = row.status !== 1 ? '<span class="dms-badge-off">nonaktif</span>' : '';
+            var isLinked = !!row.ref_armada_id;
+            var pmoNow = isLinked
+                ? '<div class="fw-medium text-dark">' + esc(row.pmo_label || row.ref_armada_id) + '</div>' +
+                  (row.pmo_label ? '<div class="dms-id-muted">' + esc(row.ref_armada_id) + '</div>' : '')
+                : '<span class="text-muted">—</span>';
+            html += '<tr data-customer="' + row.customer_id + '" data-linked="' + (isLinked ? '1' : '0') + '" data-search="' +
+                esc(haystack(row.customer_pic, row.customer_notes, row.customer_code, row.customer_id, row.ref_armada_id, row.pmo_label)) + '">' +
+                '<td><div class="dms-armada-name">' + esc(row.customer_pic || row.customer_code || '-') + off + '</div><div class="dms-note">#' + row.customer_id + ' · ' + esc(row.customer_code || '-') + '</div></td>' +
+                '<td><span class="dms-nopol">' + esc(row.customer_notes || '-') + '</span></td>' +
                 '<td>' + pmoNow + '</td>' +
-                '<td>' + row.usage + '</td>' +
-                '<td><select class="form-select form-select-sm">' + optionHtml(row) + '</select></td>' +
+                '<td class="text-center"><span class="dms-so-pill">' + Number(row.usage || 0).toLocaleString('id-ID') + '</span></td>' +
+                '<td><div class="dms-map-select"><select class="form-select form-select-sm">' + optionHtml(row) + '</select></div></td>' +
+                '<td class="text-center">' +
+                (isLinked ? '<button type="button" class="dms-btn-unlink dms-unlink" title="Lepas hubungan PMO"><i class="fe fe-x-circle"></i><span>Lepas</span></button>' : '<span class="text-muted">—</span>') +
+                '</td>' +
                 '</tr>';
         });
-        $('#dms-body').html(html || '<tr><td colspan="5" class="text-center text-muted">Tidak ada armada.</td></tr>');
+        $('#dms-body').html(html || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada armada IPM.</td></tr>');
         initSelects();
         filterIpm();
+        updatePendingBar();
     }
 
     function filterIpm() {
         var q = String($('#dms-search-ipm').val() || '').toLowerCase();
         $('#dms-body tr[data-customer]').each(function () {
-            var hit = !q || String($(this).data('search') || '').indexOf(q) !== -1;
+            var linked = String($(this).data('linked')) === '1';
+            var matchFilter = ipmFilter === 'all' || (ipmFilter === 'linked' && linked) || (ipmFilter === 'unlinked' && !linked);
+            var hit = matchFilter && (!q || String($(this).data('search') || '').indexOf(q) !== -1);
             $(this).toggle(hit);
         });
     }
@@ -128,8 +228,8 @@
     function loadCatalog() {
         createIds = {};
         $('#dms-pmo-body').html('<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Mengambil armada PMO...</td></tr>');
-        $('#dms-body').html('<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat armada...</td></tr>');
-        $.getJSON('/dev/manual-sync/armada/data').done(function (res) {
+        $('#dms-body').html('<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat armada...</td></tr>');
+        $.getJSON(syncUrl.data || '/dev/manual-sync/armada/data').done(function (res) {
             catalog = res;
             renderSnapshot(res.snapshot);
             if (res.pmo_error) {
@@ -152,7 +252,9 @@
         $('#dms-preview-box').removeClass('d-none').text(JSON.stringify(res.jobs, null, 2));
         if (!res.jobs.length) {
             notifikasi('info', 'Preview', 'Tidak ada perubahan.');
+            return;
         }
+        notifikasi('success', 'Preview', res.jobs.length + ' perubahan siap. Belum disimpan.');
     }
 
     $(document).ready(function () {
@@ -186,16 +288,105 @@
         loadCatalog();
 
         $('#dms-search-pmo').on('input', renderPmoTable);
-        $(document).on('change', '.dms-create', function () {
-            createIds[String($(this).data('pmo'))] = $(this).is(':checked');
-        });
-        $('#dms-check-missing').on('click', function () {
-            (catalog.pmo_armadas || []).forEach(function (u) {
-                if (!(u.ipm_customers || []).length) createIds[u.id] = true;
-            });
+        $(document).on('click', '#dms-pmo-filters [data-pmo-filter]', function () {
+            pmoFilter = $(this).data('pmo-filter') || 'all';
+            $('#dms-pmo-filters .dms-pill-btn').removeClass('is-active');
+            $(this).addClass('is-active');
             renderPmoTable();
         });
+        $(document).on('click', '#dms-ipm-filters [data-ipm-filter]', function () {
+            ipmFilter = $(this).data('ipm-filter') || 'all';
+            $('#dms-ipm-filters .dms-pill-btn').removeClass('is-active');
+            $(this).addClass('is-active');
+            filterIpm();
+        });
+        $(document).on('change', '.dms-create', function () {
+            var pmoId = String($(this).data('pmo'));
+            var checked = $(this).is(':checked');
+            if (checked) {
+                var message = pmoTakenMessage(pmoId, 0);
+                if (message) {
+                    $(this).prop('checked', false);
+                    createIds[pmoId] = false;
+                    notifikasi('error', 'Sudah terdaftar', message);
+                    return;
+                }
+            }
+            createIds[pmoId] = checked;
+            $(this).closest('tr').toggleClass('is-changed', checked);
+            updatePendingBar();
+        });
+        $('#dms-check-missing').on('click', function () {
+            if (!catalog) {
+                notifikasi('warning', 'Belum siap', 'Data armada masih dimuat. Tunggu sebentar.');
+                return;
+            }
+            var missing = 0;
+            var added = 0;
+            (catalog.pmo_armadas || []).forEach(function (u) {
+                if ((u.ipm_customers || []).length) return;
+                missing++;
+                if (!createIds[u.id]) added++;
+                createIds[u.id] = true;
+            });
+            renderPmoTable();
+            if (!missing) {
+                notifikasi('info', 'Tidak ada yang dicentang', 'Semua armada PMO sudah terhubung ke IPM.');
+                return;
+            }
+            if (!added) {
+                notifikasi('info', 'Sudah dicentang', missing + ' armada yang belum ada di IPM sudah dicentang.');
+                return;
+            }
+            notifikasi('success', 'Dicentang', added + ' armada PMO dicentang untuk dibuat baru di IPM.');
+        });
+        $('#dms-reset-changes').on('click', function () {
+            createIds = {};
+            $('#dms-body select').val('').trigger('change');
+            $('#dms-preview-box').addClass('d-none').empty();
+            renderPmoTable();
+            updatePendingBar();
+            notifikasi('info', 'Dibatalkan', 'Pilihan yang belum disimpan sudah dikosongkan.');
+        });
         $('#dms-search-ipm').on('input', filterIpm);
+
+        var checkingPick = false;
+        $(document).on('change', '#dms-body select', function () {
+            if (checkingPick) return;
+            var val = String($(this).val() || '');
+            var $tr = $(this).closest('tr');
+            if (val.indexOf('pmo:') === 0) {
+                var customerId = Number($tr.data('customer'));
+                var message = pmoTakenMessage(val.slice(4), customerId);
+                if (message) {
+                    checkingPick = true;
+                    $(this).val('').trigger('change');
+                    checkingPick = false;
+                    $tr.removeClass('is-changed is-unlinked');
+                    updatePendingBar();
+                    notifikasi('error', 'Sudah terdaftar', message);
+                    return;
+                }
+            }
+            $tr.toggleClass('is-changed', val.indexOf('pmo:') === 0);
+            $tr.toggleClass('is-unlinked', val === 'unlink');
+            var isUnlink = val === 'unlink';
+            $tr.find('.dms-unlink')
+                .toggleClass('is-active', isUnlink)
+                .html(isUnlink ? '<i class="fe fe-rotate-ccw"></i><span>Batal</span>' : '<i class="fe fe-x-circle"></i><span>Lepas</span>');
+            updatePendingBar();
+        });
+
+        $(document).on('click', '.dms-unlink', function () {
+            var $sel = $(this).closest('tr').find('select');
+            var linked = String($sel.val() || '') === 'unlink';
+            $sel.val(linked ? '' : 'unlink').trigger('change');
+            if (linked) {
+                notifikasi('info', 'Dibatalkan', 'Lepas hubungan dibatalkan. Tautan tetap seperti semula.');
+                return;
+            }
+            notifikasi('info', 'Lepas hubungan', 'Hubungan baris ini akan dilepas saat Simpan. Setelah itu armada PMO bisa dihubungkan ke baris lain.');
+        });
 
         $('#dms-lock').on('click', function () {
             $.ajax({
@@ -206,10 +397,14 @@
         });
 
         $('#dms-preview').on('click', function () {
+            if (!mappings().length && !creates().length) {
+                notifikasi('warning', 'Belum ada perubahan', 'Pilih mapping atau centang armada PMO yang belum ada.');
+                return;
+            }
             var $btn = $(this);
             LoadingButton($btn);
             $.ajax({
-                url: '/dev/manual-sync/armada/preview',
+                url: syncUrl.preview || '/dev/manual-sync/armada/preview',
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': token },
                 contentType: 'application/json',
@@ -217,7 +412,7 @@
             }).done(showPreview).fail(function (xhr) {
                 notifikasi('error', 'Preview gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal preview.');
             }).always(function () {
-                ResetLoadingButton($btn, 'Preview');
+                ResetLoadingButton($btn, '<i class="fe fe-eye"></i> Preview');
             });
         });
 
@@ -239,7 +434,7 @@
             var $btn = $(this);
             LoadingButton($btn);
             $.ajax({
-                url: '/dev/manual-sync/armada/apply',
+                url: syncUrl.apply || '/dev/manual-sync/armada/apply',
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': token },
                 contentType: 'application/json',

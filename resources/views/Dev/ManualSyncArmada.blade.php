@@ -107,10 +107,11 @@
                                         <th>PMO sekarang</th>
                                         <th>SO</th>
                                         <th>Hubungkan ke</th>
+                                        <th>Lepas</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dms-body">
-                                    <tr><td colspan="5" class="text-center text-muted py-4">Memuat...</td></tr>
+                                    <tr><td colspan="6" class="text-center text-muted py-4">Memuat...</td></tr>
                                 </tbody>
                             </table>
                         </div>

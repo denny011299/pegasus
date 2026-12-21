@@ -35,15 +35,12 @@ class ArmadaManualService
         foreach ($customers as $customer) {
             $id = (int) $customer->customer_id;
             $used = $soCount[$id] ?? 0;
-            if ((int) $customer->status !== 1 && $used === 0) {
-                continue;
-            }
-
             $ref = $customer->ref_armada_id !== null && (string) $customer->ref_armada_id !== ''
                 ? (string) $customer->ref_armada_id
                 : null;
             $pmoRow = $ref && isset($pmoById[$ref]) ? $pmoById[$ref] : null;
 
+            // Pemegang ref tetap dicatat meski barisnya disembunyikan dari tabel mapping.
             if ($ref) {
                 $ipmByRef[$ref][] = [
                     'customer_id' => $id,
@@ -52,6 +49,10 @@ class ArmadaManualService
                     'status' => (int) $customer->status,
                     'usage' => $used,
                 ];
+            }
+
+            if ((int) $customer->status !== 1 && $used === 0) {
+                continue;
             }
 
             $rows[] = [

@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardActivityController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploymentCheckController;
 use App\Http\Controllers\DevManualSyncController;
+use App\Http\Controllers\ManualSyncController;
 use App\Http\Controllers\ExternalApiController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\ProductController;
@@ -977,6 +978,15 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::post('/synchronization/{flow}/{step}/fetch-page', [SynchronizationController::class, 'fetchPage'])->name('synchronizationFetchPage');
         Route::post('/synchronization/{flow}/{step}/finalize', [SynchronizationController::class, 'finalize'])->name('synchronizationFinalize');
         Route::post('/synchronization/{flow}/{step}/resolve', [SynchronizationController::class, 'resolveReview'])->name('synchronizationResolveReview');
+    });
+    // Layout sinkron manual. Preview/simpan memakai izin others, sama seperti eksekusi Pusat Sinkronisasi.
+    Route::middleware('check.access:Sinkronisasi|view')->group(function () {
+        Route::get('/manualSyncArmada', [ManualSyncController::class, 'armadaPage'])->name('manualSyncArmada');
+        Route::get('/manualSyncArmada/data', [ManualSyncController::class, 'armadaData'])->name('manualSyncArmadaData');
+    });
+    Route::middleware('check.access:Sinkronisasi|others')->group(function () {
+        Route::post('/manualSyncArmada/preview', [ManualSyncController::class, 'armadaPreview'])->name('manualSyncArmadaPreview');
+        Route::post('/manualSyncArmada/apply', [ManualSyncController::class, 'armadaApply'])->name('manualSyncArmadaApply');
     });
 
     // Platform API Eksternal — halaman administrasi di modul Integrasi.

@@ -1287,6 +1287,11 @@
                                     <i class="fe fe-refresh-cw"></i> <span>Pusat Sinkronisasi</span>
                                 </a>
                             </li>
+                            <li>
+                                <a class="{{ Request::is('manualSyncArmada*') ? 'active' : '' }}" href="/manualSyncArmada">
+                                    <i class="fe fe-truck"></i> <span>Sinkronisasi Manual Armada</span>
+                                </a>
+                            </li>
                         @endif
 
                         @if ($canShow('Status API Eksternal'))
