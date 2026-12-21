@@ -50,8 +50,10 @@ class ShipmentShippedDoc extends ApiEndpointDoc
                 'description' => 'Kunci pencarian/upsert. Belum ada -> dibuat baru. Sudah ada -> baris itu yang diperbarui, dengan syarat (lihat catatan).'],
             ['name' => 'shipment_date', 'type' => 'date', 'required' => true,
                 'description' => 'Tanggal pengiriman, format YYYY-MM-DD.'],
-            ['name' => 'armada_code', 'type' => 'string', 'required' => true,
-                'description' => 'Id universal Armada. Kalau belum ada di kami, dibuat otomatis (upsert minimal, tanpa profil) — tidak wajib disinkronkan/dibuat lewat endpoint Armada lebih dulu.'],
+            ['name' => 'armada_code', 'type' => 'string', 'required' => false,
+                'description' => 'Id universal Armada. Wajib kalau id_armada kosong. Kalau belum ada di kami, dibuat otomatis (upsert minimal, tanpa profil). Kalau id_armada juga diisi, armada_code tidak dipakai untuk mencari armada.'],
+            ['name' => 'id_armada', 'type' => 'string', 'required' => false,
+                'description' => 'Id armada di sistem PMO (customers.ref_armada_id). Kalau diisi, armada dicari lewat nilai ini. armada_code boleh kosong, dan kalau keduanya diisi yang dipakai tetap id_armada. Harus merujuk armada aktif yang sudah terhubung. Tidak membuat armada baru.'],
             ['name' => 'status', 'type' => 'string', 'required' => true,
                 'description' => 'Wajib "onprocess" ("Berjalan"), baik untuk membuat maupun memperbarui. Nilai lain ditolak (INVALID_STATUS) — ini penanda dari kontrak, bukan penentu status akhir shipment di sini (lihat catatan).'],
             ['name' => 'notes', 'type' => 'string', 'required' => false,
@@ -64,8 +66,10 @@ class ShipmentShippedDoc extends ApiEndpointDoc
                 'description' => 'true = kalau ada item yang stok tersedianya kurang dari yang diminta, dibuatkan satu catatan kekurangan (untuk staf gudang/pembelian) — murni informasi, tidak menghalangi shipment tetap dibuat/diperbarui walau ada kekurangan.'],
             ['name' => 'items', 'type' => 'array', 'required' => true,
                 'description' => 'Daftar item yang dikirim, minimal satu.'],
-            ['name' => 'items[].variant_sku', 'type' => 'string', 'required' => true,
-                'description' => 'Kode SKU varian produk. Harus merujuk varian produk aktif.'],
+            ['name' => 'items[].variant_sku', 'type' => 'string', 'required' => false,
+                'description' => 'product_variants.product_variant_sku. Wajib kalau items[].ref_product_id kosong. Kalau ref_product_id diisi, variant_sku tidak dipakai untuk mencari varian.'],
+            ['name' => 'items[].ref_product_id', 'type' => 'string', 'required' => false,
+                'description' => 'product_variants.ref_product_id — id varian di sistem PMO, bukan id produk induk. Kalau diisi, varian dicari lewat nilai ini dan variant_sku diabaikan. Harus merujuk varian aktif yang sudah terhubung. Tidak membuat produk baru. Kirim sebagai string digit (id 16 digit).'],
             ['name' => 'items[].qty', 'type' => 'integer', 'required' => true,
                 'description' => 'Jumlah yang dikirim, dalam satuan items[].unit_id.'],
             ['name' => 'items[].unit_id', 'type' => 'integer', 'required' => true,
@@ -87,6 +91,7 @@ class ShipmentShippedDoc extends ApiEndpointDoc
             'ref_shipment_id' => 'SHP-7788',
             'shipment_date' => '2026-07-25',
             'armada_code' => 'ARM-JKT-001',
+            'id_armada' => '5219092026141343',
             'status' => 'onprocess',
             'ref_number' => 'INV1084',
             'notes' => 'Pengiriman SHP-7788',
@@ -94,6 +99,7 @@ class ShipmentShippedDoc extends ApiEndpointDoc
             'items' => [
                 [
                     'variant_sku' => 'AAHK400ML',
+                    'ref_product_id' => '9508062024015348',
                     'qty' => 24,
                     'unit_id' => 2,
                     'product_name' => 'AIR AKI HIKARI',
@@ -124,7 +130,11 @@ class ShipmentShippedDoc extends ApiEndpointDoc
     {
         return [
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
+                'message' => 'id_armada tidak ditemukan atau armadanya tidak aktif.'],
+            ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
                 'message' => 'items.0.variant_sku tidak ditemukan sebagai varian produk aktif.'],
+            ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
+                'message' => 'items.0.ref_product_id tidak ditemukan atau variannya tidak aktif.'],
             ['code' => 'INVALID_STATUS', 'http_status' => 422,
                 'message' => 'Field status harus "onprocess". Nilai lain tidak diterima endpoint ini.'],
             ['code' => 'SHIPMENT_DETAIL_MISMATCH', 'http_status' => 409,
@@ -146,6 +156,9 @@ class ShipmentShippedDoc extends ApiEndpointDoc
             'Gudang yang dipakai tiap item, maupun perhitungan stoknya, selalu gudang utama — endpoint ini tidak menerima parameter gudang.',
             'items[].ref_nota_id disimpan apa adanya per baris dan ikut dibandingkan saat detail_handler menentukan ada tidaknya SHIPMENT_DETAIL_MISMATCH — dua baris boleh berbagi variant_sku+unit_id yang sama selama ref_nota_id-nya beda (tidak digabung).',
             'armada_code yang belum ada di kami dibuat otomatis (upsert minimal, hanya kode armada) alih-alih ditolak — tidak wajib memanggil endpoint Armada atau Pusat Sinkronisasi lebih dulu.',
+            'id_armada opsional. Kalau diisi, armada dicari lewat customers.ref_armada_id dan armada_code boleh kosong. Kalau keduanya diisi, yang dipakai tetap id_armada. id_armada yang tidak ketemu ditolak, tidak membuat armada baru.',
+            'items[].ref_product_id opsional dan merujuk product_variants.ref_product_id, bukan products.ref_product_id. Kalau diisi, varian dicari lewat ref itu dan variant_sku boleh kosong atau salah. Kalau kosong, pencarian tetap lewat variant_sku seperti sebelumnya. Ref yang tidak ketemu atau variannya tidak aktif ditolak, tidak membuat produk baru, dan tidak jatuh kembali ke variant_sku.',
+            'Baris detail menyimpan SKU varian yang ketemu di Pegasus, bukan SKU yang dikirim kalau pencarian lewat ref_product_id.',
         ];
     }
 }

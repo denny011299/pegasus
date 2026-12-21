@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Customer;
 use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Resolusi armada_code menjadi baris customers, membuatnya secara otomatis (bare — hanya
@@ -24,6 +25,28 @@ use Illuminate\Database\QueryException;
  */
 class ArmadaUpsert
 {
+    /**
+     * Pengiriman: id_armada = customers.ref_armada_id (id armada PMO).
+     * Terisi -> armada aktif lewat ref itu; armada_code diabaikan. Tidak buat baris baru.
+     * Kosong -> upsert lewat customer_code.
+     */
+    public static function resolveShipmentArmada(mixed $idArmada, mixed $armadaCode): Customer
+    {
+        $ref = trim((string) ($idArmada ?? ''));
+        if ($ref === '') {
+            return self::resolveOrCreate(trim((string) ($armadaCode ?? '')));
+        }
+
+        $byRef = Customer::where('ref_armada_id', $ref)->where('status', 1)->first();
+        if ($byRef === null) {
+            throw ValidationException::withMessages([
+                'id_armada' => 'id_armada tidak ditemukan atau armadanya tidak aktif.',
+            ]);
+        }
+
+        return $byRef;
+    }
+
     public static function resolveOrCreate(string $code): Customer
     {
         $customer = Customer::where('customer_code', $code)->first();

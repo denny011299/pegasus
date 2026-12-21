@@ -469,6 +469,74 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
         $this->assertSame(1, (int) $customer->status);
     }
 
+    public function test_shipped_finds_armada_by_id_armada_when_code_is_omitted(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $ref = '99'.random_int(10000000000000, 99999999999999);
+        $armada->ref_armada_id = $ref;
+        $armada->save();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+
+        $body = $this->payload('SHP-'.uniqid(), $armada->customer_code, [$this->itemPayload($fx['sku'], $refUnitId)]);
+        unset($body['armada_code']);
+        $body['id_armada'] = $ref;
+
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $body, $headers);
+        $response->assertStatus(201);
+        $so = SalesOrder::findOrFail($response->json('data.shipment_internal_id'));
+        $this->assertSame((string) $armada->customer_id, $so->so_customer);
+    }
+
+    public function test_shipped_prefers_id_armada_when_code_points_elsewhere(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $byRef = $this->createArmada();
+        $byCode = $this->createArmada();
+        $ref = '99'.random_int(10000000000000, 99999999999999);
+        $byRef->ref_armada_id = $ref;
+        $byRef->save();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            'SHP-'.uniqid(),
+            $byCode->customer_code,
+            [$this->itemPayload($fx['sku'], $refUnitId)],
+            ['id_armada' => $ref],
+        ), $headers);
+
+        $response->assertStatus(201);
+        $so = SalesOrder::findOrFail($response->json('data.shipment_internal_id'));
+        $this->assertSame((string) $byRef->customer_id, $so->so_customer);
+    }
+
+    public function test_shipped_rejects_unknown_id_armada_without_creating_customer(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+        $unknownRef = '99'.random_int(10000000000000, 99999999999999);
+        $before = Customer::count();
+
+        $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            'SHP-'.uniqid(),
+            'SHOULD-NOT-CREATE-SHIPPED',
+            [$this->itemPayload($fx['sku'], $refUnitId)],
+            ['id_armada' => $unknownRef],
+        ), $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+
+        $this->assertSame($before, Customer::count());
+        $this->assertSame(0, Customer::where('customer_code', 'SHOULD-NOT-CREATE-SHIPPED')->count());
+    }
+
     public function test_shipped_rejects_an_unknown_variant_sku(): void
     {
         $headers = $this->externalApiHeaders();
@@ -598,5 +666,87 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
         $this->assertSame(self::STATUS_PENDING, (int) $so->status);
         $this->assertSame('2026-07-26', (string) $so->so_date);
         $this->assertSame(100, (int) $stock->fresh()->ps_stock, 'promote tidak boleh potong stok');
+    }
+
+    public function test_shipped_finds_variant_by_ref_product_id_and_ignores_sku(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $byRef = $this->createProductFixture($unit);
+        $bySku = $this->createProductFixture($unit);
+        $ref = '95'.random_int(10000000000000, 99999999999999);
+        $byRef['variant']->ref_product_id = $ref;
+        $byRef['variant']->save();
+        $this->createStock($byRef['variant'], $unit->unit_id, 100);
+        $this->createStock($bySku['variant'], $unit->unit_id, 100);
+
+        $item = $this->itemPayload($bySku['sku'], $refUnitId, qty: 3);
+        $item['ref_product_id'] = $ref;
+
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            'SHP-'.uniqid(),
+            $armada->customer_code,
+            [$item],
+        ), $headers);
+
+        $response->assertStatus(201);
+        $detail = SalesOrderDetail::where('so_id', $response->json('data.shipment_internal_id'))->firstOrFail();
+        $this->assertSame($byRef['variant']->product_variant_id, $detail->product_variant_id);
+        $this->assertSame($byRef['sku'], $detail->sod_sku);
+    }
+
+    public function test_shipped_rejects_unknown_ref_product_id_even_when_sku_exists(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+        $unknownRef = '95'.random_int(10000000000000, 99999999999999);
+        $refShipmentId = 'SHP-'.uniqid();
+        $beforeVariants = ProductVariant::count();
+
+        $item = $this->itemPayload($fx['sku'], $refUnitId);
+        $item['ref_product_id'] = $unknownRef;
+
+        $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            $refShipmentId,
+            $armada->customer_code,
+            [$item],
+        ), $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+
+        $this->assertSame(0, SalesOrder::where('ref_shipment_id', $refShipmentId)->count());
+        $this->assertSame($beforeVariants, ProductVariant::count());
+    }
+
+    public function test_shipped_accepts_ref_product_id_without_variant_sku(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $ref = '95'.random_int(10000000000000, 99999999999999);
+        $fx['variant']->ref_product_id = $ref;
+        $fx['variant']->save();
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+
+        $item = $this->itemPayload($fx['sku'], $refUnitId, qty: 2);
+        unset($item['variant_sku']);
+        $item['ref_product_id'] = $ref;
+
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            'SHP-'.uniqid(),
+            $armada->customer_code,
+            [$item],
+        ), $headers);
+
+        $response->assertStatus(201);
+        $detail = SalesOrderDetail::where('so_id', $response->json('data.shipment_internal_id'))->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
+        $this->assertSame($fx['sku'], $detail->sod_sku);
     }
 }

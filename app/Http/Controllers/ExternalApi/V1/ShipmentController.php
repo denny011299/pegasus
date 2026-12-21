@@ -11,6 +11,7 @@ use App\Http\Controllers\ExternalApi\V1\Concerns\ChecksStockAvailability;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductStock;
+use App\Models\ProductVariant;
 use App\Models\ProductionPlanning;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderDetail;
@@ -147,14 +148,21 @@ class ShipmentController extends Controller
      */
     public function scheduled(Request $request): JsonResponse
     {
-        $data = $request->validate(array_merge([
+        $this->normalizeArmadaLookupInput($request);
+        $rules = array_merge([
             'ref_shipment_id' => ['required', 'string', 'max:100'],
             'scheduled_date' => ['required', 'date'],
-            'armada_code' => ['required', 'string', 'max:64'],
+            'armada_code' => ['required_without:id_armada', 'nullable', 'string', 'max:64'],
+            // id armada PMO = customers.ref_armada_id. Kalau terisi, pencarian lewat ref ini.
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             // Nomor Referensi di UI admin Pengiriman (= sales_orders.so_ref_number)
             'ref_number' => ['nullable', 'string', 'max:255'],
             'auto_create_shortage_doc' => ['nullable', 'boolean'],
-        ], $this->stockItemValidationRules()));
+        ], $this->stockItemValidationRules());
+        // ref_product_id terisi: SKU tidak wajib dan tidak dipakai untuk mencari varian.
+        $rules['items.*.sku'] = ['nullable', 'string'];
+        $rules['items.*.ref_product_id'] = ['nullable', 'regex:/^[0-9]{1,20}$/'];
+        $data = $request->validate($rules);
 
         $so = SalesOrder::where('ref_shipment_id', $data['ref_shipment_id'])->first();
 
@@ -163,22 +171,9 @@ class ShipmentController extends Controller
         }
 
         $warehouseId = ProductStock::resolveWarehouseId(null);
-        $check = $this->checkStockAvailability($warehouseId, $data['items']);
+        $check = $this->checkScheduledItems($warehouseId, $data['items']);
 
-        // Jaring pengaman GitHub #181: seharusnya sudah tidak pernah kena sejak
-        // resolveVariantsAndUnits() dinormalisasi ke uppercase, tapi race condition (baris
-        // dinonaktifkan tepat setelah validate()) tetap bisa menghasilkan product_variant_id/
-        // internal_unit_id null di sini — dijawab galat bersih, bukan lanjut insert dan crash di
-        // NOT NULL constraint sales_order_details.
-        if (collect($check['items'])->contains(static fn (array $item) => $item['product_variant_id'] === null || $item['internal_unit_id'] === null)) {
-            return ApiResponse::error(
-                ErrorCatalog::VALIDATION_FAILED,
-                'Satu atau lebih items.sku/items.unit_id tidak lagi valid, coba ulang.',
-                422,
-            );
-        }
-
-        $customer = ArmadaUpsert::resolveOrCreate($data['armada_code']);
+        $customer = ArmadaUpsert::resolveShipmentArmada($data['id_armada'] ?? null, $data['armada_code'] ?? null);
         $autoCreateShortageDoc = (bool) ($data['auto_create_shortage_doc'] ?? false);
 
         $productNames = Product::whereIn('product_id', array_values(array_unique(array_filter(
@@ -366,39 +361,22 @@ class ShipmentController extends Controller
 
         $detailHandler = $data['detail_handler'] ?? 'force';
 
-        [$variantsBySku, $unitsByRef] = $this->resolveVariantsAndUnits(
-            array_column($data['items'], 'variant_sku'),
-            array_column($data['items'], 'unit_id'),
-        );
-
         $resolvedItems = [];
-        foreach ($data['items'] as $item) {
-            $variant = $variantsBySku->get(mb_strtoupper($item['variant_sku']));
-            $unit = $unitsByRef->get((int) $item['unit_id']);
-
-            // Sudah divalidasi ada di validateShippedPayload() — null di sini cuma kemungkinan
-            // race condition (baris dinonaktifkan tepat setelah validate()), sangat jarang.
-            if ($variant === null || $unit === null) {
-                return ApiResponse::error(
-                    ErrorCatalog::VALIDATION_FAILED,
-                    'items.variant_sku atau items.unit_id tidak lagi valid, coba ulang.',
-                    422,
-                );
-            }
-
+        foreach ($data['items'] as $index => $item) {
+            $found = $this->resolveShipmentProduct($item, 'variant_sku', (int) $index);
             $resolvedItems[] = [
-                'variant_sku' => (string) $item['variant_sku'],
+                'variant_sku' => (string) $found['variant']->product_variant_sku,
                 'unit_id' => (int) $item['unit_id'],
-                'internal_unit_id' => (int) $unit->unit_id,
+                'internal_unit_id' => (int) $found['unit']->unit_id,
                 'qty' => (int) $item['qty'],
-                'product_variant_id' => (int) $variant->product_variant_id,
+                'product_variant_id' => (int) $found['variant']->product_variant_id,
                 'product_name' => (string) $item['product_name'],
                 'variant_name' => (string) ($item['variant_name'] ?? ''),
                 'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
             ];
         }
 
-        $customer = ArmadaUpsert::resolveOrCreate($data['armada_code']);
+        $customer = ArmadaUpsert::resolveShipmentArmada($data['id_armada'] ?? null, $data['armada_code'] ?? null);
         $photos = new ShipmentPhotoStore();
         $httpStatus = 200;
 
@@ -808,10 +786,13 @@ class ShipmentController extends Controller
             ? ['file', 'mimes:png,jpg,jpeg', 'max:5120']
             : ['string'];
 
+        $this->normalizeArmadaLookupInput($request);
+
         return $request->validate([
             'ref_shipment_id' => ['required', 'string', 'max:100'],
             'shipment_date' => ['required', 'date'],
-            'armada_code' => ['required', 'string', 'max:64'],
+            'armada_code' => ['required_without:id_armada', 'nullable', 'string', 'max:64'],
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'status' => ['required', 'string'],
             'notes' => ['nullable', 'string', 'max:2000'],
             // Nomor Referensi di UI admin Pengiriman (= sales_orders.so_ref_number)
@@ -819,10 +800,8 @@ class ShipmentController extends Controller
             'detail_handler' => ['nullable', 'string', Rule::in(['force', 'validate'])],
             'auto_create_shortage_doc' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.variant_sku' => [
-                'required', 'string',
-                Rule::exists('product_variants', 'product_variant_sku')->where('status', 1),
-            ],
+            'items.*.variant_sku' => ['nullable', 'string'],
+            'items.*.ref_product_id' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.unit_id' => [
                 'required', 'integer',
@@ -979,6 +958,115 @@ class ShipmentController extends Controller
     }
 
     /** ref_number API → sales_orders.so_ref_number (field "Nomor Referensi" di admin). */
+    /** Kosong dianggap tidak dikirim. Angka JSON diubah ke digit supaya id 16 digit tidak hilang. */
+    private function normalizeArmadaLookupInput(Request $request): void
+    {
+        $id = $request->input('id_armada');
+        if ($id === null || $id === '') {
+            $request->merge(['id_armada' => null]);
+        } elseif (is_int($id) || (is_string($id) && preg_match('/^[0-9]+$/', trim($id)) === 1)) {
+            $request->merge(['id_armada' => trim((string) $id)]);
+        }
+
+        $items = $request->input('items');
+        if (! is_array($items)) {
+            return;
+        }
+        foreach ($items as $i => $item) {
+            if (! is_array($item) || ! array_key_exists('ref_product_id', $item)) {
+                continue;
+            }
+            $ref = $item['ref_product_id'];
+            if ($ref === null || $ref === '') {
+                $items[$i]['ref_product_id'] = null;
+            } elseif (is_int($ref) || (is_string($ref) && preg_match('/^[0-9]+$/', trim($ref)) === 1)) {
+                $items[$i]['ref_product_id'] = trim((string) $ref);
+            }
+        }
+        $request->merge(['items' => $items]);
+    }
+
+    /**
+     * ref_product_id = product_variants.ref_product_id. Terisi: SKU diabaikan.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{variant: ProductVariant, unit: Unit}
+     */
+    private function resolveShipmentProduct(array $item, string $skuField, int $index): array
+    {
+        $ref = trim((string) ($item['ref_product_id'] ?? ''));
+        if ($ref !== '') {
+            $variant = ProductVariant::where('ref_product_id', $ref)->where('status', 1)->first();
+            if ($variant === null) {
+                throw ValidationException::withMessages([
+                    'items.'.$index.'.ref_product_id' => 'ref_product_id tidak ditemukan atau variannya tidak aktif.',
+                ]);
+            }
+        } else {
+            $sku = trim((string) ($item[$skuField] ?? ''));
+            if ($sku === '') {
+                throw ValidationException::withMessages([
+                    'items.'.$index.'.'.$skuField => $skuField.' atau ref_product_id wajib diisi.',
+                ]);
+            }
+            // Collation MySQL case-insensitive; id tertinggi menang bila dua SKU hanya beda huruf.
+            $variant = ProductVariant::where('product_variant_sku', $sku)->where('status', 1)
+                ->orderByDesc('product_variant_id')
+                ->first();
+            if ($variant === null) {
+                throw ValidationException::withMessages([
+                    'items.'.$index.'.'.$skuField => $skuField.' tidak ditemukan sebagai varian produk aktif.',
+                ]);
+            }
+        }
+
+        $unit = Unit::where('ref_unit_id', (int) $item['unit_id'])->where('status', 1)->first();
+        if ($unit === null) {
+            throw ValidationException::withMessages([
+                'items.'.$index.'.unit_id' => 'unit_id tidak merujuk satuan aktif manapun.',
+            ]);
+        }
+
+        return ['variant' => $variant, 'unit' => $unit];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array{has_shortage: bool, items: array<int, array<string, mixed>>}
+     */
+    private function checkScheduledItems(int $warehouseId, array $items): array
+    {
+        $hasShortage = false;
+        $results = [];
+        foreach ($items as $index => $item) {
+            $found = $this->resolveShipmentProduct($item, 'sku', (int) $index);
+            $requested = (int) $item['qty'];
+            $available = (int) round(ProductUnitStock::totalAvailable(
+                $warehouseId,
+                (int) $found['variant']->product_variant_id,
+                (int) $found['unit']->unit_id,
+            ));
+            $shortage = max(0, $requested - $available);
+            if ($shortage > 0) {
+                $hasShortage = true;
+            }
+            $results[] = [
+                'sku' => (string) $found['variant']->product_variant_sku,
+                'unit_id' => (int) $item['unit_id'],
+                'requested' => $requested,
+                'available' => $available,
+                'shortage' => $shortage,
+                'product_id' => (int) $found['variant']->product_id,
+                'product_variant_id' => (int) $found['variant']->product_variant_id,
+                'product_variant_name' => $found['variant']->product_variant_name,
+                'internal_unit_id' => (int) $found['unit']->unit_id,
+                'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
+            ];
+        }
+
+        return ['has_shortage' => $hasShortage, 'items' => $results];
+    }
+
     private function normalizeRefNumber(array $data): ?string
     {
         $value = trim((string) ($data['ref_number'] ?? ''));
