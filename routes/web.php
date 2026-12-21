@@ -983,10 +983,14 @@ Route::middleware(checkLogin::class)->group(function () {
     Route::middleware('check.access:Sinkronisasi|view')->group(function () {
         Route::get('/manualSyncArmada', [ManualSyncController::class, 'armadaPage'])->name('manualSyncArmada');
         Route::get('/manualSyncArmada/data', [ManualSyncController::class, 'armadaData'])->name('manualSyncArmadaData');
+        Route::get('/manualSyncProduct', [ManualSyncController::class, 'productPage'])->name('manualSyncProduct');
+        Route::get('/manualSyncProduct/data', [ManualSyncController::class, 'productData'])->name('manualSyncProductData');
     });
     Route::middleware('check.access:Sinkronisasi|others')->group(function () {
         Route::post('/manualSyncArmada/preview', [ManualSyncController::class, 'armadaPreview'])->name('manualSyncArmadaPreview');
         Route::post('/manualSyncArmada/apply', [ManualSyncController::class, 'armadaApply'])->name('manualSyncArmadaApply');
+        Route::post('/manualSyncProduct/preview', [ManualSyncController::class, 'productPreview'])->name('manualSyncProductPreview');
+        Route::post('/manualSyncProduct/apply', [ManualSyncController::class, 'productApply'])->name('manualSyncProductApply');
     });
 
     // Platform API Eksternal — halaman administrasi di modul Integrasi.

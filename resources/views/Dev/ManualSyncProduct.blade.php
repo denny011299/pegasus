@@ -19,6 +19,9 @@
         .dms-pmo-table { max-height: 360px; overflow: auto; }
         .dms-gap-table { max-height: 480px; overflow: auto; }
         .dms-gap-table td, .dms-gap-table th { white-space: normal; vertical-align: top; }
+        .dms-gap-table select { min-width: 180px; }
+        .dms-group { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+        .dms-group-on { background: #f0fdf4; }
         .dms-map-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .dms-map-table { max-height: min(68vh, 720px); overflow: auto; }
         .dms-map-table table { width: 100%; table-layout: fixed; }
@@ -79,10 +82,10 @@
                 </div>
             @else
                 <div class="alert alert-warning">
-                    Mapping ke varian IPM yang sudah ada hanya menulis <code>product_variants.ref_product_id</code> — nama, kategori, satuan, SKU, harga, dan qty stok IPM tidak diubah.
+                    Mapping ke varian IPM yang sudah ada menulis <code>product_variants.ref_product_id</code> dan mengganti SKU varian dengan SKU PMO. Nama, kategori, satuan, harga, dan qty stok IPM tidak diubah.
                     Satu varian IPM hanya bisa memegang satu ref PMO. Di live, satu produk IPM sering punya banyak SKU, sementara PMO memecah tiap SKU jadi produk sendiri.
-                    <strong>Match by SKU</strong> hanya mengusulkan pasangan; Anda yang memilih. Kalau SKU PMO sudah ada di IPM, jangan buat baru.
-                    Produk PMO yang SKU-nya belum ada bisa dicentang <strong>Buat di IPM</strong>; baris baru memakai data PMO dan stok 0.
+                    Pencocokan memakai <strong>nama produk IPM + nama varian</strong>, bukan SKU. Nama yang sama dan unik bisa dihubungkan.
+                    Kalau namanya sama di lebih dari satu varian, atau hanya mirip, cek dulu. Buat produk dan varian baru hanya kalau memang tidak ada. Stok baris baru 0.
                     Jangan jalankan wizard resmi <code>/synchronization/product</code> — itu menimpa identitas produk IPM.
                     Simpan di rehearsal <code>:8003</code>, bukan di DEV. Data live asli tidak disentuh.
                 </div>
@@ -90,9 +93,11 @@
                 <div class="row mb-3" id="dms-snapshot"></div>
 
                 <div class="mb-3">
-                    <a href="#dms-match-card">Match by SKU</a>
+                    <a href="#dms-match-card">Nama sama</a>
                     <span class="text-muted mx-1">·</span>
-                    <a href="#dms-gap-card">PMO tanpa match</a>
+                    <a href="#dms-review-card">Perlu dicek</a>
+                    <span class="text-muted mx-1">·</span>
+                    <a href="#dms-gap-card">Belum ada di IPM</a>
                     <span class="text-muted mx-1">·</span>
                     <a href="#dms-map-card">Mapping IPM</a>
                 </div>
@@ -137,17 +142,15 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                             <div>
-                                <h5 class="mb-0">Match by SKU</h5>
-                                <div class="dms-note">Mencari SKU IPM yang sama atau mirip. Centang pasangan yang benar, lalu isi ke mapping.</div>
+                                <h5 class="mb-0">Nama sama</h5>
+                                <div class="dms-note">Nama produk IPM + nama varian sama dengan produk PMO. Centang pasangan yang benar, lalu Simpan Nama Sama. SKU varian IPM diganti SKU PMO.</div>
                             </div>
                             <div class="d-flex gap-2 align-items-center flex-wrap">
-                                <button type="button" class="btn btn-outline-primary btn-sm" id="dms-match-sku">Match by SKU</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="dms-match-unique">Centang exact unik</button>
-                                <button type="button" class="btn btn-primary btn-sm d-none" id="dms-match-apply">Pakai yang dipilih</button>
-                                <input type="search" id="dms-search-match" class="form-control form-control-sm dms-search d-none" placeholder="Cari produk / varian / SKU">
+                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="dms-match-unique">Centang yang unik</button>
+                                <input type="search" id="dms-search-match" class="form-control form-control-sm dms-search d-none" placeholder="Cari produk / varian">
                             </div>
                         </div>
-                        <div id="dms-match-empty" class="dms-note">Klik Match by SKU untuk melihat usulan. Belum ada yang disimpan.</div>
+                        <div id="dms-match-empty" class="dms-note">Usulan nama sama muncul setelah data dimuat. Belum ada yang disimpan.</div>
                         <div class="row mb-3 d-none" id="dms-match-summary"></div>
                         <div class="table-responsive dms-match-table d-none" id="dms-match-wrap">
                             <table class="table table-sm mb-0">
@@ -155,14 +158,29 @@
                                     <tr>
                                         <th>Pakai</th>
                                         <th>Produk PMO</th>
-                                        <th>SKU PMO</th>
-                                        <th>SKU IPM</th>
+                                        <th>Nama Produk - Nama Varian</th>
                                         <th>Jenis</th>
                                         <th>Produk IPM</th>
                                         <th>Varian IPM</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dms-match-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3 d-none" id="dms-match-save-foot">
+                            <button type="button" class="btn btn-primary" id="dms-match-save-bottom">Simpan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3" id="dms-review-card">
+                    <div class="card-body">
+                        <h5 class="mb-0">Perlu dicek</h5>
+                        <div class="dms-note mb-2">Nama mirip atau bentrok. Hubungkan setelah dicek, atau tandai tidak ada.</div>
+                        <div class="table-responsive dms-gap-table">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Produk PMO</th><th>Catatan</th><th>Kandidat IPM</th><th>Aksi</th></tr></thead>
+                                <tbody id="dms-review-body"><tr><td colspan="4" class="text-center text-muted py-4">Memuat...</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -172,8 +190,8 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                             <div>
-                                <h5 class="mb-0">PMO tanpa match di IPM</h5>
-                                <div class="dms-note">Ada di PMO, belum terhubung, dan tidak ketemu di Match by SKU. Yang sama atau mirip sudah ada di tabel atas.</div>
+                                <h5 class="mb-0">Belum ada di IPM</h5>
+                                <div class="dms-note">Nama produk PMO tidak ketemu di IPM. Centang untuk membuat produk dan varian baru, stok 0.</div>
                             </div>
                             <div class="d-flex gap-2 align-items-center flex-wrap">
                                 <select id="dms-gap-filter" class="form-select form-select-sm" style="width:auto">
@@ -181,11 +199,14 @@
                                     <option value="active">Aktif</option>
                                     <option value="off">Nonaktif</option>
                                     <option value="note">Ada catatan SKU</option>
+                                    <option value="attach">Mirip produk IPM</option>
+                                    <option value="group">Bisa digabung</option>
                                 </select>
                                 <input type="search" id="dms-search-gap" class="form-control form-control-sm dms-search" placeholder="Cari produk / SKU / kategori PMO">
                                 <span class="dms-note" id="dms-gap-count"></span>
                             </div>
                         </div>
+                        <div id="dms-gap-groups" class="mb-3"></div>
                         <div class="table-responsive dms-gap-table">
                             <table class="table table-sm mb-0">
                                 <thead>
@@ -195,11 +216,12 @@
                                         <th>Kategori</th>
                                         <th>Satuan</th>
                                         <th>Status</th>
-                                        <th>Catatan</th>
+                                        <th>Usulan</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dms-gap-body">
-                                    <tr><td colspan="6" class="text-center text-muted py-4">Memuat...</td></tr>
+                                    <tr><td colspan="7" class="text-center text-muted py-4">Memuat...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -210,11 +232,11 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <h5 class="mb-1">Mapping produk IPM</h5>
-                            <div class="dms-note mb-2">Cari varian IPM di kiri, cocokkan ke PMO di kanan. Kalau SKU sama, klik <strong>Pakai usulan SKU</strong>. Belum tersimpan sebelum Simpan.</div>
+                            <div class="dms-note mb-2">Cari varian IPM di kiri, cocokkan ke PMO di kanan. Kalau namanya sama, klik <strong>Pakai usulan nama</strong>. Belum tersimpan sebelum Simpan.</div>
                             <div class="dms-map-tools">
-                                <button type="button" class="btn btn-outline-primary btn-sm" id="dms-map-suggest">Pakai semua usulan SKU</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="dms-map-suggest">Pakai semua usulan nama</button>
                                 <select id="dms-map-filter" class="form-select form-select-sm" style="width:auto">
-                                    <option value="suggest">Ada usulan SKU</option>
+                                    <option value="suggest">Ada usulan nama</option>
                                     <option value="open">Belum terhubung</option>
                                     <option value="all">Semua varian</option>
                                 </select>

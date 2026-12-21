@@ -141,6 +141,9 @@ class DevManualSyncController extends Controller
         return response()->json($service->preview(
             (array) $req->input('mappings', []),
             (array) $req->input('creates', []),
+            (array) $req->input('attaches', []),
+            (array) $req->input('groups', []),
+            (array) $req->input('confirmed_absent', []),
         ));
     }
 
@@ -150,6 +153,9 @@ class DevManualSyncController extends Controller
             $result = $service->apply(
                 (array) $req->input('mappings', []),
                 (array) $req->input('creates', []),
+                (array) $req->input('attaches', []),
+                (array) $req->input('groups', []),
+                (array) $req->input('confirmed_absent', []),
             );
         } catch (RuntimeException $e) {
             return ['status' => -1, 'message' => $e->getMessage()];

@@ -1292,6 +1292,11 @@
                                     <i class="fe fe-truck"></i> <span>Sinkronisasi Manual Armada</span>
                                 </a>
                             </li>
+                            <li>
+                                <a class="{{ Request::is('manualSyncProduct*') ? 'active' : '' }}" href="/manualSyncProduct">
+                                    <i class="fe fe-package"></i> <span>Sinkronisasi Manual Produk</span>
+                                </a>
+                            </li>
                         @endif
 
                         @if ($canShow('Status API Eksternal'))
