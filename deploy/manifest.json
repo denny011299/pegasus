@@ -1,22 +1,14 @@
 {
-    "generated_at": "2026-12-21T21:35:05+07:00",
-    "commit": "53b70501216c4e0467fb928c986c1803059e6885",
+    "generated_at": "2026-12-21T21:49:32+07:00",
+    "commit": "ed76ca86672d4ebe2bb4521227f17733886708ea",
     "branch": "fase2/main",
     "file_count": 3828,
-    "previous_commit": "1930d584706c1b248785f50c2dc3fa052b991860",
-    "previous_generated_at": "2026-12-21T13:47:23+07:00",
-    "added": [
-        "resources/views/Backoffice/Integrasi/ManualSyncProduct.blade.php"
-    ],
+    "previous_commit": "53b70501216c4e0467fb928c986c1803059e6885",
+    "previous_generated_at": "2026-12-21T21:35:05+07:00",
+    "added": [],
     "removed": [],
     "changed": [
-        "app/Http/Controllers/DevManualSyncController.php",
-        "app/Http/Controllers/ManualSyncController.php",
-        "app/Support/DevManualSync/ProductManualService.php",
-        "public/Custom_js/Dev/ManualSyncProduct.js",
-        "resources/views/Dev/ManualSyncProduct.blade.php",
-        "resources/views/layout/partials/sidebar.blade.php",
-        "routes/web.php"
+        "app/Http/Controllers/StockTransferController.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -144,7 +136,7 @@
         "app/Http/Controllers/ReportController.php": "dd9f5f8c7dd97ac42d6c7cf0a58b04518db59832",
         "app/Http/Controllers/SettingController.php": "d8136ec412df6f24a741df8c64e0b44f40220279",
         "app/Http/Controllers/StockController.php": "d45995ff26fd674fbe88171004351119275ecf69",
-        "app/Http/Controllers/StockTransferController.php": "740d48164440ca4d5a162266f2f4ac7bc21d905d",
+        "app/Http/Controllers/StockTransferController.php": "915eb48931b7aa98496611ca8189ecf3d42768c7",
         "app/Http/Controllers/SupplierController.php": "b98cf2e00a4dea1f510f0726696072e073a06b45",
         "app/Http/Controllers/SynchronizationController.php": "f96f4d39f0a9e5f3ab3a7bc95a0ecc41e4cc6993",
         "app/Http/Controllers/UserController.php": "066a8191357600f66e74572f30cd63a2e8f13ef7",
