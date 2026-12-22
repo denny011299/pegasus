@@ -1076,7 +1076,7 @@
                         <h5 class="dms-card-title">
                             <span class="dms-step-num">1</span> Nama Sama
                         </h5>
-                        <div class="dms-note">Centang pasangan yang benar lalu simpan. Ref PMO ditulis &amp; SKU IPM diganti SKU PMO.</div>
+                        <div class="dms-note">Nama dicek ulang. Kalau ref PMO yang sudah ada beda dari hasil cocok nama, baris tetap muncul. Centang hanya yang sudah dipastikan, lalu simpan.</div>
                     </div>
                     <div class="dms-toolbar-group">
                         <button type="button" class="dms-btn dms-btn-soft d-none" id="dms-match-unique">

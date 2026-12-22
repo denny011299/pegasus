@@ -143,7 +143,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                             <div>
                                 <h5 class="mb-0">Nama sama</h5>
-                                <div class="dms-note">Nama produk IPM + nama varian sama dengan produk PMO. Centang pasangan yang benar, lalu Simpan Nama Sama. SKU varian IPM diganti SKU PMO.</div>
+                                <div class="dms-note">Nama dicek ulang. Kalau ref PMO yang sudah ada beda dari hasil cocok nama, baris tetap muncul untuk dipetakan ulang.</div>
                             </div>
                             <div class="d-flex gap-2 align-items-center flex-wrap">
                                 <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="dms-match-unique">Centang yang unik</button>

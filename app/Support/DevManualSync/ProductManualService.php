@@ -20,6 +20,8 @@ use RuntimeException;
  * dengan SKU PMO. Nama, kategori, satuan, harga, dan qty stok IPM tidak ditimpa.
  * Pencocokan memakai nama produk IPM + nama varian, bukan SKU. Produk PMO yang
  * benar-benar belum ada di-insert beserta variannya; baris stok baru qty 0.
+ * Nama sama juga menampilkan varian yang sudah punya ref bila hasil cocok nama
+ * menunjuk id PMO yang berbeda, supaya ref bisa dipetakan ulang.
  */
 class ProductManualService
 {
@@ -153,6 +155,21 @@ class ProductManualService
                     $this->unlinkRef((int) $job['from_variant_id']);
                 }
             }
+            // Lepas ref lama dulu supaya tukar pasangan tidak bentrok unique.
+            foreach ($plan['jobs'] as $job) {
+                if ($job['action'] !== 'link') {
+                    continue;
+                }
+                if (! empty($job['from_ref']) && (string) $job['from_ref'] !== (string) $job['pmo_product_id']) {
+                    $this->unlinkRef((int) $job['from_variant_id']);
+                }
+                if (! empty($job['update_product_ref'])) {
+                    DB::table('products')->where('product_id', (int) $job['from_product_id'])->update([
+                        'ref_product_id' => null,
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
             foreach ($plan['jobs'] as $job) {
                 if ($job['action'] === 'link') {
                     $this->linkRef(
@@ -160,6 +177,9 @@ class ProductManualService
                         (string) $job['pmo_product_id'],
                         (string) ($job['pmo_sku'] ?? '')
                     );
+                    if (! empty($job['update_product_ref'])) {
+                        $this->linkProductRef((int) $job['from_product_id'], (string) $job['pmo_product_id']);
+                    }
                 }
                 if ($job['action'] === 'attach') {
                     $this->attachVariant($job);
@@ -191,6 +211,7 @@ class ProductManualService
         if ($pmo['error'] && ($mappings !== [] || $creates !== [] || $attaches !== [] || $groups !== [])) {
             return ['ok' => false, 'message' => 'PMO: '.$pmo['error'], 'jobs' => []];
         }
+        $hasProductRef = Schema::hasColumn('products', 'ref_product_id');
         $pmoById = [];
         foreach ($pmo['rows'] as $row) {
             $pmoById[$row['id']] = $row;
@@ -258,13 +279,32 @@ class ProductManualService
                 ->where('ref_product_id', $pmoId)
                 ->where('product_variant_id', '!=', $variantId)
                 ->first();
-            if ($taken && ! $this->willUnlink((int) $taken->product_variant_id, $mappings)) {
+            if ($taken && ! $this->willReleaseVariant((int) $taken->product_variant_id, $pmoId, $mappings)) {
                 return [
                     'ok' => false,
                     'message' => 'Produk PMO '.$pmoId.' sudah terhubung ke varian IPM #'.$taken->product_variant_id
                         .'. Lepas dulu hubungan itu.',
                     'jobs' => [],
                 ];
+            }
+
+            $productRef = $hasProductRef
+                ? $this->normalRef(DB::table('products')->where('product_id', $variant->product_id)->value('ref_product_id'))
+                : null;
+            $variantCount = (int) DB::table('product_variants')->where('product_id', $variant->product_id)->count();
+            $updateProductRef = $productRef !== null && $productRef !== $pmoId && $variantCount === 1;
+            if ($updateProductRef) {
+                $takenProduct = DB::table('products')
+                    ->where('ref_product_id', $pmoId)
+                    ->where('product_id', '!=', $variant->product_id)
+                    ->first(['product_id']);
+                if ($takenProduct && ! $this->productRefMovesAway((int) $takenProduct->product_id, $pmoId, $mappings)) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Produk PMO '.$pmoId.' sudah dipakai produk IPM #'.$takenProduct->product_id.'.',
+                        'jobs' => [],
+                    ];
+                }
             }
 
             $jobs[] = [
@@ -274,6 +314,8 @@ class ProductManualService
                 'from_name' => trim((string) $variant->product_name.' / '.(string) $variant->product_variant_name),
                 'from_sku' => (string) $variant->product_variant_sku,
                 'from_ref' => $current,
+                'from_product_ref' => $productRef,
+                'update_product_ref' => $updateProductRef,
                 'pmo_product_id' => $pmoId,
                 'pmo_product_name' => $pmoById[$pmoId]['name'],
                 'pmo_sku' => $pmoSku,
@@ -547,6 +589,45 @@ class ProductManualService
         return false;
     }
 
+    /** Varian lama boleh dilepas kalau ia sendiri sedang dipindah ke ref lain di simpan yang sama. */
+    private function willReleaseVariant(int $variantId, string $pmoId, array $mappings): bool
+    {
+        if ($this->willUnlink($variantId, $mappings)) {
+            return true;
+        }
+        foreach ($mappings as $row) {
+            if ((int) ($row['from_variant_id'] ?? 0) !== $variantId) {
+                continue;
+            }
+            $next = trim((string) ($row['pmo_product_id'] ?? ''));
+
+            return $next !== '' && $next !== $pmoId;
+        }
+
+        return false;
+    }
+
+    /** @param  list<array{from_variant_id?: mixed, pmo_product_id?: mixed}>  $mappings */
+    private function productRefMovesAway(int $productId, string $pmoId, array $mappings): bool
+    {
+        $variantIds = DB::table('product_variants')
+            ->where('product_id', $productId)
+            ->pluck('product_variant_id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
+        foreach ($mappings as $row) {
+            if (! in_array((int) ($row['from_variant_id'] ?? 0), $variantIds, true)) {
+                continue;
+            }
+            $next = trim((string) ($row['pmo_product_id'] ?? ''));
+            if ($next !== '' && $next !== $pmoId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function linkRef(int $variantId, string $pmoId, string $sku = ''): void
     {
         $taken = DB::table('product_variants')
@@ -567,6 +648,29 @@ class ProductManualService
         }
 
         DB::table('product_variants')->where('product_variant_id', $variantId)->update($update);
+    }
+
+    private function linkProductRef(int $productId, string $pmoId): void
+    {
+        $taken = DB::table('products')
+            ->where('ref_product_id', $pmoId)
+            ->where('product_id', '!=', $productId)
+            ->first(['product_id']);
+        if ($taken) {
+            throw new RuntimeException('ref_product_id '.$pmoId.' sudah dipakai produk #'.$taken->product_id);
+        }
+
+        DB::table('products')->where('product_id', $productId)->update([
+            'ref_product_id' => $pmoId,
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function normalRef(mixed $ref): ?string
+    {
+        $value = trim((string) ($ref ?? ''));
+
+        return $value !== '' && $value !== '0' ? $value : null;
     }
 
     /** @param  array<string, mixed>  $pmoRow */
@@ -992,17 +1096,28 @@ class ProductManualService
     private function ipmRowsForMatch(): array
     {
         $variantsByProduct = $this->variantsByProduct();
+        $hasProductRef = Schema::hasColumn('products', 'ref_product_id');
+        $productCols = ['p.product_id', 'p.product_name', 'p.status'];
+        if ($hasProductRef) {
+            $productCols[] = 'p.ref_product_id';
+        }
         $products = DB::table('products as p')
             ->orderBy('p.product_id')
-            ->get(['p.product_id', 'p.product_name', 'p.status']);
+            ->get($productCols);
         $rows = [];
         foreach ($products as $product) {
             $id = (int) $product->product_id;
+            $productRef = $hasProductRef ? $this->normalRef($product->ref_product_id ?? null) : null;
+            $variants = $variantsByProduct[$id] ?? [];
+            foreach ($variants as $vi => $variant) {
+                $variants[$vi]['product_ref'] = $productRef;
+            }
             $rows[] = [
                 'product_id' => $id,
                 'product_name' => (string) $product->product_name,
                 'status' => (int) $product->status,
-                'variants' => $variantsByProduct[$id] ?? [],
+                'product_ref' => $productRef,
+                'variants' => $variants,
             ];
         }
 
@@ -1019,12 +1134,13 @@ class ProductManualService
     private function classifyByName(array $ipmRows, array $pmoRows): array
     {
         $open = [];
+        $held = [];
         foreach ($ipmRows as $row) {
+            $productRef = $this->normalRef($row['product_ref'] ?? null);
             foreach ($row['variants'] ?? [] as $variant) {
-                if (! empty($variant['ref_product_id'])) {
-                    continue;
-                }
-                $open[] = [
+                $variantRef = $this->normalRef($variant['ref_product_id'] ?? null);
+                $storedRef = $variantRef ?? $productRef ?? $this->normalRef($variant['product_ref'] ?? null);
+                $item = [
                     'product_id' => (int) $row['product_id'],
                     'product_name' => (string) $row['product_name'],
                     'product_status' => (int) $row['status'],
@@ -1032,8 +1148,14 @@ class ProductManualService
                     'variant_name' => (string) ($variant['variant_name'] ?? ''),
                     'variant_status' => (int) ($variant['status'] ?? 0),
                     'sku' => (string) ($variant['sku'] ?? ''),
+                    'stored_ref' => $storedRef,
                     'keys' => $this->ipmNameKeys((string) $row['product_name'], (string) ($variant['variant_name'] ?? '')),
                 ];
+                if ($variantRef !== null) {
+                    $held[] = $item;
+                    continue;
+                }
+                $open[] = $item;
             }
         }
 
@@ -1049,30 +1171,49 @@ class ProductManualService
 
         $exactHits = [];
         $reviewHits = [];
+        $remapHits = [];
         foreach ($pmoRows as $pmo) {
             $pmoId = (string) $pmo['id'];
-            if (! empty($pmo['ipm_products']) || isset($linkedRefs[$pmoId])) {
-                continue;
-            }
             $pmoKeys = $this->pmoNameKeys($pmo);
-            foreach ($open as $ipm) {
-                if ($this->keysOverlap($pmoKeys, $ipm['keys'])) {
-                    $exactHits[$pmoId][] = $ipm;
+            $linkedPmo = ! empty($pmo['ipm_products']) || isset($linkedRefs[$pmoId]);
+            if (! $linkedPmo) {
+                foreach ($open as $ipm) {
+                    $stored = (string) ($ipm['stored_ref'] ?? '');
+                    if ($this->keysOverlap($pmoKeys, $ipm['keys'])) {
+                        if ($stored !== '' && $stored !== $pmoId) {
+                            $ipm['remap'] = true;
+                            $remapHits[$pmoId][] = $ipm;
+                        } else {
+                            $exactHits[$pmoId][] = $ipm;
+                        }
+                        continue;
+                    }
+                    if ($stored === '' && $this->namesNeedReview($pmo, $ipm)) {
+                        $reviewHits[$pmoId][] = $ipm;
+                    }
+                }
+            }
+            foreach ($held as $ipm) {
+                $stored = (string) ($ipm['stored_ref'] ?? '');
+                if ($stored === '' || $stored === $pmoId) {
                     continue;
                 }
-                if ($this->namesNeedReview($pmo, $ipm)) {
-                    $reviewHits[$pmoId][] = $ipm;
+                if ($this->keysOverlap($pmoKeys, $ipm['keys'])) {
+                    $ipm['remap'] = true;
+                    $remapHits[$pmoId][] = $ipm;
                 }
             }
         }
 
         $exactVariantUse = [];
-        foreach ($exactHits as $hits) {
-            if (count($hits) !== 1) {
-                continue;
+        foreach ([$exactHits, $remapHits] as $hitGroups) {
+            foreach ($hitGroups as $hits) {
+                if (count($hits) !== 1) {
+                    continue;
+                }
+                $vid = $hits[0]['variant_id'];
+                $exactVariantUse[$vid] = ($exactVariantUse[$vid] ?? 0) + 1;
             }
-            $vid = $hits[0]['variant_id'];
-            $exactVariantUse[$vid] = ($exactVariantUse[$vid] ?? 0) + 1;
         }
 
         $skuOwners = [];
@@ -1103,10 +1244,22 @@ class ProductManualService
 
         foreach ($pmoRows as $pmo) {
             $pmoId = (string) $pmo['id'];
+            $remap = $remapHits[$pmoId] ?? [];
             if (! empty($pmo['ipm_products']) || isset($linkedRefs[$pmoId])) {
                 $bucket[$pmoId] = 'linked';
                 $linked++;
+                $this->appendRemapRows($pmo, $remap, $exactVariantUse, $exact, $review);
                 continue;
+            }
+
+            if ($remap !== [] && ($exactHits[$pmoId] ?? []) === [] && ($reviewHits[$pmoId] ?? []) === []) {
+                $this->appendRemapRows($pmo, $remap, $exactVariantUse, $exact, $review);
+                $bucket[$pmoId] = count($remap) === 1 ? 'exact' : 'review';
+                continue;
+            }
+            if ($remap !== []) {
+                $hits = array_merge($exactHits[$pmoId] ?? [], $remap);
+                $exactHits[$pmoId] = $hits;
             }
 
             $hits = $exactHits[$pmoId] ?? [];
@@ -1121,7 +1274,15 @@ class ProductManualService
                 }
             }
             $activeExact = array_values(array_filter($hits, static fn ($h) => (int) $h['product_status'] === 1 && (int) $h['variant_status'] === 1));
-            $unique = count($hits) === 1
+            $remapInHits = false;
+            foreach ($hits as $hit) {
+                if (! empty($hit['remap'])) {
+                    $remapInHits = true;
+                    break;
+                }
+            }
+            $unique = ! $remapInHits
+                && count($hits) === 1
                 && count($activeExact) === 1
                 && ($exactVariantUse[$hits[0]['variant_id']] ?? 0) === 1;
             if ($unique) {
@@ -1142,7 +1303,9 @@ class ProductManualService
                     $cands[] = $this->publicCandidate($hit, 'similar');
                 }
                 $locked = $hits !== [];
-                if ($hits !== [] && $similar !== []) {
+                if ($remapInHits) {
+                    $note = 'Nama sama, tapi ref PMO yang sudah ada beda. Pastikan dulu sebelum dipetakan ulang.';
+                } elseif ($hits !== [] && $similar !== []) {
                     $note = 'Ada nama yang sama dan nama yang mirip. Pilih yang benar. Jangan buat baru.';
                 } elseif (count($hits) > 1) {
                     $note = 'Nama sama di lebih dari satu varian IPM. Pilih yang benar. Jangan buat baru.';
@@ -1248,10 +1411,55 @@ class ProductManualService
         return null;
     }
 
+    /**
+     * @param  array<string, mixed>  $pmo
+     * @param  list<array<string, mixed>>  $remap
+     * @param  array<int, int>  $exactVariantUse
+     * @param  list<array<string, mixed>>  $exact
+     * @param  list<array<string, mixed>>  $review
+     */
+    private function appendRemapRows(array $pmo, array $remap, array $exactVariantUse, array &$exact, array &$review): void
+    {
+        if ($remap === []) {
+            return;
+        }
+
+        usort($remap, static fn ($a, $b) => strcasecmp($a['product_name'].$a['variant_name'], $b['product_name'].$b['variant_name']));
+        $cands = [];
+        foreach ($remap as $hit) {
+            $cands[] = $this->publicCandidate($hit, 'exact');
+        }
+
+        $single = count($remap) === 1
+            && (int) $remap[0]['product_status'] === 1
+            && (int) $remap[0]['variant_status'] === 1
+            && ($exactVariantUse[$remap[0]['variant_id']] ?? 0) === 1;
+        if ($single) {
+            $exact[] = $this->matchRow($pmo, $cands, 'exact', false);
+
+            return;
+        }
+
+        $review[] = $this->reviewRow(
+            $pmo,
+            $cands,
+            'Nama sama, tapi ref PMO yang sudah ada beda. Pastikan dulu sebelum dipetakan ulang.',
+            true
+        );
+    }
+
     /** @param  array<string, mixed>  $pmo  @param  list<array<string, mixed>>  $candidates */
     private function matchRow(array $pmo, array $candidates, string $kind, bool $unique): array
     {
         $pmoVariants = $pmo['variants'] ?? [];
+        $remap = false;
+        $currentRef = null;
+        foreach ($candidates as $candidate) {
+            if (! empty($candidate['remap'])) {
+                $remap = true;
+                $currentRef = $candidate['current_ref'] ?? $currentRef;
+            }
+        }
 
         return [
             'pmo_product_id' => (string) $pmo['id'],
@@ -1259,7 +1467,9 @@ class ProductManualService
             'pmo_variant_name' => (string) (($pmoVariants[0]['name'] ?? '') ?: ''),
             'pmo_sku' => implode(', ', $pmo['skus'] ?? []),
             'match' => $kind,
-            'unique' => $unique,
+            'unique' => $unique && ! $remap,
+            'remap' => $remap,
+            'current_ref' => $currentRef,
             'shared_ipm' => false,
             'suggested_product_id' => count($candidates) === 1 ? $candidates[0]['product_id'] : null,
             'suggested_variant_id' => count($candidates) === 1 ? $candidates[0]['variant_id'] : null,
@@ -1337,6 +1547,8 @@ class ProductManualService
             'variant_status' => $ipm['variant_status'],
             'sku' => $ipm['sku'],
             'match' => $kind,
+            'current_ref' => $ipm['stored_ref'] ?? null,
+            'remap' => ! empty($ipm['remap']),
         ];
     }
 

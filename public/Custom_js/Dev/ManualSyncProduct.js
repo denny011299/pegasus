@@ -419,23 +419,31 @@
                 return c.product_name + ' ' + (c.variant_name || '') + ' ' + c.sku + ' ' + c.product_id;
             }).join(' ');
             if (q && haystack(m.pmo_name, m.pmo_variant_name, m.pmo_sku, m.pmo_product_id, candText).indexOf(q) === -1) return;
-            var tags = m.match === 'exact'
-                ? '<span class="dms-tag dms-tag--exact"><i class="fe fe-check" style="font-size:11px;"></i>Sama</span>'
-                : '<span class="dms-tag dms-tag--similar"><i class="fe fe-alert-circle" style="font-size:11px;"></i>Mirip</span>';
-            if (m.unique) {
+            var tags = m.remap
+                ? '<span class="dms-tag dms-tag--similar"><i class="fe fe-alert-circle" style="font-size:11px;"></i>Ref beda</span>'
+                : (m.match === 'exact'
+                    ? '<span class="dms-tag dms-tag--exact"><i class="fe fe-check" style="font-size:11px;"></i>Sama</span>'
+                    : '<span class="dms-tag dms-tag--similar"><i class="fe fe-alert-circle" style="font-size:11px;"></i>Mirip</span>');
+            if (m.unique && !m.remap) {
                 tags += '<span class="dms-tag dms-tag--unique">Unik</span>';
             }
             var badge = '<div class="dms-match-tags">' + tags + '</div>';
             if (m.shared_ipm) badge += '<div class="dms-note mt-1">Varian IPM juga cocok PMO lain</div>';
             var note = matchNote(m);
+            if (m.remap && m.current_ref) {
+                var swap = (catalog.name_matches || []).some(function (other) {
+                    return other !== m && String(other.pmo_product_id) === String(m.current_ref);
+                });
+                if (swap) note = (note ? note + ' ' : '') + 'Ref ini dipakai pasangan lain. Simpan keduanya sekaligus.';
+            }
             var suggested = candidateByVariant(m, m.suggested_variant_id) || candsOne(m);
             var pmoSku = m.pmo_sku || '-';
             var ipmSku = (suggested && suggested.sku) || '';
             html += '<tr data-match="' + idx + '" data-search="1">' +
-                '<td class="text-center"><input type="checkbox" class="form-check-input dms-match-pick"' + (m.unique ? ' checked' : '') + '></td>' +
+                '<td class="text-center"><input type="checkbox" class="form-check-input dms-match-pick"' + (m.unique && !m.remap ? ' checked' : '') + '></td>' +
                 '<td><div class="dms-prod-title">' + esc(m.pmo_name || '-') + '</div><div class="dms-prod-sub">ID ' + esc(m.pmo_product_id) + '</div></td>' +
                 '<td>' + skuChip(pmoSku, true) + '</td>' +
-                '<td>' + ipmPickHtml(m) + (note ? '<div class="dms-prod-sub text-warning">' + esc(note) + '</div>' : '') + '</td>' +
+                '<td>' + ipmPickHtml(m) + (m.remap && m.current_ref ? '<div class="dms-prod-sub text-warning">Ref sekarang ' + esc(m.current_ref) + '</div>' : '') + (note ? '<div class="dms-prod-sub text-warning">' + esc(note) + '</div>' : '') + '</td>' +
                 '<td class="dms-match-ipm-sku">' + skuChip(ipmSku, false) + '</td>' +
                 '<td class="text-center">' + badge + '</td>' +
                 '</tr>';
@@ -738,7 +746,7 @@
             return;
         }
         showModalKonfirmasi(
-            'Simpan ' + picked.rows.length + ' pasangan nama sama? Hubungan ke PMO ditulis, lalu SKU varian IPM diganti SKU PMO. Nama, harga, dan stok IPM tidak diubah.',
+            'Simpan ' + picked.rows.length + ' pasangan nama sama? Ref yang beda diganti ke id PMO hasil cocok nama, lalu SKU varian IPM diganti SKU PMO. Nama, harga, dan stok IPM tidak diubah.',
             'dms-match-save-ok',
             false,
             'Simpan'
@@ -1257,7 +1265,7 @@
         $('#dms-match-unique').on('click', function () {
             $('#dms-match-body tr[data-match]').each(function () {
                 var match = (catalog.name_matches || catalog.sku_matches || [])[parseInt($(this).data('match'), 10)];
-                $(this).find('.dms-match-pick').prop('checked', !!(match && match.unique));
+                $(this).find('.dms-match-pick').prop('checked', !!(match && match.unique && !match.remap));
             });
             updateStageFooters();
         });
