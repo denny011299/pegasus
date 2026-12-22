@@ -1,14 +1,16 @@
 {
-    "generated_at": "2026-12-22T17:13:34+07:00",
-    "commit": "0d8b9dd483df62b3355ca8111c006dd4e153a95a",
+    "generated_at": "2026-12-22T18:04:29+07:00",
+    "commit": "ac62a7b8331e2779c345b4220d8ce012a3a4a9ef",
     "branch": "fase2/main",
     "file_count": 3833,
-    "previous_commit": "ba85b576f8c8b6b1a5578081600937ae463ca38e",
-    "previous_generated_at": "2026-12-22T16:11:19+07:00",
+    "previous_commit": "0d8b9dd483df62b3355ca8111c006dd4e153a95a",
+    "previous_generated_at": "2026-12-22T17:13:34+07:00",
     "added": [],
     "removed": [],
     "changed": [
-        "resources/views/layout/partials/sidebar.blade.php"
+        "public/Custom_js/Dev/ManualSyncArmada.js",
+        "resources/views/Backoffice/Integrasi/ManualSyncArmada.blade.php",
+        "resources/views/Dev/ManualSyncArmada.blade.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -1400,7 +1402,7 @@
         "public/Custom_js/Backoffice/Warehouse/Warehouse.js": "572b853d33471dfdc8cf38c03092ab7c33cabec1",
         "public/Custom_js/Backoffice/Warehouse/WarehouseType.js": "ab820ac7d02cb2d5bb70298413aba04e882d4a7b",
         "public/Custom_js/Dev/ManualSync.js": "662ac552c83ede599ada390b5a9608442894ea51",
-        "public/Custom_js/Dev/ManualSyncArmada.js": "4db6a7d2661777878f9bc4069ac64bbe36f1018f",
+        "public/Custom_js/Dev/ManualSyncArmada.js": "e23c36a1fb65de5e85be09120738a9541ab4f3d2",
         "public/Custom_js/Dev/ManualSyncProduct.js": "a3e5d659ce8f526349e640a7ef2a2ed145e1fb12",
         "public/Custom_js/Shared/ai-chat-image.js": "adcee3d21c16f0b4c835a563fe64664d02269580",
         "public/Custom_js/Shared/ai-chat-stream.js": "397dc7362bbee6429a55899743641029f552166b",
@@ -3567,7 +3569,7 @@
         "resources/views/Backoffice/Finance/HutangPiutang.blade.php": "edd714be599246960c598e3eb27b5133ec2fb912",
         "resources/views/Backoffice/Finance/Journal.blade.php": "c9bebb6a8344760221526de9d6580d3a07f5ce90",
         "resources/views/Backoffice/Finance/Subcoa.blade.php": "2e1b21cd9948e2d06673c047ce2ddb5836eb7e2a",
-        "resources/views/Backoffice/Integrasi/ManualSyncArmada.blade.php": "87ff58519dea1d89b8479ca5ab410fed2c94bac3",
+        "resources/views/Backoffice/Integrasi/ManualSyncArmada.blade.php": "53e8e2aa084b717dbe82276743370c7d4f75a411",
         "resources/views/Backoffice/Integrasi/ManualSyncProduct.blade.php": "66177113ed4eb7ca7eb29b71fb9bc4c476cd1976",
         "resources/views/Backoffice/Inventory/CreateStockOpname.blade.php": "a13461d0582914844b716b039bfae6133524ad7b",
         "resources/views/Backoffice/Inventory/CreateStockOpnameSupplies.blade.php": "982007e8dbddb5b045dc05a455af5d20764fc230",
@@ -3719,7 +3721,7 @@
         "resources/views/Backoffice/Warehouse/WarehouseType.blade.php": "4ac9568a803f8224c1b483725bb7700294921a04",
         "resources/views/Deploy/console.blade.php": "dc93d51c33f5f050e8a8639db6a6634ec6c9cc42",
         "resources/views/Dev/ManualSync.blade.php": "a29b93049fee6a1722ff796eb9d238e6551b8745",
-        "resources/views/Dev/ManualSyncArmada.blade.php": "f50f9f8ba97580e8210e2202cf1dd450cbf6d53a",
+        "resources/views/Dev/ManualSyncArmada.blade.php": "ea8d6eb740ffb0718e74f701560332735e0884c5",
         "resources/views/Dev/ManualSyncProduct.blade.php": "e55ba29a331a9fe3a7fd20a71ced7e4c11c3f89a",
         "resources/views/Login.blade.php": "f7e865228b44ebb85de1ce76c4b0cdf87efd85b0",
         "resources/views/POS/pos.blade.php": "4f9200500385edcdcb5e535287ce074540a9c48e",
