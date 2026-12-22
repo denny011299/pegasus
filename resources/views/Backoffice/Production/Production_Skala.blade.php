@@ -80,5 +80,5 @@
     </div>
 @endsection
 @section('custom_js')
-    <script src="{{ asset('Custom_js/Backoffice/Production/Production_Skala.js') }}?v=2"></script>
+    <script src="{{ asset('Custom_js/Backoffice/Production/Production_Skala.js') }}?v=3"></script>
 @endsection

@@ -808,20 +808,24 @@ Route::middleware(checkLogin::class)->group(function () {
     });
 
     // ── Production Planning / Work Orders (FEATURE_PRODUCTION_PLANNING) — sprint 3, tidak digabung ke live sprint 2 ──
-    Route::middleware(['check.access:Satuan|view', 'feature:production_planning'])->group(function () {
+    Route::middleware(['check.access:Skala|view', 'feature:production_planning'])->group(function () {
         Route::get('/productionSkala', [ProductionController::class, 'productionSkala'])->name('productionSkala');
+    });
+
+    // Daftar skala dipakai Master Skala dan dropdown Production Planning.
+    Route::middleware(['feature:production_planning'])->group(function () {
         Route::get('/getProductionSkala', [ProductionController::class, 'getProductionSkala'])->name('getProductionSkala');
     });
 
-    Route::middleware(['check.access:Satuan|create', 'feature:production_planning'])->group(function () {
+    Route::middleware(['check.access:Skala|create', 'feature:production_planning'])->group(function () {
         Route::post('/insertProductionSkala', [ProductionController::class, 'insertProductionSkala'])->name('insertProductionSkala');
     });
 
-    Route::middleware(['check.access:Satuan|edit', 'feature:production_planning'])->group(function () {
+    Route::middleware(['check.access:Skala|edit', 'feature:production_planning'])->group(function () {
         Route::post('/updateProductionSkala', [ProductionController::class, 'updateProductionSkala'])->name('updateProductionSkala');
     });
 
-    Route::middleware(['check.access:Satuan|delete', 'feature:production_planning'])->group(function () {
+    Route::middleware(['check.access:Skala|delete', 'feature:production_planning'])->group(function () {
         Route::post('/deleteProductionSkala', [ProductionController::class, 'deleteProductionSkala'])->name('deleteProductionSkala');
     });
 

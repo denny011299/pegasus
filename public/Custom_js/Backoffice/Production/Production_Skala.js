@@ -91,12 +91,12 @@ function refreshProductionSkala() {
             for (var i = 0; i < e.length; i++) {
                 var ue =
                     roleIconEdit(
-                        "Satuan",
+                        "Skala",
                         "btn-action-icon me-2 p-2 btn_edit_skala",
                         'data-id="' + e[i].production_skala_id + '"'
                     ) +
                     roleIconDelete(
-                        "Satuan",
+                        "Skala",
                         "btn-action-icon p-2 btn_delete btn_delete_skala",
                         'data-id="' + e[i].production_skala_id + '" href="javascript:void(0);"'
                     );

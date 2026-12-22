@@ -838,6 +838,7 @@
                         $showMaster =
                         $canShow('Kategori') ||
                         $canShow('Satuan') ||
+                        $canShow('Skala') ||
                         $canShow('Variasi');
                     @endphp
                     @php
@@ -891,7 +892,7 @@
                                     @endif
 
                                     @feature('production_planning')
-                                        @if ($canShow('Satuan'))
+                                        @if ($canShow('Skala'))
                                             <li><a href="{{ url('productionSkala') }}"
                                                 class="{{ Request::is('productionSkala') ? 'active' : '' }}">Skala</a></li>
                                         @endif

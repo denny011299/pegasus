@@ -28,7 +28,9 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Support\ProductionPendingStockRestorer;
 use App\Support\ProductUnitStock;
+use App\Support\RoleAccess;
 use App\Support\UnitRollUp;
+use App\Support\WarehouseMenuAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +141,13 @@ class ProductionController extends Controller
 
     function getProductionSkala(Request $req)
     {
+        $user = Session::get('user');
+        $canSkala = RoleAccess::can($user, 'Skala', 'view') && WarehouseMenuAccess::allows('Skala');
+        $canPlanning = RoleAccess::can($user, 'Production Planning', 'view') && WarehouseMenuAccess::allows('Production Planning');
+        if (! $canSkala && ! $canPlanning) {
+            abort(403, 'Unauthorized');
+        }
+
         $data = (new ProductionSkala())->getProductionSkala([
             'code' => $req->code,
             'name' => $req->name,

@@ -40,11 +40,11 @@
                     </li>
                     @endroleCan
                 @endif
-                @if (Route::is(['productionMuat']))
-                    @roleCan('Satuan', 'create')
+                @if (Route::is(['productionSkala']))
+                    @roleCan('Skala', 'create')
                     <li>
                         <a class="btn btn-primary btnAdd"><i class="fa fa-plus-circle me-2" aria-hidden="true"></i>Tambah
-                            Muat</a>
+                            Skala</a>
                     </li>
                     @endroleCan
                 @endif
