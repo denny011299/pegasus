@@ -219,11 +219,11 @@ class CashOperasionalPresenter
         if (!$hideView && self::can($user, 'view', 'armada')) {
             $action .= '<a class="me-2 btn-action-icon btn-action-view p-2 btn_view_armada" data-id="' . (int) $row->cr_id . '" data-bs-target="#view-cash"><i class="fe fe-eye"></i></a>';
         }
-        // Operasional (2) + Manajemen Saldo/Setor Bank (3) butuh ACC di Dompet Armada.
+        // Operasional (2) di-ACC di Dompet Armada. Setor Bank (3) dan Pengembalian (1) di-ACC dari Kas Besar, sama seperti Sales.
         // API Keluar 1 (ref_direction=3) sudah status aktif — jangan tampilkan ACC.
         $aksi = (int) ($row->cr_aksi ?? 0);
         $isApiKeluar1 = ! empty($row->ref_payment_id) && (int) ($row->ref_direction ?? 0) === 3;
-        if ((int) $row->status === 1 && ! $isApiKeluar1 && in_array($aksi, [2, 3], true) && self::can($user, 'others', 'armada')) {
+        if ((int) $row->status === 1 && ! $isApiKeluar1 && $aksi === 2 && self::can($user, 'others', 'armada')) {
             // GitHub #117/#130: see the same note in adminRow() above.
             $action .= '<a class="me-2 btn-action-icon btn-action-approve p-2 btn_acc" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Terima" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-check"></i></a>';
             $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';

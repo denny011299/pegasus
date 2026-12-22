@@ -65,6 +65,19 @@ class CashOperasionalPresenterPerTypeAccessTest extends TestCase
         $this->assertStringContainsString('btn_acc', $row['action']);
     }
 
+    public function test_armada_setor_bank_hides_acc_on_kas_operasional(): void
+    {
+        $user = $this->user('Kas Operasional Armada', ['view', 'others']);
+        $row = CashOperasionalPresenter::armadaRow($this->pendingOperasionalRow([
+            'cr_id' => 2, 'cr_date' => '2026-12-22', 'cr_type' => 3, 'cr_aksi' => 3, 'cr_nominal' => 500000,
+            'cash_id' => 9,
+        ]), $user);
+
+        $this->assertStringNotContainsString('btn_acc', $row['action']);
+        $this->assertStringNotContainsString('btn_decline', $row['action']);
+        $this->assertStringContainsString('btn_view_armada', $row['action']);
+    }
+
     public function test_sales_row_shows_acc_tolak_for_role_scoped_to_sales_submodule_only(): void
     {
         $user = $this->user('Kas Operasional Sales', ['view', 'others']);
