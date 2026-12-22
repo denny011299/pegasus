@@ -39,6 +39,33 @@
         return Array.isArray(rows) && rows.length > 0;
     }
 
+    function cashNoteHtml(text) {
+        return $("<div>").text(text == null ? "" : String(text)).html();
+    }
+
+    // Baris anakan Kas Besar memakai pola Kas Operasional: tiap detail tampil sendiri.
+    function cashDetailLine(dateValue, notes, amount, typeVal, fallbackOut) {
+        var n = Math.abs(parseInt(amount, 10) || 0);
+        var type = parseInt(typeVal, 10);
+        var isOut = type === 2 || type === 3 || (!(type > 0) && !!fallbackOut);
+        if (type === 1) isOut = false;
+        var typeName = type === 3 ? "Keluar 1" : (isOut ? "Keluar" : "Masuk");
+        var signed = isOut ? -n : n;
+        var dateText = dateValue ? moment(dateValue).format("D MMM YYYY") : "";
+        return {
+            signed: signed,
+            html: `
+                <div class="child-item">
+                    <div class="child-left d-flex g-3">
+                        <div class="date me-3">${dateText}</div>
+                        <div class="notes"><span class="fw-bold text-dark me-1">${typeName}</span>${cashNoteHtml(notes)}</div>
+                    </div>
+                    <div class="child-right text-end ${isOut ? "text-danger" : "text-success"}">${isOut ? "-" : "+"} Rp ${formatRupiahMinus(n)}</div>
+                </div>
+            `,
+        };
+    }
+
     function cashHasChildRow(rowData) {
         return !!(
             cashChildHas(rowData.armada_operasional) ||
@@ -277,12 +304,21 @@
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
+                var details = Array.isArray(p.detail_armada) ? p.detail_armada : [];
+                if (details.length > 0) {
+                    details.forEach(function (line) {
+                        var rendered = cashDetailLine(p.cr_date, line.crd_notes, line.crd_nominal, line.crd_type, false);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    return;
+                }
                 total += parseInt(p.cr_nominal);
                 html += `
                     <div class="child-item">
                         <div class="child-left d-flex g-3">
                             <div class="date me-3">${moment(p.cr_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${p.cr_notes}</div>
+                            <div class="notes">${cashNoteHtml(p.cr_notes)}</div>
                         </div>
                         <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.cr_nominal)}</div>
                     </div>
@@ -313,6 +349,26 @@
                     return;
                 }
 
+                var armadaDetails = Array.isArray(d.detail_armada) ? d.detail_armada : [];
+                if (armadaDetails.length > 0) {
+                    armadaDetails.forEach(function (line) {
+                        var rendered = cashDetailLine(d.cr_date, line.crd_notes, line.crd_nominal, line.crd_type, parseInt(d.cr_type, 10) !== 1);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    if (d.cr_img) {
+                        html += `
+                            <div class="child-item">
+                                <div class="child-left"></div>
+                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-armada" data-img='${d.cr_img}'>
+                                    <i class="fe fe-eye"></i>
+                                </a>
+                            </div>
+                        `;
+                    }
+                    return;
+                }
+
                 if (d.cr_type == 1) total += parseInt(d.cr_nominal);
                 else if (d.cr_type >= 2) total -= parseInt(d.cr_nominal);
     
@@ -327,7 +383,7 @@
                                     ${moment(d.cr_date).format('D MMM YYYY')}
                                 </div>
                                 <div class="notes">
-                                    ${d.cr_notes}
+                                    ${cashNoteHtml(d.cr_notes)}
                                 </div>
                             </div>
                         </div>
@@ -335,12 +391,6 @@
                             ${d.cr_type == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.cr_nominal)}
                         </div>
                         <div class="d-flex">
-                            ${d.detail_armada && d.detail_armada.length > 0 ? `
-                            <a class="me-2 btn-action-icon p-2 btn-detail-armada" 
-                                data-detail='${JSON.stringify(d.detail_armada)}'
-                                data-notes='${d.cr_notes}'>
-                                <i class="fe fe-list"></i>
-                            </a>` : ''}
                             ${d.cr_img ? `
                             <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-armada" 
                                 data-img='${d.cr_img}'>
@@ -400,13 +450,21 @@
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
-                console.log(p)
+                var details = Array.isArray(p.detail_armada) ? p.detail_armada : [];
+                if (details.length > 0) {
+                    details.forEach(function (line) {
+                        var rendered = cashDetailLine(p.cs_date, line.csd_notes, line.csd_nominal, line.csd_type, false);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    return;
+                }
                 total += parseInt(p.cs_nominal);
                 html += `
                     <div class="child-item">
                         <div class="child-left d-flex g-3">
                             <div class="date me-3">${moment(p.cs_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${p.cs_notes}</div>
+                            <div class="notes">${cashNoteHtml(p.cs_notes)}</div>
                         </div>
                         <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.cs_nominal)}</div>
                     </div>
@@ -437,6 +495,26 @@
                     return;
                 }
 
+                var salesDetails = Array.isArray(d.detail_armada) ? d.detail_armada : [];
+                if (salesDetails.length > 0) {
+                    salesDetails.forEach(function (line) {
+                        var rendered = cashDetailLine(d.cs_date, line.csd_notes, line.csd_nominal, line.csd_type, parseInt(d.cs_transaction, 10) !== 1);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    if (d.cs_img) {
+                        html += `
+                            <div class="child-item">
+                                <div class="child-left"></div>
+                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-sales" data-img='${d.cs_img}'>
+                                    <i class="fe fe-eye"></i>
+                                </a>
+                            </div>
+                        `;
+                    }
+                    return;
+                }
+
                 if (d.cs_transaction == 1) total += parseInt(d.cs_nominal);
                 else if (d.cs_transaction >= 2) total -= parseInt(d.cs_nominal);
     
@@ -451,7 +529,7 @@
                                     ${moment(d.cs_date).format('D MMM YYYY')}
                                 </div>
                                 <div class="notes">
-                                    ${d.cs_notes}
+                                    ${cashNoteHtml(d.cs_notes)}
                                 </div>
                             </div>
                             
@@ -460,12 +538,6 @@
                             ${d.cs_transaction == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.cs_nominal)}
                         </div>
                         <div class="d-flex">
-                            ${d.detail_armada && d.detail_armada.length > 0 ? `
-                            <a class=" me-2 btn-action-icon p-2 btn-detail-sales" 
-                                data-detail='${JSON.stringify(d.detail_armada)}'
-                                data-notes='${d.cs_notes}'>
-                                <i class="fe fe-list"></i>
-                            </a>` : ''}
                             ${d.cs_img ? `
                             <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-sales" 
                                 data-img='${d.cs_img}'>
@@ -504,13 +576,21 @@
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
-                console.log(p)
+                var details = Array.isArray(p.detail_admin) ? p.detail_admin : [];
+                if (details.length > 0) {
+                    details.forEach(function (line) {
+                        var rendered = cashDetailLine(p.ca_date, line.cad_notes, line.cad_nominal, 1, false);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    return;
+                }
                 total += parseInt(p.ca_nominal);
                 html += `
                     <div class="child-item">
                         <div class="child-left d-flex g-3">
                             <div class="date me-3">${moment(p.ca_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${p.ca_notes}</div>
+                            <div class="notes">${cashNoteHtml(p.ca_notes)}</div>
                         </div>
                         <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.ca_nominal)}</div>
                     </div>
@@ -520,15 +600,27 @@
 
         if (operasional && operasional.length > 0) {
             operasional.forEach((d) => {
-                total -= parseInt(d.ca_nominal);
-
-                // ← wrap dengan try-catch
-                let list_photo = null;
-                try {
-                    list_photo = d.ca_img ? JSON.parse(d.ca_img) : null;
-                } catch(e) {
-                    list_photo = d.ca_img; // kalau bukan JSON, pakai langsung
+                var adminDetails = Array.isArray(d.detail_admin) ? d.detail_admin : [];
+                if (adminDetails.length > 0) {
+                    adminDetails.forEach(function (line) {
+                        var rendered = cashDetailLine(d.ca_date, line.cad_notes, line.cad_nominal, 2, true);
+                        total += rendered.signed;
+                        html += rendered.html;
+                    });
+                    if (d.ca_img) {
+                        html += `
+                            <div class="child-item">
+                                <div class="child-left"></div>
+                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-admin" data-img='${d.ca_img}'>
+                                    <i class="fe fe-eye"></i>
+                                </a>
+                            </div>
+                        `;
+                    }
+                    return;
                 }
+
+                total -= parseInt(d.ca_nominal);
 
                 html += `
                     <div class="child-item">
@@ -538,7 +630,7 @@
                                     ${moment(d.ca_date).format('D MMM YYYY')}
                                 </div>
                                 <div class="notes">
-                                    ${d.ca_notes}
+                                    ${cashNoteHtml(d.ca_notes)}
                                 </div>
                             </div>
                         </div>
@@ -546,12 +638,6 @@
                             ${d.ca_transaction == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.ca_nominal)}
                         </div>
                         <div class="d-flex">
-                            ${d.detail_admin && d.detail_admin.length > 0 ? `
-                            <a class="me-2 btn-action-icon p-2 btn-detail-admin" 
-                                data-detail='${JSON.stringify(d.detail_admin)}'
-                                data-notes='${d.ca_notes}'>
-                                <i class="fe fe-list"></i>
-                            </a>` : ''}
                             ${d.ca_img ? `
                             <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-admin" 
                                 data-img='${d.ca_img}'>

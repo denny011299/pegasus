@@ -403,19 +403,25 @@ class Cash extends Model
         $csIds = [];
         $caIds = [];
         foreach ($result as $value) {
-            if (!empty($value->armada_operasional)) {
-                foreach ($value->armada_operasional as $row) {
-                    $crIds[] = (int) $row->cr_id;
+            foreach (['armada_operasional', 'armada_penyerahan'] as $key) {
+                if (!empty($value->$key)) {
+                    foreach ($value->$key as $row) {
+                        $crIds[] = (int) $row->cr_id;
+                    }
                 }
             }
-            if (!empty($value->sales_operasional)) {
-                foreach ($value->sales_operasional as $row) {
-                    $csIds[] = (int) $row->cs_id;
+            foreach (['sales_operasional', 'sales_penyerahan'] as $key) {
+                if (!empty($value->$key)) {
+                    foreach ($value->$key as $row) {
+                        $csIds[] = (int) $row->cs_id;
+                    }
                 }
             }
-            if (!empty($value->admin_operasional)) {
-                foreach ($value->admin_operasional as $row) {
-                    $caIds[] = (int) $row->ca_id;
+            foreach (['admin_operasional', 'admin_penyerahan'] as $key) {
+                if (!empty($value->$key)) {
+                    foreach ($value->$key as $row) {
+                        $caIds[] = (int) $row->ca_id;
+                    }
                 }
             }
         }
@@ -452,6 +458,11 @@ class Cash extends Model
                     )->values();
                 }
             }
+            if (!empty($value->armada_penyerahan)) {
+                foreach ($value->armada_penyerahan as $row) {
+                    $row->detail_armada = $armadaDetailsByCrId->get($row->cr_id, collect())->values();
+                }
+            }
             if (!empty($value->sales_operasional)) {
                 foreach ($value->sales_operasional as $row) {
                     $lines = $salesDetailsByCsId->get($row->cs_id, collect());
@@ -461,8 +472,18 @@ class Cash extends Model
                     )->values();
                 }
             }
+            if (!empty($value->sales_penyerahan)) {
+                foreach ($value->sales_penyerahan as $row) {
+                    $row->detail_armada = $salesDetailsByCsId->get($row->cs_id, collect())->values();
+                }
+            }
             if (!empty($value->admin_operasional)) {
                 foreach ($value->admin_operasional as $row) {
+                    $row->detail_admin = $adminDetailsByCaId->get($row->ca_id, collect())->values();
+                }
+            }
+            if (!empty($value->admin_penyerahan)) {
+                foreach ($value->admin_penyerahan as $row) {
                     $row->detail_admin = $adminDetailsByCaId->get($row->ca_id, collect())->values();
                 }
             }
