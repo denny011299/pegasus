@@ -89,7 +89,8 @@ class PmoSnapshotStore
     {
         $response = $this->client->fetchCollection(
             PmoEndpoints::resolve($endpointKey),
-            itemsKey: PmoEndpoints::itemsKey($endpointKey),
+            PmoEndpoints::defaultQuery($endpointKey),
+            PmoEndpoints::itemsKey($endpointKey),
         );
 
         return $this->persist($flowKey, $endpointKey, $response->rows, $response->meta, $response->url);
@@ -111,7 +112,7 @@ class PmoSnapshotStore
     {
         $pageResult = $this->client->fetchPage(
             PmoEndpoints::resolve($endpointKey),
-            $query,
+            $query + PmoEndpoints::defaultQuery($endpointKey),
             $page,
             PmoEndpoints::itemsKey($endpointKey),
         );

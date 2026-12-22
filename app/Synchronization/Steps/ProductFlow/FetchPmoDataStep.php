@@ -3,6 +3,7 @@
 namespace App\Synchronization\Steps\ProductFlow;
 
 use App\Synchronization\Contracts\PaginatedStepHandler;
+use App\Synchronization\Pmo\PmoEndpoints;
 use App\Synchronization\Pmo\PmoSnapshot;
 use App\Synchronization\Support\ReferenceMatcher;
 use App\Synchronization\SyncStepResult;
@@ -38,13 +39,17 @@ class FetchPmoDataStep extends ProductFlowStep implements PaginatedStepHandler
     }
 
     /**
-     * $query tidak dipakai di sini — /getProducts tidak punya parameter
-     * wajib, seluruh katalog ditarik tanpa filter (beda dengan
-     * /getShipments, lihat Steps\ShipmentFlow\FetchShipmentsStep).
+     * Wizard tidak mengirim filter. Potret produk selalu status=aktif
+     * (lihat PmoEndpoints::defaultQuery()).
      */
     public function fetchPage(int $page, array $query = []): array
     {
-        return $this->snapshots->fetchPage(self::FLOW_KEY, self::ENDPOINT_KEY, $page);
+        return $this->snapshots->fetchPage(
+            self::FLOW_KEY,
+            self::ENDPOINT_KEY,
+            $page,
+            $query + PmoEndpoints::defaultQuery(self::ENDPOINT_KEY),
+        );
     }
 
     public function finalize(): SyncStepResult

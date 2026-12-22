@@ -43,4 +43,15 @@ class PmoEndpoints
 
         return (string) ($overrides[$key] ?? 'items');
     }
+
+    /**
+     * Query bawaan endpoint. /getProducts default PMO adalah status=all;
+     * sinkronisasi produk hanya menarik yang aktif.
+     *
+     * @return array<string, string>
+     */
+    public static function defaultQuery(string $key): array
+    {
+        return $key === 'products' ? ['status' => 'aktif'] : [];
+    }
 }

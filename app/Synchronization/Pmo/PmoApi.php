@@ -40,10 +40,9 @@ namespace App\Synchronization\Pmo;
 class PmoApi
 {
     /**
-     * Ambil SELURUH produk dari PMO (many-get, /getProducts), mengikuti
-     * semua halaman sampai habis. $query bisa membawa filter tambahan bila
-     * PMO menambahkannya nanti — jangan taruh "page" di sini, PmoClient
-     * yang mengatur paginasinya sendiri.
+     * Ambil produk aktif dari PMO (many-get, /getProducts?status=aktif),
+     * mengikuti semua halaman sampai habis. $query menimpa filter itu bila
+     * pemanggil mengirim status sendiri. Jangan taruh "page" di sini.
      *
      * @param  array<string, mixed>  $query
      *
@@ -51,7 +50,10 @@ class PmoApi
      */
     public static function getProducts(array $query = []): PmoResponse
     {
-        return static::client()->fetchCollection(PmoEndpoints::resolve('products'), $query);
+        return static::client()->fetchCollection(
+            PmoEndpoints::resolve('products'),
+            $query + PmoEndpoints::defaultQuery('products'),
+        );
     }
 
     /**

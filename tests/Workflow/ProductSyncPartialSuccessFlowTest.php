@@ -71,6 +71,11 @@ class ProductSyncPartialSuccessFlowTest extends TestCase
         $fetchExecution = $runner->run($flow, $flow->findStep('fetch'));
         $this->assertSame(SyncStatus::SUCCESS, $fetchExecution->status, (string) $fetchExecution->message);
 
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/getProducts')
+                && $request['status'] === 'aktif';
+        });
+
         $unitExecution = $runner->run($flow, $flow->findStep('unit'));
         $this->assertSame(SyncStatus::SUCCESS, $unitExecution->status, (string) $unitExecution->message);
 
