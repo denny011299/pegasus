@@ -989,6 +989,7 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/manualSyncArmada/data', [ManualSyncController::class, 'armadaData'])->name('manualSyncArmadaData');
         Route::get('/manualSyncProduct', [ManualSyncController::class, 'productPage'])->name('manualSyncProduct');
         Route::get('/manualSyncProduct/data', [ManualSyncController::class, 'productData'])->name('manualSyncProductData');
+        Route::post('/manualSyncProduct/refresh', [ManualSyncController::class, 'refreshProducts'])->name('manualSyncProductRefresh');
     });
     Route::middleware('check.access:Sinkronisasi|others')->group(function () {
         Route::post('/manualSyncArmada/preview', [ManualSyncController::class, 'armadaPreview'])->name('manualSyncArmadaPreview');

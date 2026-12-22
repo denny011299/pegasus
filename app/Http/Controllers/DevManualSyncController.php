@@ -162,7 +162,13 @@ class DevManualSyncController extends Controller
         }
 
         if (! ($result['ok'] ?? false)) {
-            return ['status' => -1, 'message' => $result['message'] ?? 'Gagal menerapkan mapping produk.'];
+            return [
+                'status' => -1,
+                'message' => $result['message'] ?? 'Gagal menerapkan mapping produk.',
+                'pmo_ids' => $result['pmo_ids'] ?? [],
+                'variant_ids' => $result['variant_ids'] ?? [],
+                'sku' => $result['sku'] ?? null,
+            ];
         }
 
         $user = Session::get('user');

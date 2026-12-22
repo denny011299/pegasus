@@ -424,6 +424,24 @@
         .dms-table tbody tr:last-child td { border-bottom: 0 !important; }
         .dms-table tbody tr:hover td { background: #f1f7ff !important; }
         .dms-table tbody tr.dms-map-filled td { background: #eff6ff !important; }
+        .dms-table tbody tr.dms-row-error td { background: #fef2f2 !important; }
+        .dms-table tbody tr.dms-row-error:hover td { background: #fee2e2 !important; }
+        .dms-table tbody tr.dms-row-error td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+        .dms-error-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            margin-left: 6px;
+            border-radius: 50%;
+            background: #dc2626;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1;
+            vertical-align: middle;
+        }
         .dms-table select { min-width: 0; width: 100%; }
         .dms-table-scroll .select2-container,
         .dms-map-table .select2-container { z-index: 1 !important; }
@@ -987,7 +1005,15 @@
                     </div>
                 </div>
             </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <span id="dms-fetch-summary" class="dms-note" role="status"></span>
+                <button type="button" id="dms-refresh" class="dms-btn dms-btn-soft">Ambil ulang dari PMO</button>
+            </div>
             <div id="dms-load-error" class="alert alert-warning d-none"></div>
+            <details id="dms-new-products" class="mb-3 d-none">
+                <summary>Produk baru dari PMO</summary>
+                <ul class="mt-2"></ul>
+            </details>
 
             <div id="dms-snapshot" class="d-none"></div>
 
@@ -1121,9 +1147,15 @@
                         <h5 class="dms-card-title">
                             <span class="dms-step-num">2</span> Perlu Dicek
                         </h5>
-                        <div class="dms-note">Nama mirip atau SKU dicek ulang. Kalau ref PMO yang sudah ada beda, baris tetap muncul untuk dipastikan. Pilih varian yang benar, atau tandai tidak ada.</div>
+                        <div class="dms-note">Kandidat mencakup nama sama, nama mirip, SKU sama, dan SKU mirip. Kalau ref sudah ada, centang Pertahankan atau pilih varian lain. Baris yang belum diisi tetap di daftar, dan yang sudah diisi bisa disimpan dulu.</div>
                     </div>
                     <div class="dms-toolbar-group">
+                        <button type="button" class="dms-btn dms-btn-soft" id="dms-review-pick-ref">
+                            <i class="fe fe-check-square"></i> Pilih semua ref sekarang
+                        </button>
+                        <button type="button" class="dms-btn dms-btn-soft" id="dms-review-sort-filled">
+                            <i class="fe fe-list"></i> Urutkan yang sudah diisi
+                        </button>
                         <span class="dms-count-chip" id="dms-review-progress">0 / 0 selesai</span>
                         <div class="dms-search-wrap">
                             <i class="fe fe-search"></i>
@@ -1139,7 +1171,7 @@
                                 <th style="width:128px;">SKU PMO</th>
                                 <th style="width:17%;">Catatan</th>
                                 <th>Kandidat IPM (Nama · SKU)</th>
-                                <th style="width:140px;">Aksi</th>
+                                <th style="width:150px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="dms-review-body"></tbody>
@@ -1147,7 +1179,7 @@
                 </div>
                 @roleCan('Sinkronisasi', 'others')
                     <div class="dms-card-foot">
-                        <span class="dms-foot-hint" id="dms-review-foot-hint">Selesaikan semua baris sebelum simpan</span>
+                        <span class="dms-foot-hint" id="dms-review-foot-hint">Isi baris yang sudah diputuskan, lalu simpan. Sisanya tetap di daftar.</span>
                         <button type="button" class="dms-btn dms-btn-primary" id="dms-review-save">
                             <i class="fe fe-save"></i> Simpan Perlu Dicek
                         </button>
@@ -1162,14 +1194,13 @@
                         <h5 class="dms-card-title">
                             <span class="dms-step-num">3</span> Belum Ada di IPM
                         </h5>
-                        <div class="dms-note">Centang produk yang ingin dibuat baru di IPM (stok awal 0) atau gabungkan ke produk IPM.</div>
+                        <div class="dms-note">Centang produk yang ingin dibuat dan pilih kategori IPM. Setiap produk dibuat dengan varian sendiri dan stok awal 0.</div>
                     </div>
                     <div class="dms-toolbar-group">
                         <select id="dms-gap-filter" class="form-select dms-filter-select">
                             <option value="all">Semua Status</option>
                             <option value="active">Aktif</option>
                             <option value="off">Nonaktif</option>
-                            <option value="group">Bisa digabung</option>
                         </select>
                         <span class="dms-count-chip" id="dms-gap-count">0 / 0</span>
                         <div class="dms-search-wrap">
@@ -1178,7 +1209,6 @@
                         </div>
                     </div>
                 </div>
-                <div id="dms-gap-groups"></div>
                 <div class="table-responsive dms-table-scroll">
                     <table class="table dms-table">
                         <thead>
@@ -1221,6 +1251,7 @@
     <script>
         window.MANUAL_SYNC = {
             data: @json(url('/manualSyncProduct/data')),
+            refresh: @json(url('/manualSyncProduct/refresh')),
             preview: @json(url('/manualSyncProduct/preview')),
             apply: @json(url('/manualSyncProduct/apply')),
             staged: true,

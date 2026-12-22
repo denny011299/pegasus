@@ -28,6 +28,10 @@
         .dms-map-table td, .dms-map-table th { white-space: normal; vertical-align: middle; padding: 10px 12px; }
         .dms-map-table .dms-map-aksi { width: 42%; }
         .dms-map-table tr.dms-map-filled { background: #f0fdf4; }
+        tr.dms-row-error,
+        tr.dms-row-error td { background: #fef2f2 !important; }
+        tr.dms-row-error td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+        .dms-error-badge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 12px; font-weight: 800; }
         .dms-map-name { font-weight: 600; }
         .dms-map-meta { font-size: 12px; color: #64748b; }
         .dms-map-sku { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }

@@ -62,13 +62,26 @@ class ProductManualReviewRemapTest extends TestCase
         $this->assertNull($flow['review'][0]['suggested_variant_id']);
     }
 
-    public function test_correct_ref_is_not_listed_again(): void
+    public function test_correct_ref_with_wrong_sku_is_listed_for_sync(): void
     {
         $flow = $this->classify(
             [$this->ipm(1, 'Hikari Super', '200', '200', 'SKU1')],
             [$this->pmo('200', 'Hikari Super 400ml', 'LAIN200', [['product_variant_id' => 1]])]
         );
 
+        $this->assertCount(1, $flow['review']);
+        $this->assertSame('LAIN200', $flow['review'][0]['candidates'][0]['target_sku']);
+        $this->assertSame('linked', $flow['bucket']['200']);
+    }
+
+    public function test_correct_ref_and_sku_are_finished_even_with_similar_candidates(): void
+    {
+        $flow = $this->classify([
+            $this->ipm(1, 'Hikari Super', '200', '200', 'LAIN200'),
+            $this->ipm(2, 'Hikari Super 400ml', '100', '100', 'SKU2'),
+        ], [$this->pmo('200', 'Hikari Super 400ml', 'LAIN200', [['product_variant_id' => 1]])]);
+
+        $this->assertSame([], $flow['exact']);
         $this->assertSame([], $flow['review']);
         $this->assertSame('linked', $flow['bucket']['200']);
     }
