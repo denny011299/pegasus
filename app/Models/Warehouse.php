@@ -380,6 +380,7 @@ class Warehouse extends Model
 
         StaffWarehouse::query()
             ->where('warehouse_id', $warehouseId)
+            ->where('staff_id', '!=', $staffId)
             ->where('is_kepala_cabang', 1)
             ->update(['is_kepala_cabang' => 0]);
 

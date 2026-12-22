@@ -106,6 +106,16 @@ class WarehouseKepalaCabangTest extends TestCase
         $this->assertSame(-3, $result);
     }
 
+    public function test_update_without_changes_keeps_kepala(): void
+    {
+        $warehouse = new Warehouse();
+        $payload = $this->insertPayload(['kepala_staff_id' => $this->staffA]);
+        $id = $warehouse->insertWarehouse($payload);
+
+        $this->assertSame($id, $warehouse->updateWarehouse(['id' => $id] + $payload));
+        $this->assertSame($this->staffA, Warehouse::kepalaCabangStaff($id)?->staff_id);
+    }
+
     public function test_update_switches_kepala_among_assigned_staff(): void
     {
         $id = (new Warehouse())->insertWarehouse($this->insertPayload([

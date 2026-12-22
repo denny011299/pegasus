@@ -75,7 +75,9 @@ function setWarehouseKepala(selectedId, assignedStaff) {
 
 function getWarehouseSidebarMenus() {
     var menus = [];
-    $(".warehouse-sidebar-menu:visible:checked").each(function () {
+    // Saat form edit diisi, modal masih tersembunyi. Menu khusus utama sudah
+    // dikosongkan oleh syncWarehouseMainOnlyMenus untuk tipe lain.
+    $("#add_warehouse .warehouse-sidebar-menu:checked").each(function () {
         menus.push($(this).val());
     });
     return menus.length ? menus : null;
@@ -460,7 +462,7 @@ $(document).on("click", "#add_warehouse .btn-save", function () {
         return false;
     }
 
-    param = {
+    var param = {
         warehouse_name: $modal.find("#warehouse_name").val(),
         warehouse_type_id: $modal.find("#warehouse_type_id").val(),
         warehouse_address: $modal.find("#warehouse_address").val(),
@@ -472,9 +474,19 @@ $(document).on("click", "#add_warehouse .btn-save", function () {
         param.kepala_staff_id = $modal.find("#warehouse_kepala_staff_id").val();
     }
 
+    var reloadPage = false;
     if (mode == 2) {
         url = "/updateWarehouse";
         param.id = $modal.attr("data-id");
+        var original = $modal.data("originalWarehouse");
+        var typeChanged = String(original.typeId) !== String(param.warehouse_type_id);
+        var menusChanged = original.menus !== param.sidebar_menus;
+        if (!typeChanged && !menusChanged) {
+            delete param.sidebar_menus;
+        }
+        reloadPage = typeof getActiveWarehouseId === "function" &&
+            String(param.id) === String(getActiveWarehouseId()) &&
+            (typeChanged || menusChanged || original.name !== param.warehouse_name.trim());
     }
 
     LoadingButton($btn);
@@ -504,7 +516,7 @@ $(document).on("click", "#add_warehouse .btn-save", function () {
                 $modal.find("#warehouse_kepala_staff_id").addClass("is-invalid");
                 return;
             }
-            afterInsert();
+            afterInsert(reloadPage);
         },
         error: function (e) {
             ResetLoadingButton(
@@ -517,25 +529,14 @@ $(document).on("click", "#add_warehouse .btn-save", function () {
     });
 });
 
-function afterInsert() {
+function afterInsert(reloadPage) {
     $(".modal").modal("hide");
     if (mode == 1)
         notifikasi("success", "Berhasil Insert", "Berhasil Tambah Gudang");
     else if (mode == 2)
         notifikasi("success", "Berhasil Update", "Berhasil Update Gudang");
 
-    // Sidebar tergantung sidebar_menus gudang aktif → reload supaya menu ikut berubah
-    var editedId = $("#add_warehouse").attr("data-id");
-    var activeId =
-        typeof getActiveWarehouseId === "function"
-            ? getActiveWarehouseId()
-            : null;
-    if (
-        mode == 2 &&
-        editedId &&
-        activeId &&
-        String(editedId) === String(activeId)
-    ) {
+    if (reloadPage) {
         setTimeout(function () {
             window.location.reload();
         }, 400);
@@ -603,7 +604,11 @@ $(document).on("click", ".btn_edit", function () {
     setWarehouseSidebarMenus(data.sidebar_menus);
     syncWarehouseMainOnlyMenus();
 
-    $("#add_warehouse").attr("data-id", data.id).modal("show");
+    $("#add_warehouse").data("originalWarehouse", {
+        name: data.warehouse_name,
+        typeId: data.warehouse_type_id,
+        menus: JSON.stringify(getWarehouseSidebarMenus()),
+    }).attr("data-id", data.id).modal("show");
 });
 
 $(document).on("click", ".btn_delete", function () {

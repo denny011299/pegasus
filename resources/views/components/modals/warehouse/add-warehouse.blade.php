@@ -68,15 +68,13 @@
                     dari gudang ini. Kosongkan jika ingin membuka semua akses.</p>
                 </div>
                 <div class="d-flex gap-2">
-                  <button type="button" class="btn btn-sm"
-                    style="background:#eff6ff;color:#3b82f6;border:1px solid #bfdbfe;font-weight:600;font-size:12px;border-radius:6px;padding:6px 12px;"
+                  <button type="button" class="btn btn-sm wh-perm-btn wh-perm-btn--all"
                     id="btn-sidebar-menus-all">
-                    <i class="fa fa-check-square me-1"></i> Pilih Semua
+                    <i class="fe fe-check-square"></i> Pilih Semua
                   </button>
-                  <button type="button" class="btn btn-sm"
-                    style="background:#fef2f2;color:#ef4444;border:1px solid #fecaca;font-weight:600;font-size:12px;border-radius:6px;padding:6px 12px;"
+                  <button type="button" class="btn btn-sm wh-perm-btn wh-perm-btn--none"
                     id="btn-sidebar-menus-none">
-                    <i class="fa fa-square-o me-1"></i> Kosongkan
+                    <i class="fe fe-square"></i> Kosongkan
                   </button>
                 </div>
               </div>
@@ -159,6 +157,68 @@
                 .menu-card:hover {
                   border-color: #cbd5e1;
                   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04);
+                }
+
+                #add_warehouse .wh-perm-btn {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-weight: 600;
+                  font-size: 12px;
+                  border-radius: 7px;
+                  padding: 6px 12px;
+                  cursor: pointer;
+                  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+                }
+                #add_warehouse .wh-perm-btn--all {
+                  background: #eff6ff;
+                  color: #2563eb;
+                  border: 1px solid #bfdbfe;
+                }
+                #add_warehouse .wh-perm-btn--all:hover {
+                  background: #dbeafe;
+                  color: #1d4ed8;
+                  border-color: #60a5fa;
+                  transform: translateY(-1px);
+                  box-shadow: 0 4px 10px -4px rgba(37, 99, 235, 0.45);
+                }
+                #add_warehouse .wh-perm-btn--all:active {
+                  background: #2563eb;
+                  color: #ffffff;
+                  border-color: #1d4ed8;
+                  transform: translateY(0) scale(0.97);
+                  box-shadow: none;
+                }
+                #add_warehouse .wh-perm-btn--all:focus-visible {
+                  outline: none;
+                  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+                }
+                #add_warehouse .wh-perm-btn--none {
+                  background: #fef2f2;
+                  color: #dc2626;
+                  border: 1px solid #fecaca;
+                }
+                #add_warehouse .wh-perm-btn--none:hover {
+                  background: #fee2e2;
+                  color: #b91c1c;
+                  border-color: #f87171;
+                  transform: translateY(-1px);
+                  box-shadow: 0 4px 10px -4px rgba(220, 38, 38, 0.4);
+                }
+                #add_warehouse .wh-perm-btn--none:active {
+                  background: #dc2626;
+                  color: #ffffff;
+                  border-color: #b91c1c;
+                  transform: translateY(0) scale(0.97);
+                  box-shadow: none;
+                }
+                #add_warehouse .wh-perm-btn--none:focus-visible {
+                  outline: none;
+                  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+                }
+                #add_warehouse .pg-btn-cancel:active,
+                #add_warehouse .pg-btn-save:active {
+                  transform: scale(0.97);
                 }
               </style>
               <div id="warehouse_sidebar_menus" class="border p-3 bg-white" style="border-radius: 12px;">
