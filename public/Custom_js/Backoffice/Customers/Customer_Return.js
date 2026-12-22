@@ -364,6 +364,9 @@
                     previous: '<i class="fa fa-angle-left"></i> ',
                 },
             },
+            createdRow: function (row, data) {
+                if (data && data.missing_master) $(row).addClass("missing-master-row");
+            },
             columns: [
                 {
                     data: "return_number",
@@ -972,9 +975,9 @@
                 "</tr>";
         });
         productLines.forEach(function (line, index) {
-            html += "<tr>" +
+            html += "<tr" + (line.missing_master ? ' class="missing-master-row"' : "") + ">" +
                 '<td class="px-4">' + lineTypeBadge("product") + "</td>" +
-                '<td class="fw-semibold" style="max-width:160px;white-space:normal;">' + esc(line.product_label) + '</td>' +
+                '<td class="fw-semibold" style="max-width:160px;white-space:normal;">' + esc(line.product_label) + (line.missing_master ? ' <span class="missing-master-badge">Belum ada di master</span>' : "") + '</td>' +
                 "<td>" + qtyCell("product", index, line.qty, line.unit_name) + "</td>" +
                 '<td class="px-4">' + (line.warehouse_id ? productWarehouseCell(line, index, editable) : baseWarehouseCell("product", index, editable)) + "</td>" +
                 lineActionCell("product", index, editable) +
@@ -1515,6 +1518,7 @@
                     return {
                         product_variant_id: parseInt(detail.product_variant_id, 10),
                         product_label: detail.product_label,
+                        missing_master: !!detail.missing_master,
                         unit_id: parseInt(detail.unit_id, 10),
                         unit_name: detail.unit_name || detail.unit_short_name || "-",
                         warehouse_id: warehouseId,

@@ -18,6 +18,14 @@ use Illuminate\Validation\ValidationException;
  */
 class ReturnItemResolver
 {
+    /** @var list<string> */
+    public array $provisionalSkus = [];
+
+    /** @var list<array{sku: string, ref: string, name: string, unit_id: int}> */
+    public array $pendingProducts = [];
+
+    public bool $deferProvision = false;
+
     /**
      * Key idempotensi GitHub #203 — hanya dihitung ketika ref_shipment_id dikirim (lihat docblock
      * ShipmentReturnController). Dibangun dari ref_shipment_id + return_date + isi items[] SETELAH digabung
@@ -65,7 +73,7 @@ class ReturnItemResolver
      * $pathPrefix menentukan awalan path galat per baris: 'items' untuk POST /shipments/returns,
      * 'items.%d.goods' (dengan indeks item asli) untuk potongan barang di POST /payments/cash.
      */
-    public function resolveItems(array $items, string $pathPrefix = 'items'): array
+    public function resolveItems(array $items, string $pathPrefix = 'items', bool $provisionMissing = false): array
     {
         $refUnitIds = array_values(array_unique(array_map(fn ($item) => (int) $item['satuan_id'], $items)));
         $unitsByRef = Unit::whereIn('ref_unit_id', $refUnitIds)->where('status', 1)
@@ -80,16 +88,30 @@ class ReturnItemResolver
             : Supplies::whereIn('ref_supplies_id', $refSuppliesIds)->where('status', 1)
                 ->get(['supplies_id', 'ref_supplies_id'])->keyBy('ref_supplies_id');
 
-        $skus = array_values(array_unique(array_map(
-            fn ($item) => (string) $item['ref_id'],
-            array_filter($items, fn ($item) => (int) $item['type'] === 2),
-        )));
+        $productItems = array_filter($items, fn ($item) => (int) $item['type'] === 2);
+        $skus = [];
+        $productRefs = [];
+        foreach ($productItems as $item) {
+            $sku = trim((string) ($item['sku'] ?? ''));
+            if ($sku === '') {
+                $sku = trim((string) ($item['ref_id'] ?? ''));
+            }
+            if ($sku !== '') {
+                $skus[] = $sku;
+            }
+            $ref = trim((string) ($item['ref_product_id'] ?? ''));
+            if ($ref !== '') {
+                $productRefs[] = $ref;
+            }
+        }
+        $skus = array_values(array_unique($skus));
+        $productRefs = array_values(array_unique($productRefs));
         // retail_unit ikut diambil di sini supaya isEceran() bisa dihitung sekali per baris tanpa
         // query tambahan -- dipakai resolveProductWarehouses() di bawah untuk menentukan baris
         // mana yang boleh default ke gudang utama vs yang wajib diisi manual (lihat docblock
         // method itu).
         $hasRetailCol = Schema::hasColumn('product_variants', 'retail_unit');
-        $variantCols = ['product_variant_id', 'product_variant_sku'];
+        $variantCols = ['product_variant_id', 'product_id', 'product_variant_sku', 'product_variant_name', 'ref_product_id'];
         if ($hasRetailCol) {
             $variantCols[] = 'retail_unit';
         }
@@ -101,9 +123,17 @@ class ReturnItemResolver
             : ProductVariant::whereIn('product_variant_sku', $skus)->where('status', 1)
                 ->get($variantCols)
                 ->keyBy(static fn ($v) => mb_strtoupper(trim((string) $v->product_variant_sku)));
+        $variantsByRef = $productRefs === []
+            ? collect()
+            : ProductVariant::whereIn('ref_product_id', $productRefs)->where('status', 1)
+                ->get($variantCols)
+                ->keyBy(static fn ($v) => (string) $v->ref_product_id);
 
+        $this->provisionalSkus = [];
+        $this->pendingProducts = [];
         $supplyDetails = [];
         $productDetails = [];
+        $provisioner = new MissingProductProvisioner();
 
         foreach ($items as $index => $item) {
             $type = (int) $item['type'];
@@ -147,12 +177,60 @@ class ReturnItemResolver
                     ];
                 }
             } else {
-                $sku = (string) $item['ref_id'];
-                $variant = $variantsBySku->get(mb_strtoupper(trim($sku)));
-                if ($variant === null) {
-                    throw ValidationException::withMessages([
-                        $this->path($pathPrefix, $index, 'ref_id') => 'Produk dengan SKU "'.$sku.'" tidak ditemukan atau tidak aktif.',
-                    ]);
+                // Pembayaran tunai tetap cari SKU dari ref_id saja, tanpa buat produk baru.
+                if (! $provisionMissing) {
+                    $sku = (string) $item['ref_id'];
+                    $variant = $variantsBySku->get(mb_strtoupper(trim($sku)));
+                    if ($variant === null) {
+                        throw ValidationException::withMessages([
+                            $this->path($pathPrefix, $index, 'ref_id') => 'Produk dengan SKU "'.$sku.'" tidak ditemukan atau tidak aktif.',
+                        ]);
+                    }
+                } else {
+                    $ref = trim((string) ($item['ref_product_id'] ?? ''));
+                    $sku = trim((string) ($item['sku'] ?? ''));
+                    $refId = trim((string) ($item['ref_id'] ?? ''));
+                    if ($sku === '') {
+                        $sku = $refId;
+                    }
+                    $variant = $provisioner->locate($ref, $sku);
+                    if ($variant === null && $refId !== '' && strcasecmp($refId, $sku) !== 0) {
+                        $variant = $provisioner->locate('', $refId);
+                        if ($variant !== null) {
+                            $sku = $refId;
+                        }
+                    }
+                    if ($variant === null) {
+                        if ($sku === '') {
+                            throw ValidationException::withMessages([
+                                $this->path($pathPrefix, $index, 'ref_id') => 'Produk tidak ditemukan dan SKU tidak dikirim, jadi produk sementara tidak bisa dibuat.',
+                            ]);
+                        }
+                        if ($this->deferProvision) {
+                            $this->pendingProducts[] = [
+                                'sku' => $sku,
+                                'ref' => $ref,
+                                'name' => trim((string) ($item['product_name'] ?? '')),
+                                'unit_id' => (int) $unit->unit_id,
+                            ];
+                            $this->provisionalSkus[] = $sku;
+                            continue;
+                        }
+                        $made = $provisioner->ensure(
+                            $sku,
+                            $ref,
+                            trim((string) ($item['product_name'] ?? '')),
+                            (int) $unit->unit_id,
+                        );
+                        $variant = $made['variant'];
+                        $variantsBySku->put(mb_strtoupper($sku), $variant);
+                        if ($ref !== '') {
+                            $variantsByRef->put($ref, $variant);
+                        }
+                    }
+                    if ($variant !== null && ($provisioner->variantNeedsMark($variant) || in_array($sku, $this->provisionalSkus, true))) {
+                        $this->provisionalSkus[] = $sku !== '' ? $sku : (string) $variant->product_variant_sku;
+                    }
                 }
 
                 $retailUnitId = $hasRetailCol ? (int) ($variant->retail_unit ?? 0) : 0;
@@ -182,6 +260,16 @@ class ReturnItemResolver
         $this->resolveWarehouses($productDetails);
 
         return [array_values($supplyDetails), array_values($productDetails)];
+    }
+
+    /** Buat produk yang ditunda, setelah seluruh baris lolos pengecekan. */
+    public function provisionPending(): void
+    {
+        $provisioner = new MissingProductProvisioner();
+        foreach ($this->pendingProducts as $pending) {
+            $provisioner->ensure($pending['sku'], $pending['ref'], $pending['name'], $pending['unit_id']);
+        }
+        $this->pendingProducts = [];
     }
 
     /**

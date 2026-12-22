@@ -17,6 +17,7 @@ use App\Models\SalesOrder;
 use App\Models\SalesOrderDetail;
 use App\Models\ShipmentShortageDocument;
 use App\Models\Unit;
+use App\ExternalApi\Support\MissingProductProvisioner;
 use App\Support\ArmadaUpsert;
 use App\Support\Feature;
 use App\Support\ProductUnitStock;
@@ -159,9 +160,10 @@ class ShipmentController extends Controller
             'ref_number' => ['nullable', 'string', 'max:255'],
             'auto_create_shortage_doc' => ['nullable', 'boolean'],
         ], $this->stockItemValidationRules());
-        // ref_product_id terisi: SKU tidak wajib dan tidak dipakai untuk mencari varian.
+        // ref_product_id dicari dulu. Kalau tidak ketemu, SKU dipakai sebagai cadangan.
         $rules['items.*.sku'] = ['nullable', 'string'];
         $rules['items.*.ref_product_id'] = ['nullable', 'regex:/^[0-9]{1,20}$/'];
+        $rules['items.*.product_name'] = ['nullable', 'string', 'max:250'];
         $data = $request->validate($rules);
 
         $so = SalesOrder::where('ref_shipment_id', $data['ref_shipment_id'])->first();
@@ -171,17 +173,21 @@ class ShipmentController extends Controller
         }
 
         $warehouseId = ProductStock::resolveWarehouseId(null);
+        // Cek semua baris dulu. Produk baru belum ditulis di sini.
         $check = $this->checkScheduledItems($warehouseId, $data['items']);
 
         $customer = ArmadaUpsert::resolveShipmentArmada($data['id_armada'] ?? null, $data['armada_code'] ?? null);
         $autoCreateShortageDoc = (bool) ($data['auto_create_shortage_doc'] ?? false);
 
-        $productNames = Product::whereIn('product_id', array_values(array_unique(array_filter(
-            array_column($check['items'], 'product_id')
-        ))))->pluck('product_name', 'product_id');
-
         try {
-            $result = DB::transaction(fn () => $this->saveScheduledSo($so, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc, $productNames));
+            $result = DB::transaction(function () use ($so, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc) {
+                $check = $this->provisionScheduledItems($check);
+                $productNames = Product::whereIn('product_id', array_values(array_unique(array_filter(
+                    array_column($check['items'], 'product_id')
+                ))))->pluck('product_name', 'product_id');
+
+                return $this->saveScheduledSo($so, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc, $productNames);
+            });
         } catch (QueryException $e) {
             // Dua permintaan PUT dengan ref_shipment_id BARU yang sama, nyaris bersamaan:
             // keduanya sama-sama tidak menemukan baris di atas, lalu unique index menolak yang
@@ -196,7 +202,14 @@ class ShipmentController extends Controller
                 return $this->shipmentNotUpdatableError($data['ref_shipment_id'], (int) $raced->status);
             }
 
-            $result = DB::transaction(fn () => $this->saveScheduledSo($raced, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc, $productNames));
+            $result = DB::transaction(function () use ($raced, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc) {
+                $check = $this->provisionScheduledItems($check);
+                $productNames = Product::whereIn('product_id', array_values(array_unique(array_filter(
+                    array_column($check['items'], 'product_id')
+                ))))->pluck('product_name', 'product_id');
+
+                return $this->saveScheduledSo($raced, $data, $check, $customer, $warehouseId, $autoCreateShortageDoc, $productNames);
+            });
         }
 
         $ipm = $this->ipmStatusFields($result['so']);
@@ -244,12 +257,27 @@ class ShipmentController extends Controller
             $so->save();
         }
 
+        $provisionalSkus = [];
+        foreach ($check['items'] as $item) {
+            if (! empty($item['provisional'])) {
+                $provisionalSkus[] = (string) $item['sku'];
+            }
+        }
+        if ($provisionalSkus !== []) {
+            $so->notes = MissingProductProvisioner::markText($so->notes, $provisionalSkus);
+            $so->save();
+        }
+
         $keptIds = [];
         foreach ($check['items'] as $item) {
+            $lineName = $productNames->get($item['product_id']) ?? '-';
+            if (! empty($item['provisional'])) {
+                $lineName = MissingProductProvisioner::markedName((string) $lineName);
+            }
             $keptIds[] = (new SalesOrderDetail())->insertSalesOrderDetail([
                 'so_id' => $so->so_id,
                 'product_variant_id' => $item['product_variant_id'],
-                'product_name' => $productNames->get($item['product_id']) ?? '-',
+                'product_name' => $lineName,
                 'product_variant_name' => $item['product_variant_name'] ?? '',
                 'product_variant_sku' => $item['sku'],
                 'unit_id' => $item['internal_unit_id'],
@@ -361,18 +389,29 @@ class ShipmentController extends Controller
 
         $detailHandler = $data['detail_handler'] ?? 'force';
 
+        // Cek semua baris dulu. Produk baru belum ditulis di sini.
         $resolvedItems = [];
         foreach ($data['items'] as $index => $item) {
-            $found = $this->resolveShipmentProduct($item, 'variant_sku', (int) $index);
+            $found = $this->resolveShipmentProduct($item, 'variant_sku', (int) $index, false);
             $resolvedItems[] = [
-                'variant_sku' => (string) $found['variant']->product_variant_sku,
+                'variant_sku' => $found['variant'] !== null
+                    ? (string) $found['variant']->product_variant_sku
+                    : (string) ($item['variant_sku'] ?? ''),
                 'unit_id' => (int) $item['unit_id'],
                 'internal_unit_id' => (int) $found['unit']->unit_id,
                 'qty' => (int) $item['qty'],
-                'product_variant_id' => (int) $found['variant']->product_variant_id,
-                'product_name' => (string) $item['product_name'],
-                'variant_name' => (string) ($item['variant_name'] ?? ''),
+                'product_variant_id' => $found['variant'] !== null ? (int) $found['variant']->product_variant_id : 0,
+                'product_name' => ! empty($found['provisional'])
+                    ? MissingProductProvisioner::markedName((string) $item['product_name'])
+                    : (string) $item['product_name'],
+                'variant_name' => ! empty($found['provisional'])
+                    ? MissingProductProvisioner::markedName((string) ($item['variant_name'] ?? $item['product_name']), 100)
+                    : (string) ($item['variant_name'] ?? ''),
                 'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
+                'provisional' => ! empty($found['provisional']),
+                'pending_sku' => $found['variant'] === null ? trim((string) ($item['variant_sku'] ?? '')) : '',
+                'pending_ref' => $found['variant'] === null ? trim((string) ($item['ref_product_id'] ?? '')) : '',
+                'pending_name' => $found['variant'] === null ? trim((string) ($item['product_name'] ?? '')) : '',
             ];
         }
 
@@ -393,7 +432,9 @@ class ShipmentController extends Controller
 
         try {
             if ($so === null) {
-                $so = DB::transaction(fn () => $this->createShippedSo($data, $customer, $resolvedItems, $photos));
+                $so = DB::transaction(function () use ($data, $customer, $resolvedItems, $photos) {
+                    return $this->createShippedSo($data, $customer, $this->provisionResolvedItems($resolvedItems), $photos);
+                });
                 $httpStatus = 201;
             } else {
                 $mismatch = $this->diffAgainstExisting($so, $data, $customer, $resolvedItems);
@@ -406,7 +447,9 @@ class ShipmentController extends Controller
                         return $this->mismatchError($mismatch);
                     }
 
-                    $so = DB::transaction(fn () => $this->upsertShippedSo($so, $data, $customer, $resolvedItems, $photos));
+                    $so = DB::transaction(function () use ($so, $data, $customer, $resolvedItems, $photos) {
+                        return $this->upsertShippedSo($so, $data, $customer, $this->provisionResolvedItems($resolvedItems), $photos);
+                    });
                 }
             }
         } catch (\InvalidArgumentException $e) {
@@ -429,7 +472,9 @@ class ShipmentController extends Controller
                     return $this->mismatchError($mismatch);
                 }
                 $so = $mustWrite
-                    ? DB::transaction(fn () => $this->upsertShippedSo($raced, $data, $customer, $resolvedItems, $photos))
+                    ? DB::transaction(function () use ($raced, $data, $customer, $resolvedItems, $photos) {
+                        return $this->upsertShippedSo($raced, $data, $customer, $this->provisionResolvedItems($resolvedItems), $photos);
+                    })
                     : $raced;
             } else {
                 throw $e;
@@ -826,7 +871,7 @@ class ShipmentController extends Controller
             'so_img' => json_encode($photoNames),
         ]);
         $so->ref_shipment_id = $data['ref_shipment_id'];
-        $so->notes = $data['notes'] ?? null;
+        $so->notes = $this->notesWithProvision($data['notes'] ?? null, $resolvedItems);
         $so->so_ref_number = $this->normalizeRefNumber($data);
         $so->status = self::STATUS_PENDING;
         $so->save();
@@ -844,7 +889,7 @@ class ShipmentController extends Controller
 
         $so->so_customer = (string) $customer->customer_id;
         $so->so_date = $data['shipment_date'];
-        $so->notes = $data['notes'] ?? null;
+        $so->notes = $this->notesWithProvision($data['notes'] ?? null, $resolvedItems);
         $so->so_ref_number = $this->normalizeRefNumber($data);
         // Promote Dijadwalkan (4) → Pending (1); Pending tetap Pending.
         $so->status = self::STATUS_PENDING;
@@ -987,37 +1032,21 @@ class ShipmentController extends Controller
     }
 
     /**
-     * ref_product_id = product_variants.ref_product_id. Terisi: SKU diabaikan.
+     * Id produk PMO dicari dulu (varian, lalu produk). Kalau tidak ketemu, varian dicari lewat SKU.
+     * Kalau keduanya tidak ketemu, produk, varian, dan stok dibuat sementara.
      *
      * @param  array<string, mixed>  $item
-     * @return array{variant: ProductVariant, unit: Unit}
+     * @return array{variant: ProductVariant, unit: Unit, provisional: bool}
      */
-    private function resolveShipmentProduct(array $item, string $skuField, int $index): array
+    private function resolveShipmentProduct(array $item, string $skuField, int $index, bool $writeMissing = true): array
     {
         $ref = trim((string) ($item['ref_product_id'] ?? ''));
-        if ($ref !== '') {
-            $variant = ProductVariant::where('ref_product_id', $ref)->where('status', 1)->first();
-            if ($variant === null) {
-                throw ValidationException::withMessages([
-                    'items.'.$index.'.ref_product_id' => 'ref_product_id tidak ditemukan atau variannya tidak aktif.',
-                ]);
-            }
-        } else {
-            $sku = trim((string) ($item[$skuField] ?? ''));
-            if ($sku === '') {
-                throw ValidationException::withMessages([
-                    'items.'.$index.'.'.$skuField => $skuField.' atau ref_product_id wajib diisi.',
-                ]);
-            }
-            // Collation MySQL case-insensitive; id tertinggi menang bila dua SKU hanya beda huruf.
-            $variant = ProductVariant::where('product_variant_sku', $sku)->where('status', 1)
-                ->orderByDesc('product_variant_id')
-                ->first();
-            if ($variant === null) {
-                throw ValidationException::withMessages([
-                    'items.'.$index.'.'.$skuField => $skuField.' tidak ditemukan sebagai varian produk aktif.',
-                ]);
-            }
+        $sku = trim((string) ($item[$skuField] ?? ''));
+        $provisioner = new MissingProductProvisioner();
+        $variant = $provisioner->locate($ref, $sku);
+        $provisional = false;
+        if ($variant !== null && $provisioner->variantNeedsMark($variant)) {
+            $provisional = true;
         }
 
         $unit = Unit::where('ref_unit_id', (int) $item['unit_id'])->where('status', 1)->first();
@@ -1027,7 +1056,96 @@ class ShipmentController extends Controller
             ]);
         }
 
-        return ['variant' => $variant, 'unit' => $unit];
+        if ($variant === null) {
+            if ($sku === '') {
+                throw ValidationException::withMessages([
+                    'items.'.$index.'.'.($ref !== '' ? 'ref_product_id' : $skuField) => $ref !== ''
+                        ? 'ref_product_id tidak ditemukan dan SKU tidak dikirim, jadi produk sementara tidak bisa dibuat.'
+                        : $skuField.' atau ref_product_id wajib diisi.',
+                ]);
+            }
+            if (! $writeMissing) {
+                return ['variant' => null, 'unit' => $unit, 'provisional' => true];
+            }
+            $made = (new MissingProductProvisioner())->ensure(
+                $sku,
+                $ref,
+                trim((string) ($item['product_name'] ?? '')),
+                (int) $unit->unit_id,
+            );
+            $variant = $made['variant'];
+            $provisional = true;
+        }
+
+        return ['variant' => $variant, 'unit' => $unit, 'provisional' => $provisional];
+    }
+
+    /**
+     * @param  array{has_shortage: bool, items: array<int, array<string, mixed>>}  $check
+     * @return array{has_shortage: bool, items: array<int, array<string, mixed>>}
+     */
+    private function provisionScheduledItems(array $check): array
+    {
+        foreach ($check['items'] as $index => $item) {
+            if ((int) ($item['product_variant_id'] ?? 0) > 0) {
+                continue;
+            }
+            $made = (new MissingProductProvisioner())->ensure(
+                (string) $item['pending_sku'],
+                (string) ($item['pending_ref'] ?? ''),
+                (string) ($item['pending_name'] ?? ''),
+                (int) $item['internal_unit_id'],
+            );
+            $variant = $made['variant'];
+            $check['items'][$index]['sku'] = (string) $variant->product_variant_sku;
+            $check['items'][$index]['product_id'] = (int) $variant->product_id;
+            $check['items'][$index]['product_variant_id'] = (int) $variant->product_variant_id;
+            $check['items'][$index]['product_variant_name'] = (string) $variant->product_variant_name;
+            $check['items'][$index]['provisional'] = true;
+        }
+
+        return $check;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function provisionResolvedItems(array $items): array
+    {
+        foreach ($items as $index => $item) {
+            if ((int) ($item['product_variant_id'] ?? 0) > 0) {
+                continue;
+            }
+            $made = (new MissingProductProvisioner())->ensure(
+                (string) $item['pending_sku'],
+                (string) ($item['pending_ref'] ?? ''),
+                (string) ($item['pending_name'] ?? ''),
+                (int) $item['internal_unit_id'],
+            );
+            $variant = $made['variant'];
+            $items[$index]['variant_sku'] = (string) $variant->product_variant_sku;
+            $items[$index]['product_variant_id'] = (int) $variant->product_variant_id;
+            $items[$index]['provisional'] = true;
+        }
+
+        return $items;
+    }
+
+    /** @param  array<int, array<string, mixed>>  $items */
+    private function notesWithProvision(mixed $notes, array $items): ?string
+    {
+        $skus = [];
+        foreach ($items as $item) {
+            if (! empty($item['provisional'])) {
+                $skus[] = (string) ($item['variant_sku'] ?? '');
+            }
+        }
+        if ($skus === []) {
+            return $notes !== null && $notes !== '' ? (string) $notes : null;
+        }
+
+        return MissingProductProvisioner::markText(is_string($notes) ? $notes : null, $skus);
     }
 
     /**
@@ -1039,28 +1157,35 @@ class ShipmentController extends Controller
         $hasShortage = false;
         $results = [];
         foreach ($items as $index => $item) {
-            $found = $this->resolveShipmentProduct($item, 'sku', (int) $index);
+            $found = $this->resolveShipmentProduct($item, 'sku', (int) $index, false);
             $requested = (int) $item['qty'];
-            $available = (int) round(ProductUnitStock::totalAvailable(
-                $warehouseId,
-                (int) $found['variant']->product_variant_id,
-                (int) $found['unit']->unit_id,
-            ));
+            $variantId = $found['variant'] !== null ? (int) $found['variant']->product_variant_id : 0;
+            $available = $variantId > 0
+                ? (int) round(ProductUnitStock::totalAvailable(
+                    $warehouseId,
+                    $variantId,
+                    (int) $found['unit']->unit_id,
+                ))
+                : 0;
             $shortage = max(0, $requested - $available);
             if ($shortage > 0) {
                 $hasShortage = true;
             }
             $results[] = [
-                'sku' => (string) $found['variant']->product_variant_sku,
+                'sku' => $found['variant'] !== null ? (string) $found['variant']->product_variant_sku : trim((string) ($item['sku'] ?? '')),
                 'unit_id' => (int) $item['unit_id'],
                 'requested' => $requested,
                 'available' => $available,
                 'shortage' => $shortage,
-                'product_id' => (int) $found['variant']->product_id,
-                'product_variant_id' => (int) $found['variant']->product_variant_id,
-                'product_variant_name' => $found['variant']->product_variant_name,
+                'product_id' => $found['variant'] !== null ? (int) $found['variant']->product_id : 0,
+                'product_variant_id' => $variantId,
+                'product_variant_name' => $found['variant'] !== null ? $found['variant']->product_variant_name : '',
                 'internal_unit_id' => (int) $found['unit']->unit_id,
                 'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
+                'provisional' => ! empty($found['provisional']),
+                'pending_sku' => $variantId > 0 ? '' : trim((string) ($item['sku'] ?? '')),
+                'pending_ref' => $variantId > 0 ? '' : trim((string) ($item['ref_product_id'] ?? '')),
+                'pending_name' => $variantId > 0 ? '' : trim((string) ($item['product_name'] ?? '')),
             ];
         }
 

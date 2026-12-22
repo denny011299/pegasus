@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ExternalApi\V1;
 
 use App\ExternalApi\Http\ApiResponse;
+use App\ExternalApi\Support\MissingProductProvisioner;
 use App\ExternalApi\Support\ReturnItemResolver;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
@@ -11,6 +12,7 @@ use App\Support\CustomerReturnCreation;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -119,17 +121,19 @@ class ShipmentReturnController extends Controller
         $data = $this->validatePayload($request);
         $customer = $this->resolveArmada($data);
 
-        [$supplyDetails, $productDetails] = (new ReturnItemResolver())->resolveItems($data['items']);
-        // Semua baris tanpa gudang_id tetap NULL (2026-10-12, lihat ReturnItemResolver::resolveWarehouses()).
+        $resolver = new ReturnItemResolver();
+        $resolver->deferProvision = true;
+        // Cek semua baris dulu. Produk baru belum ditulis di sini.
+        [$supplyDetails, $productDetails] = $resolver->resolveItems($data['items'], 'items', true);
+        $resolver->assertAgainstCatalog($supplyDetails, $productDetails);
+
+        $refShipmentId = $data['ref_shipment_id'] ?? null;
         $pendingWarehouseCount = collect($supplyDetails)->filter(fn ($d) => $d['warehouse_id'] === null)->count()
             + collect($productDetails)->filter(fn ($d) => $d['warehouse_id'] === null)->count();
 
-        $refShipmentId = $data['ref_shipment_id'] ?? null;
-        $idempotencyKey = $refShipmentId !== null
-            ? (new ReturnItemResolver())->idempotencyKey($refShipmentId, $data['return_date'], $supplyDetails, $productDetails)
-            : null;
-
-        if ($idempotencyKey !== null) {
+        // Produk yang sudah ada bisa dicek ulang tanpa menulis apa pun.
+        if ($resolver->pendingProducts === [] && $refShipmentId !== null) {
+            $idempotencyKey = $resolver->idempotencyKey($refShipmentId, $data['return_date'], $supplyDetails, $productDetails);
             $existing = CustomerReturnCreation::findByIdempotencyKey($idempotencyKey);
             if ($existing !== null) {
                 return $this->presentResult($existing, $customer->customer_code, $pendingWarehouseCount, 200, ['idempotent_replay' => true]);
@@ -145,19 +149,46 @@ class ShipmentReturnController extends Controller
                 $refShipmentId === null,
             );
 
-            (new ReturnItemResolver())->assertAgainstCatalog($supplyDetails, $productDetails);
+            $result = DB::transaction(function () use ($resolver, $data, $customer, $refShipmentId, $newProofPath, &$pendingWarehouseCount) {
+                $resolver->provisionPending();
+                $resolver->deferProvision = false;
+                [$supplyDetails, $productDetails] = $resolver->resolveItems($data['items'], 'items', true);
+                if ($resolver->provisionalSkus !== []) {
+                    $data['notes'] = MissingProductProvisioner::markText($data['notes'] ?? null, $resolver->provisionalSkus);
+                }
+                $resolver->assertAgainstCatalog($supplyDetails, $productDetails);
+                // Semua baris tanpa gudang_id tetap NULL (2026-10-12, lihat ReturnItemResolver::resolveWarehouses()).
+                $pendingWarehouseCount = collect($supplyDetails)->filter(fn ($d) => $d['warehouse_id'] === null)->count()
+                    + collect($productDetails)->filter(fn ($d) => $d['warehouse_id'] === null)->count();
 
-            $result = CustomerReturnCreation::create([
-                'customer_id' => (int) $customer->customer_id,
-                'return_date' => $data['return_date'],
-                'ref_number' => $data['ref_number'] ?? null,
-                'notes' => $data['notes'] ?? null,
-                'proof_path' => $newProofPath,
-                'qc_staff_id' => null,
-                'created_by' => null,
-                'ref_shipment_id' => $refShipmentId,
-                'idempotency_key' => $idempotencyKey,
-            ], $supplyDetails, $productDetails);
+                $idempotencyKey = $refShipmentId !== null
+                    ? $resolver->idempotencyKey($refShipmentId, $data['return_date'], $supplyDetails, $productDetails)
+                    : null;
+                if ($idempotencyKey !== null) {
+                    $existing = CustomerReturnCreation::findByIdempotencyKey($idempotencyKey);
+                    if ($existing !== null) {
+                        return ['replay' => $existing, 'pending' => $pendingWarehouseCount];
+                    }
+                }
+
+                return CustomerReturnCreation::create([
+                    'customer_id' => (int) $customer->customer_id,
+                    'return_date' => $data['return_date'],
+                    'ref_number' => $data['ref_number'] ?? null,
+                    'notes' => $data['notes'] ?? null,
+                    'proof_path' => $newProofPath,
+                    'qc_staff_id' => null,
+                    'created_by' => null,
+                    'ref_shipment_id' => $refShipmentId,
+                    'idempotency_key' => $idempotencyKey,
+                ], $supplyDetails, $productDetails);
+            });
+
+            if (isset($result['replay'])) {
+                CustomerReturnCreation::deleteProof($newProofPath);
+
+                return $this->presentResult($result['replay'], $customer->customer_code, (int) $result['pending'], 200, ['idempotent_replay' => true]);
+            }
         } catch (QueryException $e) {
             CustomerReturnCreation::deleteProof($newProofPath);
 
@@ -166,7 +197,13 @@ class ShipmentReturnController extends Controller
             // yang kalah cepat. Perlakukan sebagai replay terhadap dokumen yang barusan dibuat
             // request lain, sama pola race yang sudah ditangani ShipmentController::scheduled()/
             // shipped().
-            $raced = $idempotencyKey !== null ? CustomerReturnCreation::findByIdempotencyKey($idempotencyKey) : null;
+            $raced = null;
+            if ($refShipmentId !== null) {
+                $resolver->deferProvision = false;
+                [$supplyDetails, $productDetails] = $resolver->resolveItems($data['items'], 'items', true);
+                $idempotencyKey = $resolver->idempotencyKey($refShipmentId, $data['return_date'], $supplyDetails, $productDetails);
+                $raced = CustomerReturnCreation::findByIdempotencyKey($idempotencyKey);
+            }
             if ($raced === null) {
                 throw $e;
             }
@@ -288,6 +325,9 @@ class ShipmentReturnController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.type' => ['required', 'integer', Rule::in([1, 2])],
             'items.*.ref_id' => ['required'],
+            'items.*.sku' => ['nullable', 'string'],
+            'items.*.ref_product_id' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
+            'items.*.product_name' => ['nullable', 'string', 'max:250'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.satuan_id' => [
                 'required', 'integer',

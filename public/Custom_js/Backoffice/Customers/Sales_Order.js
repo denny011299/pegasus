@@ -2308,6 +2308,9 @@ function createSalesOrderDataTable($el, fixedStatus, shortageHistory) {
             $el.closest(".table-responsive").removeClass("dt-pending").addClass("dt-ready");
             dt.columns.adjust();
         },
+        createdRow: function (row, data) {
+            if (data && data.missing_master) $(row).addClass("missing-master-row");
+        },
         drawCallback: function () {
             setSalesOrderTableLoading(false, $el);
             if (typeof feather !== "undefined") feather.replace();
@@ -2592,9 +2595,10 @@ function refreshTableProduct() {
                         </a>
                     </td>`;
 
+        var missingMaster = String(p.product_name || p.pr_name || "").indexOf("[BELUM ADA DI MASTER]") === 0;
         html += `
-                <tr class="align-middle" style="border-bottom: 1px solid #f1f5f9; transition: all 0.2s ease;">
-                    <td style="padding: 12px 24px; font-weight: 600; color: #334155;">${escapeHtmlSo(p.product_name || p.pr_name || "-")}</td>
+                <tr class="align-middle${missingMaster ? " missing-master-row" : ""}" style="border-bottom: 1px solid #f1f5f9; transition: all 0.2s ease;">
+                    <td style="padding: 12px 24px; font-weight: 600; color: #334155;">${escapeHtmlSo(p.product_name || p.pr_name || "-")}${missingMaster ? ' <span class="missing-master-badge">Belum ada di master</span>' : ""}</td>
                     <td style="padding: 12px 24px; color: #64748b; font-size:12px;">${escapeHtmlSo(p.product_variant_name || "-")}</td>
                     <td style="padding: 12px 24px;">
                         <span style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 6px; font-family: monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;">

@@ -444,24 +444,36 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $this->assertNull(Customer::where('ref_armada_id', $unknownRef)->first());
     }
 
-    public function test_scheduled_rejects_an_unknown_sku(): void
+    public function test_scheduled_creates_missing_product_variant_and_stock(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
         $refUnitId = random_int(900000, 999999);
-        $this->createUnit($refUnitId);
+        $unit = $this->createUnit($refUnitId);
         $refShipmentId = 'SHP-'.uniqid();
+        $sku = 'AUTO-'.uniqid();
 
-        $this->putJson('/api/external/v1/shipments/scheduled', [
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
             'ref_shipment_id' => $refShipmentId,
             'scheduled_date' => '2026-07-25',
             'armada_code' => $armada->customer_code,
             'items' => [
-                ['sku' => 'DOES-NOT-EXIST-'.uniqid(), 'qty' => 1, 'unit_id' => $refUnitId],
+                ['sku' => $sku, 'qty' => 1, 'unit_id' => $refUnitId],
             ],
-        ], $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+        ], $headers);
 
-        $this->assertSame(0, SalesOrder::where('ref_shipment_id', $refShipmentId)->count());
+        $response->assertStatus(201);
+        $variant = ProductVariant::where('product_variant_sku', $sku)->firstOrFail();
+        $this->assertSame($sku, (string) $variant->product_variant_sku);
+        $this->assertGreaterThan(0, \App\Models\ProductStock::withoutGlobalScope('active_warehouse')
+            ->where('product_variant_id', $variant->product_variant_id)
+            ->where('unit_id', $unit->unit_id)
+            ->count());
+        $so = SalesOrder::where('ref_shipment_id', $refShipmentId)->firstOrFail();
+        $this->assertStringContainsString('[BELUM ADA DI MASTER]', (string) $so->notes);
+        $detail = SalesOrderDetail::where('so_id', $so->so_id)->firstOrFail();
+        $this->assertSame($variant->product_variant_id, $detail->product_variant_id);
+        $this->assertStringStartsWith('[BELUM ADA DI MASTER]', (string) $detail->sod_nama);
     }
 
     public function test_scheduled_stores_the_optional_ref_nota_id_per_item(): void
@@ -757,7 +769,7 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $this->assertSame($byRef['sku'], $detail->sod_sku);
     }
 
-    public function test_scheduled_rejects_unknown_ref_product_id_even_when_sku_exists(): void
+    public function test_scheduled_falls_back_to_sku_when_ref_product_id_is_unknown(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
@@ -769,21 +781,53 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $refShipmentId = 'SHP-'.uniqid();
         $beforeVariants = ProductVariant::count();
 
-        $this->putJson('/api/external/v1/shipments/scheduled', [
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
             'ref_shipment_id' => $refShipmentId,
             'scheduled_date' => '2026-07-25',
             'armada_code' => $armada->customer_code,
             'items' => [
                 ['sku' => $fx['sku'], 'ref_product_id' => $unknownRef, 'qty' => 1, 'unit_id' => $refUnitId],
             ],
-        ], $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+        ], $headers);
 
-        $this->assertSame(0, SalesOrder::where('ref_shipment_id', $refShipmentId)->count());
+        $response->assertStatus(201);
+        $detail = SalesOrderDetail::where('so_id', $response->json('data.shipment_internal_id'))->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
         $this->assertSame($beforeVariants, ProductVariant::count());
         $this->assertNull(ProductVariant::where('ref_product_id', $unknownRef)->first());
     }
 
-    public function test_scheduled_does_not_match_parent_product_ref_product_id(): void
+    public function test_scheduled_matches_parent_product_ref_when_it_has_one_variant(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 100);
+        $parentRef = '95'.random_int(10000000000000, 99999999999999);
+        $product = Product::findOrFail($fx['variant']->product_id);
+        $product->ref_product_id = $parentRef;
+        $product->save();
+        $this->assertNull($fx['variant']->fresh()->ref_product_id);
+        $beforeVariants = ProductVariant::count();
+
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => 'SHP-'.uniqid(),
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'items' => [
+                ['ref_product_id' => $parentRef, 'qty' => 1, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201);
+        $detail = SalesOrderDetail::where('so_id', $response->json('data.shipment_internal_id'))->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
+        $this->assertSame($beforeVariants, ProductVariant::count());
+    }
+
+    public function test_scheduled_does_not_guess_variant_when_parent_product_has_many(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
@@ -794,7 +838,14 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $product = Product::findOrFail($fx['variant']->product_id);
         $product->ref_product_id = $parentRef;
         $product->save();
-        $this->assertNull($fx['variant']->fresh()->ref_product_id);
+
+        $other = new ProductVariant();
+        $other->product_id = $product->product_id;
+        $other->product_variant_name = 'Shipment Test Variant 2';
+        $other->product_variant_sku = 'SHP-TEST-'.uniqid();
+        $other->product_variant_price = 0;
+        $other->status = 1;
+        $other->save();
 
         $this->putJson('/api/external/v1/shipments/scheduled', [
             'ref_shipment_id' => 'SHP-'.uniqid(),
@@ -827,5 +878,25 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $response->assertStatus(201);
         $detail = SalesOrderDetail::where('so_id', $response->json('data.shipment_internal_id'))->firstOrFail();
         $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
+    }
+
+    public function test_scheduled_does_not_create_a_missing_product_when_a_later_check_fails(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $refUnitId = random_int(900000, 999999);
+        $this->createUnit($refUnitId);
+        $sku = 'AUTO-'.uniqid();
+        $unknownRef = '99'.random_int(10000000000000, 99999999999999);
+
+        $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => 'SHP-'.uniqid(),
+            'scheduled_date' => '2026-07-25',
+            'id_armada' => $unknownRef,
+            'items' => [
+                ['sku' => $sku, 'qty' => 1, 'unit_id' => $refUnitId, 'product_name' => 'Hikari'],
+            ],
+        ], $headers)->assertStatus(422);
+
+        $this->assertNull(ProductVariant::where('product_variant_sku', $sku)->first());
     }
 }

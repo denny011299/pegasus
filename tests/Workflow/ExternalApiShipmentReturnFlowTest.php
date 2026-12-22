@@ -578,21 +578,32 @@ class ExternalApiShipmentReturnFlowTest extends TestCase
         ], $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
     }
 
-    public function test_store_rejects_an_unknown_sku_for_type_2(): void
+    public function test_store_creates_missing_product_variant_and_stock_for_type_2(): void
     {
         $headers = $this->externalApiHeaders();
         $armada = $this->createArmada();
         $refUnitId = random_int(900000, 949999);
-        $this->createUnit($refUnitId);
+        $unit = $this->createUnit($refUnitId);
+        $sku = 'AUTO-'.uniqid();
 
-        $this->postJson('/api/external/v1/shipments/returns', [
+        $response = $this->postJson('/api/external/v1/shipments/returns', [
             'return_date' => '2026-08-17',
             'armada_code' => $armada->customer_code,
             'proof_base64' => self::PROOF_BASE64,
             'items' => [
-                ['type' => 2, 'ref_id' => 'DOES-NOT-EXIST-'.uniqid(), 'qty' => 1, 'satuan_id' => $refUnitId],
+                ['type' => 2, 'ref_id' => $sku, 'qty' => 1, 'satuan_id' => $refUnitId, 'product_name' => 'Produk Uji'],
             ],
-        ], $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+        ], $headers);
+
+        $response->assertStatus(201);
+        $variant = ProductVariant::where('product_variant_sku', $sku)->firstOrFail();
+        $this->assertSame($sku, (string) $variant->product_variant_sku);
+        $this->assertGreaterThan(0, \App\Models\ProductStock::withoutGlobalScope('active_warehouse')
+            ->where('product_variant_id', $variant->product_variant_id)
+            ->where('unit_id', $unit->unit_id)
+            ->count());
+        $notes = (string) \App\Models\CustomerProductReturn::find($response->json('data.product_return_id'))->notes;
+        $this->assertStringContainsString('[BELUM ADA DI MASTER]', $notes);
     }
 
     public function test_store_rejects_a_unit_not_registered_for_the_supplies(): void
@@ -775,5 +786,26 @@ class ExternalApiShipmentReturnFlowTest extends TestCase
         $this->assertSame(3, (int) $details[0]->qty);
         $this->assertSame(222, (int) $details[1]->ref_nota_id);
         $this->assertSame(4, (int) $details[1]->qty);
+    }
+
+    public function test_store_does_not_create_a_missing_product_when_another_line_fails(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 949999);
+        $this->createUnit($refUnitId);
+        $sku = 'AUTO-'.uniqid();
+
+        $this->postJson('/api/external/v1/shipments/returns', [
+            'return_date' => '2026-08-17',
+            'armada_code' => $armada->customer_code,
+            'proof_base64' => self::PROOF_BASE64,
+            'items' => [
+                ['type' => 2, 'ref_id' => $sku, 'sku' => $sku, 'qty' => 1, 'satuan_id' => $refUnitId, 'product_name' => 'Hikari'],
+                ['type' => 1, 'ref_id' => random_int(800000, 899999), 'qty' => 1, 'satuan_id' => $refUnitId],
+            ],
+        ], $headers)->assertStatus(422);
+
+        $this->assertNull(ProductVariant::where('product_variant_sku', $sku)->first());
     }
 }

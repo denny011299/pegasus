@@ -19,6 +19,19 @@
         #add_sales_order #so_qty_input {
             text-align: center;
         }
+        tr.missing-master-row > td {
+            background: #fef2f2 !important;
+        }
+        .missing-master-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: #fee2e2;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 700;
+        }
 
         #add_sales_order #so_unit_input {
             min-height: 38px;

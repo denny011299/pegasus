@@ -1126,6 +1126,7 @@ class CustomerReturnController extends Controller
                 'csr.ref_shipment_id',
                 'csr.ref_payment_number',
                 'csr.status',
+                'csr.notes',
                 'c.customer_notes as customer_name',
                 'creator.staff_name as created_by_name',
                 'approver.staff_name as acc_by_name',
@@ -1160,6 +1161,7 @@ class CustomerReturnController extends Controller
                 'cpr.ref_shipment_id',
                 'cpr.ref_payment_number',
                 'cpr.status',
+                'cpr.notes',
                 'c.customer_notes as customer_name',
                 'creator.staff_name as created_by_name',
                 'approver.staff_name as acc_by_name',
@@ -1234,6 +1236,7 @@ class CustomerReturnController extends Controller
             'product_return_id' => null,
             'return_id' => (int) $row->return_id,
             'return_type' => 'supply',
+            'missing_master' => str_contains((string) ($row->notes ?? ''), '[BELUM ADA DI MASTER]'),
         ];
     }
 
@@ -1297,6 +1300,9 @@ class CustomerReturnController extends Controller
         }
         if ($row->return_group) {
             $target['return_group'] = $row->return_group;
+        }
+        if (str_contains((string) ($row->notes ?? ''), '[BELUM ADA DI MASTER]')) {
+            $target['missing_master'] = true;
         }
         $rid = (int) $row->return_id;
         if ($rid > (int) ($target['return_id'] ?? 0)) {
@@ -1405,6 +1411,7 @@ class CustomerReturnController extends Controller
                 'p.product_name',
                 'pv.product_variant_name',
                 'pv.product_variant_sku',
+                'p.category_id',
                 'u.unit_name',
                 'u.unit_short_name',
                 'w.warehouse_name',
@@ -1435,6 +1442,10 @@ class CustomerReturnController extends Controller
                     $detail->product_variant_name ?? '',
                     $detail->product_variant_sku ?? ''
                 );
+                $category = DB::table('categories')->where('category_id', $detail->category_id)->value('category_name');
+                $detail->missing_master = \App\ExternalApi\Support\MissingProductProvisioner::isMarked($detail->product_name ?? '')
+                    || \App\ExternalApi\Support\MissingProductProvisioner::isMarked($detail->product_variant_name ?? '')
+                    || strcasecmp(trim((string) $category), \App\ExternalApi\Support\MissingProductProvisioner::CATEGORY) === 0;
             }
             $productDetails = $productDetails->all();
         }

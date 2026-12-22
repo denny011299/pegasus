@@ -305,6 +305,7 @@ class SalesOrder extends Model
             'sales_orders.status',
             'sales_orders.created_at',
             'sales_orders.ref_shipment_id',
+            'sales_orders.notes',
             'c.customer_notes as customer_name',
         ];
         if ($hasCreatedBy) {
@@ -406,6 +407,7 @@ class SalesOrder extends Model
                 // atau /shipments/shipped SELALU punya ref_shipment_id (lihat
                 // ShipmentController), baris buatan admin biasa selalu null.
                 'ref_shipment_id' => $row->ref_shipment_id,
+                'missing_master' => str_contains((string) ($row->notes ?? ''), '[BELUM ADA DI MASTER]'),
                 'has_shortage_doc' => in_array((int) $row->so_id, $shortageDocSoIds, true),
                 'shortage_history' => $shortageHistory,
                 // Hak akses modul — server-side supaya tombol list tidak mengandalkan JS saja.
