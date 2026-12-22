@@ -1,16 +1,14 @@
 {
-    "generated_at": "2026-12-22T16:11:19+07:00",
-    "commit": "ba85b576f8c8b6b1a5578081600937ae463ca38e",
+    "generated_at": "2026-12-22T17:13:34+07:00",
+    "commit": "0d8b9dd483df62b3355ca8111c006dd4e153a95a",
     "branch": "fase2/main",
     "file_count": 3833,
-    "previous_commit": "b4b4fbbc788193accae8f2869f77e8f56001950f",
-    "previous_generated_at": "2026-12-22T15:49:54+07:00",
+    "previous_commit": "ba85b576f8c8b6b1a5578081600937ae463ca38e",
+    "previous_generated_at": "2026-12-22T16:11:19+07:00",
     "added": [],
     "removed": [],
     "changed": [
-        "public/Custom_js/Backoffice/User/Permission.js",
-        "public/assets/json/permission.json",
-        "resources/views/Backoffice/User/Permission.blade.php"
+        "resources/views/layout/partials/sidebar.blade.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -3809,7 +3807,7 @@
         "resources/views/layout/partials/header.blade.php": "4a289ea3a60198a180ea46eb55b2e5b232f6406d",
         "resources/views/layout/partials/horizontal-sidebar.blade.php": "d185ec087a255ee24d637be162e7c9fa19975327",
         "resources/views/layout/partials/pg-modal-styles.blade.php": "3429a35c321342d50e44333db5e446644c5737eb",
-        "resources/views/layout/partials/sidebar.blade.php": "80866e87e6920ec8be6bd4a198c05ed08c003301",
+        "resources/views/layout/partials/sidebar.blade.php": "41fe96a35ca768663e51659985237f12421b140b",
         "resources/views/layout/partials/theme-settings.blade.php": "1704db21d313c80f33f3fe5661ad21cf3f59aef4",
         "resources/views/layout/partials/two-col-sidebar.blade.php": "40a1ab62600034a56fa33babfe2dc91ff827794f",
         "resources/views/livewire/add-credit-notes.blade.php": "3c46bded3e823002a3a16840dfaf7cd9a625a033",
