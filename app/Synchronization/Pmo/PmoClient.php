@@ -4,6 +4,7 @@ namespace App\Synchronization\Pmo;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Klien HTTP sederhana ke server PMO.
@@ -148,17 +149,30 @@ class PmoClient
         }
 
         if ($response->failed()) {
+            $detail = $this->responseDetail($response);
+            Log::warning('PMO HTTP gagal', ['url' => $url, 'detail' => $detail]);
             throw new PmoException(
-                'Server PMO membalas dengan status '.$response->status().' untuk '.$url.'.'
+                'Server PMO membalas dengan status '.$response->status().' untuk '.$url.'. '.$detail
             );
         }
 
         $payload = $response->json();
         if (! is_array($payload)) {
-            throw new PmoException('Respons PMO dari '.$url.' bukan JSON yang valid.');
+            $detail = $this->responseDetail($response);
+            Log::warning('PMO bukan JSON', ['url' => $url, 'detail' => $detail]);
+            throw new PmoException('Respons PMO dari '.$url.' bukan JSON yang valid. '.$detail);
         }
 
         return $payload;
+    }
+
+    private function responseDetail(\Illuminate\Http\Client\Response $response): string
+    {
+        $type = trim((string) $response->header('Content-Type'));
+        $body = trim(preg_replace('/\s+/', ' ', $response->body()) ?? '');
+        $preview = mb_substr($body, 0, 400);
+
+        return 'Status '.$response->status().', tipe '.($type !== '' ? $type : '-').', awal isi: '.($preview !== '' ? $preview : '(kosong)');
     }
 
     /**

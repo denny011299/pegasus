@@ -1047,6 +1047,7 @@
                 renderMatchSummary();
                 $('#dms-match-summary').removeClass('d-none');
                 if (res.pmo_error) {
+                    console.error('PMO error', res.pmo_error, res);
                     $('#dms-pmo-error').removeClass('d-none').text('PMO: ' + res.pmo_error + ' — mapping lokal tetap bisa dilihat.');
                 } else {
                     $('#dms-pmo-error').addClass('d-none');
@@ -1076,6 +1077,12 @@
         }).fail(function (xhr) {
             setCatalogLoading(false, false);
             var msg = (xhr.responseJSON && xhr.responseJSON.message) || (xhr.statusText === 'timeout' ? 'Memuat data terlalu lama.' : 'Tidak bisa memuat data.');
+            console.error('Sync produk gagal', {
+                url: fetchPmo ? window.MANUAL_SYNC.refresh : window.MANUAL_SYNC.data,
+                status: xhr.status,
+                message: msg,
+                response: xhr.responseJSON || xhr.responseText
+            });
             $('#dms-load-error').removeClass('d-none').text(msg);
             notifikasi('error', 'Gagal', msg);
         }).always(function () {
