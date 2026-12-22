@@ -1283,11 +1283,7 @@
                     @if ($showIntegrasi)
                         <li class="menu-title"><span>Integrasi</span></li>
                         @if ($canShow('Sinkronisasi'))
-                            <li>
-                                <a class="{{ Request::is('synchronization*') ? 'active' : '' }}" href="/synchronization">
-                                    <i class="fe fe-refresh-cw"></i> <span>Pusat Sinkronisasi</span>
-                                </a>
-                            </li>
+                            {{-- Pusat Sinkronisasi disembunyikan: alur lama tidak dipakai. Manual armada/produk tetap. --}}
                             <li>
                                 <a class="{{ Request::is('manualSyncArmada*') ? 'active' : '' }}" href="/manualSyncArmada">
                                     <i class="fe fe-truck"></i> <span>Sinkronisasi Manual Armada</span>
