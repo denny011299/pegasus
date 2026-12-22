@@ -41,6 +41,24 @@
         return list.length ? list[0] : null;
     }
 
+    function recommendHtml(pmo) {
+        var rec = (pmo && pmo.recommend) || {};
+        var kind = rec.kind || 'none';
+        if (kind === 'linked') return '';
+        var names = (rec.customers || []).slice(0, 3).map(function (row) {
+            return (row.customer_pic || '-') + ' / ' + (row.customer_notes || '-') + ' #' + row.customer_id;
+        }).join(', ');
+        if ((rec.customers || []).length > 3) names += ' …';
+        var tone = (kind === 'exact' || kind === 'plate') ? 'text-success' : (kind === 'none' ? 'text-muted' : 'text-warning');
+        var html = '<div class="dms-note ' + tone + '">' + esc(rec.label || 'Tidak ada rekomendasi') +
+            (names ? ': ' + esc(names) : '') + '</div>';
+        var canPick = (kind === 'exact' || kind === 'plate' || kind === 'pic' || kind === 'phone') && rec.customers && rec.customers.length === 1;
+        if (canPick) {
+            html += '<button type="button" class="dms-btn-soft dms-use-rec" data-pmo="' + esc(pmo.id) + '" data-ipm="' + esc(rec.customers[0].customer_id) + '">Pakai rekomendasi</button>';
+        }
+        return html;
+    }
+
     function rowSelect(pmoId) {
         return $('#dms-body tr[data-pmo="' + pmoId + '"] select');
     }
@@ -182,11 +200,12 @@
             var action = linked
                 ? '<button type="button" class="dms-btn-unlink dms-unlink" title="Lepas hubungan IPM"><i class="fe fe-x-circle"></i><span>Lepas</span></button>'
                 : '<label class="dms-create-label"><input type="checkbox" class="form-check-input dms-create" data-pmo="' + esc(u.id) + '"' + (checked ? ' checked' : '') + '><span>Buat baru</span></label>';
-            html += '<tr data-pmo="' + esc(u.id) + '" data-linked="' + (linked ? '1' : '0') + '" data-search="' + esc(haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipmText)) + '" class="' + (checked ? 'is-changed' : '') + '">' +
+            var rec = u.recommend || {};
+            html += '<tr data-pmo="' + esc(u.id) + '" data-linked="' + (linked ? '1' : '0') + '" data-search="' + esc(haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipmText, rec.label)) + '" class="' + (checked ? 'is-changed' : '') + '">' +
                 '<td><div class="fw-semibold text-dark">' + esc(u.pic_name || u.code || '-') + '</div><div class="dms-note">' + esc(u.code || '-') + '</div></td>' +
                 '<td><span class="dms-nopol">' + esc(u.nomer_pol || '-') + '</span></td>' +
                 '<td><span class="dms-id-muted">' + esc(u.id) + '</span></td>' +
-                '<td>' + (linked ? '<span class="fw-medium text-dark">' + esc(ipmText) + '</span>' : '<span class="text-muted">—</span>') + '</td>' +
+                '<td>' + (linked ? '<span class="fw-medium text-dark">' + esc(ipmText) + '</span>' : '<span class="text-muted">—</span>') + recommendHtml(u) + '</td>' +
                 '<td><div class="dms-map-select"><select class="form-select form-select-sm">' + optionHtml(linked) + '</select></div></td>' +
                 '<td class="text-center">' + action + '</td>' +
                 '</tr>';
@@ -282,6 +301,19 @@
             $('#dms-pmo-filters .dms-pill-btn').removeClass('is-active');
             $(this).addClass('is-active');
             filterRows();
+        });
+        $(document).on('click', '.dms-use-rec', function () {
+            var pmoId = String($(this).attr('data-pmo') || '');
+            var customerId = parseInt($(this).attr('data-ipm'), 10);
+            var message = ipmTakenMessage(customerId, pmoId);
+            if (message) {
+                notifikasi('error', 'Sudah terdaftar', message);
+                return;
+            }
+            createIds[pmoId] = false;
+            var $tr = $(this).closest('tr');
+            $tr.find('.dms-create').prop('checked', false);
+            rowSelect(pmoId).val('ipm:' + customerId).trigger('change');
         });
         $(document).on('change', '.dms-create', function () {
             var pmoId = String($(this).data('pmo'));

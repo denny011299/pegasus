@@ -61,7 +61,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                             <div>
                                 <h5 class="mb-0">Mapping armada PMO</h5>
-                                <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Pilih armada IPM yang sesuai. Nama IPM boleh beda.</div>
+                                <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Rekomendasi dicocokkan dari No Pol, lalu PIC, lalu nomor HP.</div>
                             </div>
                             <div class="d-flex gap-2 align-items-center">
                                 <button type="button" class="btn btn-outline-secondary btn-sm" id="dms-check-missing">Centang yang belum ada</button>

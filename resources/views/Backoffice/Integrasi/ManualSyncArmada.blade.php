@@ -538,7 +538,7 @@
                 <div class="dms-card-head">
                     <div>
                         <h5 class="dms-card-title">Mapping Armada PMO</h5>
-                        <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Pilih armada IPM yang sesuai. Nama PIC boleh berbeda.</div>
+                        <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Rekomendasi dicocokkan dari No Pol, lalu PIC, lalu nomor HP. Nama PIC boleh berbeda.</div>
                     </div>
                 </div>
                 <div class="dms-toolbar">

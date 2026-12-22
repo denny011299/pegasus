@@ -4,6 +4,7 @@ namespace App\Support\DevManualSync;
 
 use App\Synchronization\Pmo\PmoApi;
 use App\Synchronization\Pmo\PmoException;
+use App\Synchronization\Support\ReferenceMatcher;
 use App\Models\Customer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -72,6 +73,7 @@ class ArmadaManualService
         foreach ($pmo['rows'] as $i => $pmoRow) {
             $pmo['rows'][$i]['ipm_customers'] = $ipmByRef[$pmoRow['id']] ?? [];
         }
+        $this->attachRecommendations($pmo['rows'], $rows);
 
         return [
             'ipm_customers' => $rows,
@@ -397,6 +399,138 @@ class ArmadaManualService
         }
 
         return ['rows' => $out, 'error' => null];
+    }
+
+    /**
+     * Rekomendasi untuk armada PMO yang belum terhubung.
+     * No Pol IPM sering tersimpan di catatan bersama nama PIC, contoh "L 8533 N (Khoirul)".
+     *
+     * @param  list<array<string, mixed>>  $pmoRows
+     * @param  list<array<string, mixed>>  $ipmRows
+     */
+    private function attachRecommendations(array &$pmoRows, array $ipmRows): void
+    {
+        $free = [];
+        $linked = [];
+        foreach ($ipmRows as $row) {
+            if ((int) ($row['status'] ?? 0) !== 1) {
+                continue;
+            }
+            $item = [
+                'customer_id' => (int) $row['customer_id'],
+                'customer_pic' => (string) ($row['customer_pic'] ?? ''),
+                'customer_notes' => (string) ($row['customer_notes'] ?? ''),
+                'plate' => $this->plateKey((string) ($row['customer_notes'] ?? '')),
+                'pic' => ReferenceMatcher::normalise((string) ($row['customer_pic'] ?? '')),
+                'phone' => $this->phoneKey((string) ($row['customer_pic_phone'] ?? '')),
+                'ref_armada_id' => $row['ref_armada_id'] ?? null,
+            ];
+            if (! empty($row['ref_armada_id'])) {
+                $linked[] = $item;
+            } else {
+                $free[] = $item;
+            }
+        }
+
+        foreach ($pmoRows as $i => $pmo) {
+            if (! empty($pmo['ipm_customers'])) {
+                $pmoRows[$i]['recommend'] = ['kind' => 'linked', 'customers' => [], 'label' => 'Sudah terhubung'];
+                continue;
+            }
+
+            $plate = $this->plateKey((string) ($pmo['nomer_pol'] ?? ''));
+            $pic = ReferenceMatcher::normalise((string) ($pmo['pic_name'] ?? ''));
+            $phone = $this->phoneKey((string) ($pmo['nomer_telp'] ?? ''));
+
+            $exact = $this->pick($free, static fn (array $row) => $plate !== '' && $pic !== '' && $row['plate'] === $plate && $row['pic'] === $pic);
+            if ($exact !== []) {
+                $pmoRows[$i]['recommend'] = $this->recommendOf($exact, 'exact', 'Ada rekomendasi: No Pol dan PIC sama');
+                continue;
+            }
+
+            $plateHits = $this->pick($free, static fn (array $row) => $plate !== '' && $row['plate'] === $plate);
+            if ($plateHits !== []) {
+                $label = count($plateHits) === 1 ? 'Ada rekomendasi: No Pol sama' : 'Ada '.count($plateHits).' armada IPM dengan No Pol sama';
+                $pmoRows[$i]['recommend'] = $this->recommendOf($plateHits, count($plateHits) === 1 ? 'plate' : 'ambiguous', $label);
+                continue;
+            }
+
+            $picHits = $this->pick($free, static fn (array $row) => $pic !== '' && $row['pic'] === $pic);
+            if ($picHits !== []) {
+                $label = count($picHits) === 1 ? 'Ada rekomendasi: PIC sama' : 'Ada '.count($picHits).' armada IPM dengan PIC sama';
+                $pmoRows[$i]['recommend'] = $this->recommendOf($picHits, count($picHits) === 1 ? 'pic' : 'ambiguous', $label);
+                continue;
+            }
+
+            $phoneHits = $this->pick($free, static fn (array $row) => $phone !== '' && $row['phone'] === $phone);
+            if ($phoneHits !== []) {
+                $label = count($phoneHits) === 1 ? 'Ada rekomendasi: nomor HP sama' : 'Ada '.count($phoneHits).' armada IPM dengan nomor HP sama';
+                $pmoRows[$i]['recommend'] = $this->recommendOf($phoneHits, count($phoneHits) === 1 ? 'phone' : 'ambiguous', $label);
+                continue;
+            }
+
+            $taken = $this->pick($linked, static fn (array $row) => $plate !== '' && $row['plate'] === $plate);
+            if ($taken !== []) {
+                $pmoRows[$i]['recommend'] = $this->recommendOf($taken, 'taken', 'No Pol sama, tapi armada IPM itu sudah terhubung');
+                continue;
+            }
+
+            $pmoRows[$i]['recommend'] = ['kind' => 'none', 'customers' => [], 'label' => 'Tidak ada rekomendasi'];
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  callable(array<string, mixed>): bool  $match
+     * @return list<array{customer_id: int, customer_pic: string, customer_notes: string}>
+     */
+    private function pick(array $rows, callable $match): array
+    {
+        $hits = [];
+        foreach ($rows as $row) {
+            if (! $match($row)) {
+                continue;
+            }
+            $hits[] = [
+                'customer_id' => $row['customer_id'],
+                'customer_pic' => $row['customer_pic'],
+                'customer_notes' => $row['customer_notes'],
+            ];
+        }
+
+        return $hits;
+    }
+
+    /**
+     * @param  list<array{customer_id: int, customer_pic: string, customer_notes: string}>  $customers
+     * @return array{kind: string, customers: list<array{customer_id: int, customer_pic: string, customer_notes: string}>, label: string}
+     */
+    private function recommendOf(array $customers, string $kind, string $label): array
+    {
+        return ['kind' => $kind, 'customers' => $customers, 'label' => $label];
+    }
+
+    private function plateKey(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+        if (preg_match('/^([A-Za-z]{1,2}\s*\d{1,4}\s*[A-Za-z]{1,3})\b/u', $value, $match) === 1) {
+            $value = $match[1];
+        }
+
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $value) ?? '');
+    }
+
+    private function phoneKey(string $value): string
+    {
+        $digits = preg_replace('/\D+/', '', $value) ?? '';
+        if (str_starts_with($digits, '62')) {
+            $digits = '0'.substr($digits, 2);
+        }
+
+        return strlen($digits) >= 8 ? $digits : '';
     }
 
     /** @param  array<string, mixed>  $row */
