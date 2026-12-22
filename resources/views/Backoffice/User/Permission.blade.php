@@ -176,5 +176,5 @@
         if (!Array.isArray(perm)) perm = [];
     </script>
     {{-- ?v= bust cache browser; tanpa ini view_detail sering ke-strip karena JS lama --}}
-    <script src="{{ asset('/Custom_js/Backoffice/User/Permission.js') }}?v=20261209-view-detail"></script>
+    <script src="{{ asset('/Custom_js/Backoffice/User/Permission.js') }}?v=20261222-sidebar-order"></script>
 @endsection

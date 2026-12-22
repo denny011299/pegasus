@@ -19,6 +19,7 @@
             lengthMenu: [10, 25, 50, 100],
             pageLength: 10,
             ordering: true,
+            order: [[0, "asc"]],
             autoWidth: false,
             language: {
                 search: " ",
