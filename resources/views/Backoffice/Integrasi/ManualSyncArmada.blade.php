@@ -527,21 +527,18 @@
             <div class="dms-callout">
                 <span class="dms-callout-ic"><i class="fe fe-info"></i></span>
                 <div>
-                    <strong>Cara kerja sinkronisasi:</strong> Hubungkan armada IPM ke armada PMO untuk menulis tautan referensi tanpa mengubah PIC &amp; No Pol di IPM.
-                    Untuk armada PMO yang belum terdaftar di IPM, centang <strong>Buat baru</strong> lalu klik <strong>Simpan Perubahan</strong>.
+                    <strong>Cara kerja sinkronisasi:</strong> Daftarnya armada PMO. Pilih armada IPM yang sesuai untuk menulis tautan referensi tanpa mengubah PIC &amp; No Pol di IPM.
+                    Kalau armada PMO belum ada di IPM, centang <strong>Buat baru</strong> lalu klik <strong>Simpan Perubahan</strong>.
                 </div>
             </div>
 
             <div id="dms-snapshot"></div>
 
-            <!-- Step 1: Armada dari PMO -->
             <div class="dms-card">
                 <div class="dms-card-head">
                     <div>
-                        <h5 class="dms-card-title">
-                            <span class="dms-step-num">1</span> Armada dari PMO
-                        </h5>
-                        <div class="dms-note" id="dms-pmo-note">Daftar armada langsung dari PMO. Centang yang belum ada untuk dibuat otomatis di IPM.</div>
+                        <h5 class="dms-card-title">Mapping Armada PMO</h5>
+                        <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Pilih armada IPM yang sesuai. Nama PIC boleh berbeda.</div>
                     </div>
                 </div>
                 <div class="dms-toolbar">
@@ -562,73 +559,25 @@
                         </button>
                         <div class="dms-search-wrap">
                             <i class="fe fe-search"></i>
-                            <input type="search" id="dms-search-pmo" placeholder="Cari kode, PIC, No Pol PMO...">
+                            <input type="search" id="dms-search-pmo" placeholder="Cari kode, PIC, No Pol, armada IPM...">
                         </div>
                     </div>
                 </div>
                 <div id="dms-pmo-error" class="alert alert-warning mx-3 mt-3 mb-0 d-none"></div>
                 <div class="table-responsive dms-table-scroll">
-                    <table class="table dms-table">
-                        <thead>
-                            <tr>
-                                <th>Kode</th>
-                                <th>PIC PMO</th>
-                                <th>No Pol</th>
-                                <th>ID PMO</th>
-                                <th>Terhubung di IPM</th>
-                                <th class="text-center">Buat Baru di IPM</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dms-pmo-body">
-                            <tr><td colspan="6" class="text-center text-muted py-4">Memuat dari PMO...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Step 2: Mapping Armada IPM -->
-            <div class="dms-card">
-                <div class="dms-card-head">
-                    <div>
-                        <h5 class="dms-card-title">
-                            <span class="dms-step-num">2</span> Mapping Armada IPM
-                        </h5>
-                        <div class="dms-note">Pilih armada PMO untuk menautkan baris armada IPM yang sudah ada. Nama PIC boleh berbeda.</div>
-                    </div>
-                </div>
-                <div class="dms-toolbar">
-                    <div class="dms-filter-pills" id="dms-ipm-filters">
-                        <button type="button" class="dms-pill-btn is-active" data-ipm-filter="all">
-                            Semua <span class="dms-pill-count" data-ipm-count="all">0</span>
-                        </button>
-                        <button type="button" class="dms-pill-btn" data-ipm-filter="unlinked">
-                            Belum Terhubung <span class="dms-pill-count" data-ipm-count="unlinked">0</span>
-                        </button>
-                        <button type="button" class="dms-pill-btn" data-ipm-filter="linked">
-                            Sudah Terhubung <span class="dms-pill-count" data-ipm-count="linked">0</span>
-                        </button>
-                    </div>
-                    <div class="dms-toolbar-right">
-                        <div class="dms-search-wrap">
-                            <i class="fe fe-search"></i>
-                            <input type="search" id="dms-search-ipm" placeholder="Cari PIC, No Pol, kode IPM...">
-                        </div>
-                    </div>
-                </div>
-                <div class="table-responsive dms-table-scroll">
                     <table class="table dms-table" id="dms-ipm-table">
                         <thead>
                             <tr>
-                                <th>Armada IPM</th>
+                                <th>Armada PMO</th>
                                 <th>No Pol</th>
-                                <th>PMO Sekarang</th>
-                                <th class="text-center" style="width: 68px;">SO</th>
-                                <th style="width: 280px;">Hubungkan ke PMO</th>
-                                <th class="text-center" style="width: 110px;">Lepas</th>
+                                <th>ID PMO</th>
+                                <th>IPM Sekarang</th>
+                                <th style="width: 280px;">Hubungkan ke IPM</th>
+                                <th class="text-center" style="width: 130px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="dms-body">
-                            <tr><td colspan="6" class="text-center text-muted py-4">Memuat...</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-4">Memuat dari PMO...</td></tr>
                         </tbody>
                     </table>
                 </div>

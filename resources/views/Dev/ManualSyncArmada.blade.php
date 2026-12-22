@@ -56,58 +56,29 @@
 
                 <div class="row mb-3" id="dms-snapshot"></div>
 
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
-                            <div>
-                                <h5 class="mb-0">Armada dari PMO</h5>
-                                <div class="dms-note" id="dms-pmo-note">Diambil langsung dari /getArmada.</div>
-                            </div>
-                            <div class="d-flex gap-2 align-items-center">
-                                <button type="button" class="btn btn-outline-secondary btn-sm" id="dms-check-missing">Centang yang belum ada</button>
-                                <input type="search" id="dms-search-pmo" class="form-control form-control-sm dms-search" placeholder="Cari kode / PIC / No Pol PMO">
-                            </div>
-                        </div>
-                        <div id="dms-pmo-error" class="alert alert-warning d-none"></div>
-                        <div class="table-responsive">
-                            <table class="table table-sm mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Kode</th>
-                                        <th>PIC PMO</th>
-                                        <th>No Pol</th>
-                                        <th>ID PMO</th>
-                                        <th>Terhubung di IPM</th>
-                                        <th>Buat di IPM</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dms-pmo-body">
-                                    <tr><td colspan="6" class="text-center text-muted py-4">Memuat dari PMO...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
                             <div>
-                                <h5 class="mb-0">Mapping armada IPM</h5>
-                                <div class="dms-note">Opsi <strong>PMO</strong> menghubungkan armada ini ke PMO. Nama IPM boleh beda.</div>
+                                <h5 class="mb-0">Mapping armada PMO</h5>
+                                <div class="dms-note" id="dms-pmo-note">Tiap baris adalah armada PMO. Pilih armada IPM yang sesuai. Nama IPM boleh beda.</div>
                             </div>
-                            <input type="search" id="dms-search-ipm" class="form-control form-control-sm dms-search" placeholder="Cari PIC / No Pol / kode IPM">
+                            <div class="d-flex gap-2 align-items-center">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="dms-check-missing">Centang yang belum ada</button>
+                                <input type="search" id="dms-search-pmo" class="form-control form-control-sm dms-search" placeholder="Cari kode / PIC / No Pol / IPM">
+                            </div>
                         </div>
+                        <div id="dms-pmo-error" class="alert alert-warning d-none"></div>
                         <div class="table-responsive">
                             <table class="table table-sm dms-table mb-0">
                                 <thead>
                                     <tr>
-                                        <th>Armada IPM</th>
+                                        <th>Armada PMO</th>
                                         <th>No Pol</th>
-                                        <th>PMO sekarang</th>
-                                        <th>SO</th>
-                                        <th>Hubungkan ke</th>
-                                        <th>Lepas</th>
+                                        <th>ID PMO</th>
+                                        <th>IPM sekarang</th>
+                                        <th>Hubungkan ke IPM</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dms-body">

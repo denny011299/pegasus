@@ -2,11 +2,47 @@
     var catalog = null;
     var createIds = {};
     var pmoFilter = 'all';
-    var ipmFilter = 'all';
     var syncUrl = window.MANUAL_SYNC || {};
 
     function esc(v) {
         return $('<div>').text(v == null ? '' : String(v)).html();
+    }
+
+    function haystack() {
+        return Array.prototype.slice.call(arguments).join(' ').toLowerCase();
+    }
+
+    function pmoLabel(row) {
+        return [row.code, row.pic_name, row.nomer_pol].filter(Boolean).join(' · ') || row.id;
+    }
+
+    function ipmLabel(row) {
+        return (row.customer_pic || row.customer_code || '-') + ' · ' + (row.customer_notes || '-') + ' #' + row.customer_id;
+    }
+
+    function ipmById(customerId) {
+        var hit = null;
+        (catalog && catalog.ipm_customers || []).forEach(function (row) {
+            if (Number(row.customer_id) === Number(customerId)) hit = row;
+        });
+        return hit;
+    }
+
+    function pmoById(pmoId) {
+        var hit = null;
+        (catalog && catalog.pmo_armadas || []).forEach(function (row) {
+            if (String(row.id) === String(pmoId)) hit = row;
+        });
+        return hit;
+    }
+
+    function holderOf(pmo) {
+        var list = (pmo && pmo.ipm_customers) || [];
+        return list.length ? list[0] : null;
+    }
+
+    function rowSelect(pmoId) {
+        return $('#dms-body tr[data-pmo="' + pmoId + '"] select');
     }
 
     function updatePendingBar() {
@@ -21,35 +57,41 @@
         }
         var parts = [];
         if (c.length) parts.push(c.length + ' buat baru di IPM');
-        if (m.length) parts.push(m.length + ' mapping IPM');
+        if (m.length) parts.push(m.length + ' mapping');
         $('#dms-pending-text').text(parts.join(' · ') + ' siap disimpan');
     }
 
     function mappings() {
-        var rows = [];
-        $('#dms-body tr[data-customer]').each(function () {
-            var from = parseInt($(this).data('customer'), 10);
+        var links = [];
+        var linkedCustomers = {};
+        var release = {};
+        $('#dms-body tr[data-pmo]').each(function () {
+            var pmoId = String($(this).data('pmo') || '');
             var val = String($(this).find('select').val() || '');
-            if (!val) return;
-            if (val === 'unlink') {
-                rows.push({ from_customer_id: from, unlink: true });
-            } else if (val.indexOf('pmo:') === 0) {
-                rows.push({ from_customer_id: from, pmo_armada_id: val.slice(4) });
+            var holder = holderOf(pmoById(pmoId));
+            if (val === 'unlink' && holder) {
+                release[holder.customer_id] = true;
+                return;
             }
+            if (val.indexOf('ipm:') !== 0) return;
+            var customerId = parseInt(val.slice(4), 10);
+            if (!customerId) return;
+            if (holder && Number(holder.customer_id) !== customerId) {
+                release[holder.customer_id] = true;
+            }
+            linkedCustomers[customerId] = true;
+            links.push({ from_customer_id: customerId, pmo_armada_id: pmoId });
         });
-        return rows;
+        var rows = [];
+        Object.keys(release).forEach(function (customerId) {
+            if (linkedCustomers[customerId]) return;
+            rows.push({ from_customer_id: parseInt(customerId, 10), unlink: true });
+        });
+        return rows.concat(links);
     }
 
     function creates() {
         return Object.keys(createIds).filter(function (id) { return createIds[id]; });
-    }
-
-    function haystack() {
-        return Array.prototype.slice.call(arguments).join(' ').toLowerCase();
-    }
-
-    function pmoLabel(row) {
-        return [row.code, row.pic_name, row.nomer_pol].filter(Boolean).join(' · ') || row.id;
     }
 
     function renderSnapshot(s) {
@@ -73,46 +115,30 @@
         $('#dms-snapshot').html(html);
     }
 
-    function holderSelectValue(customerId) {
-        var $sel = $('#dms-body tr[data-customer="' + customerId + '"] select');
-        return $sel.length ? String($sel.val() || '') : '';
-    }
-
-    function pmoTakenMessage(pmoId, exceptCustomerId) {
-        var holders = [];
-        (catalog.pmo_armadas || []).forEach(function (u) {
-            if (String(u.id) !== String(pmoId)) return;
-            holders = u.ipm_customers || [];
-        });
-        for (var i = 0; i < holders.length; i++) {
-            var holder = holders[i];
-            if (exceptCustomerId && Number(holder.customer_id) === Number(exceptCustomerId)) continue;
-            if (holderSelectValue(holder.customer_id) === 'unlink') continue;
-            return 'Armada PMO ini sudah terhubung ke ' + (holder.customer_pic || 'armada') + ' #' + holder.customer_id + '. Lepas dulu hubungan itu.';
-        }
+    function ipmTakenMessage(customerId, pmoId) {
         var pickedElsewhere = false;
-        $('#dms-body tr[data-customer]').each(function () {
-            var id = Number($(this).data('customer'));
-            if (exceptCustomerId && id === Number(exceptCustomerId)) return;
-            if (String($(this).find('select').val() || '') === 'pmo:' + pmoId) pickedElsewhere = true;
+        $('#dms-body tr[data-pmo]').each(function () {
+            if (String($(this).data('pmo')) === String(pmoId)) return;
+            if (String($(this).find('select').val() || '') === 'ipm:' + customerId) pickedElsewhere = true;
         });
-        if (pickedElsewhere) {
-            return 'Armada PMO ini sudah dipilih di baris armada IPM lain.';
-        }
-        if (exceptCustomerId && createIds[String(pmoId)]) {
-            return 'Armada PMO ini sudah dicentang untuk dibuat baru di IPM.';
-        }
-        return '';
+        if (pickedElsewhere) return 'Armada IPM ini sudah dipilih di baris PMO lain.';
+
+        var ipm = ipmById(customerId);
+        if (!ipm || !ipm.ref_armada_id || String(ipm.ref_armada_id) === String(pmoId)) return '';
+        var otherVal = String(rowSelect(ipm.ref_armada_id).val() || '');
+        if (otherVal === 'unlink' || otherVal.indexOf('ipm:') === 0) return '';
+        return 'Armada IPM ini sudah terhubung ke PMO ' + ipm.ref_armada_id + '. Lepas dulu di baris PMO itu.';
     }
 
-    function optionHtml(row) {
+    function optionHtml(linked) {
         var html = '<option value="">Tidak diubah</option>';
-        html += '<optgroup label="Hubungkan ke armada PMO">';
-        (catalog.pmo_armadas || []).forEach(function (u) {
-            html += '<option value="pmo:' + u.id + '">PMO · ' + pmoLabel(u) + '</option>';
+        html += '<optgroup label="Hubungkan ke armada IPM">';
+        (catalog.ipm_customers || []).forEach(function (row) {
+            var off = Number(row.status) !== 1 ? ' (nonaktif)' : '';
+            html += '<option value="ipm:' + row.customer_id + '">' + esc(ipmLabel(row) + off) + '</option>';
         });
         html += '</optgroup>';
-        if (row.ref_armada_id) {
+        if (linked) {
             html += '<optgroup label="Lepas hubungan"><option value="unlink">Lepas hubungan</option></optgroup>';
         }
         return html;
@@ -130,9 +156,11 @@
         });
     }
 
-    function renderPmoTable() {
-        var q = String($('#dms-search-pmo').val() || '').toLowerCase();
-        var rows = catalog.pmo_armadas || [];
+    function renderTable() {
+        $('#dms-body select').each(function () {
+            if ($(this).hasClass('select2-hidden-accessible')) $(this).select2('destroy');
+        });
+        var rows = (catalog && catalog.pmo_armadas) || [];
         var missingCount = 0;
         var linkedCount = 0;
         rows.forEach(function (u) {
@@ -145,90 +173,52 @@
 
         var html = '';
         rows.forEach(function (u) {
-            var linkedList = u.ipm_customers || [];
-            var missing = !linkedList.length;
-            if (pmoFilter === 'missing' && !missing) return;
-            if (pmoFilter === 'linked' && missing) return;
-            var ipmText = linkedList.map(function (x) {
-                return (x.customer_pic || '-') + ' / ' + (x.customer_notes || '-') + ' #' + x.customer_id;
-            }).join(', ');
-            if (q && haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipmText).indexOf(q) === -1) return;
-
-            var statusHtml = missing
-                ? '<span class="text-muted">—</span>'
-                : '<span class="fw-medium text-dark">' + esc(ipmText) + '</span>';
+            var holder = holderOf(u);
+            var linked = !!holder;
+            var ipmText = holder
+                ? (holder.customer_pic || '-') + ' / ' + (holder.customer_notes || '-') + ' #' + holder.customer_id
+                : '';
             var checked = !!createIds[u.id];
-            var createCell = missing
-                ? '<label class="dms-create-label"><input type="checkbox" class="form-check-input dms-create" data-pmo="' + esc(u.id) + '"' + (checked ? ' checked' : '') + '><span>Buat baru</span></label>'
-                : '<span class="text-muted small">Sudah ada</span>';
-            html += '<tr class="' + (checked ? 'is-changed' : '') + '">' +
-                '<td><span class="dms-code-chip">' + esc(u.code || '-') + '</span></td>' +
-                '<td class="fw-semibold text-dark">' + esc(u.pic_name || '-') + '</td>' +
+            var action = linked
+                ? '<button type="button" class="dms-btn-unlink dms-unlink" title="Lepas hubungan IPM"><i class="fe fe-x-circle"></i><span>Lepas</span></button>'
+                : '<label class="dms-create-label"><input type="checkbox" class="form-check-input dms-create" data-pmo="' + esc(u.id) + '"' + (checked ? ' checked' : '') + '><span>Buat baru</span></label>';
+            html += '<tr data-pmo="' + esc(u.id) + '" data-linked="' + (linked ? '1' : '0') + '" data-search="' + esc(haystack(u.code, u.pic_name, u.nomer_pol, u.id, ipmText)) + '" class="' + (checked ? 'is-changed' : '') + '">' +
+                '<td><div class="fw-semibold text-dark">' + esc(u.pic_name || u.code || '-') + '</div><div class="dms-note">' + esc(u.code || '-') + '</div></td>' +
                 '<td><span class="dms-nopol">' + esc(u.nomer_pol || '-') + '</span></td>' +
                 '<td><span class="dms-id-muted">' + esc(u.id) + '</span></td>' +
-                '<td>' + statusHtml + '</td>' +
-                '<td class="text-center">' + createCell + '</td>' +
+                '<td>' + (linked ? '<span class="fw-medium text-dark">' + esc(ipmText) + '</span>' : '<span class="text-muted">—</span>') + '</td>' +
+                '<td><div class="dms-map-select"><select class="form-select form-select-sm">' + optionHtml(linked) + '</select></div></td>' +
+                '<td class="text-center">' + action + '</td>' +
                 '</tr>';
         });
-        $('#dms-pmo-body').html(html || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada armada PMO yang sesuai filter.</td></tr>');
-        updatePendingBar();
-    }
-
-    function renderTable() {
-        $('#dms-body select').each(function () {
-            if ($(this).hasClass('select2-hidden-accessible')) $(this).select2('destroy');
-        });
-        var rows = catalog.ipm_customers || [];
-        var linkedCount = 0;
-        var unlinkedCount = 0;
-        rows.forEach(function (r) {
-            if (r.ref_armada_id) linkedCount++;
-            else unlinkedCount++;
-        });
-        $('[data-ipm-count="all"]').text(rows.length);
-        $('[data-ipm-count="unlinked"]').text(unlinkedCount);
-        $('[data-ipm-count="linked"]').text(linkedCount);
-
-        var html = '';
-        rows.forEach(function (row) {
-            var off = row.status !== 1 ? '<span class="dms-badge-off">nonaktif</span>' : '';
-            var isLinked = !!row.ref_armada_id;
-            var pmoNow = isLinked
-                ? '<div class="fw-medium text-dark">' + esc(row.pmo_label || row.ref_armada_id) + '</div>' +
-                  (row.pmo_label ? '<div class="dms-id-muted">' + esc(row.ref_armada_id) + '</div>' : '')
-                : '<span class="text-muted">—</span>';
-            html += '<tr data-customer="' + row.customer_id + '" data-linked="' + (isLinked ? '1' : '0') + '" data-search="' +
-                esc(haystack(row.customer_pic, row.customer_notes, row.customer_code, row.customer_id, row.ref_armada_id, row.pmo_label)) + '">' +
-                '<td><div class="dms-armada-name">' + esc(row.customer_pic || row.customer_code || '-') + off + '</div><div class="dms-note">#' + row.customer_id + ' · ' + esc(row.customer_code || '-') + '</div></td>' +
-                '<td><span class="dms-nopol">' + esc(row.customer_notes || '-') + '</span></td>' +
-                '<td>' + pmoNow + '</td>' +
-                '<td class="text-center"><span class="dms-so-pill">' + Number(row.usage || 0).toLocaleString('id-ID') + '</span></td>' +
-                '<td><div class="dms-map-select"><select class="form-select form-select-sm">' + optionHtml(row) + '</select></div></td>' +
-                '<td class="text-center">' +
-                (isLinked ? '<button type="button" class="dms-btn-unlink dms-unlink" title="Lepas hubungan PMO"><i class="fe fe-x-circle"></i><span>Lepas</span></button>' : '<span class="text-muted">—</span>') +
-                '</td>' +
-                '</tr>';
-        });
-        $('#dms-body').html(html || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada armada IPM.</td></tr>');
+        $('#dms-body').html(html || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada armada PMO.</td></tr>');
         initSelects();
-        filterIpm();
+        filterRows();
         updatePendingBar();
     }
 
-    function filterIpm() {
-        var q = String($('#dms-search-ipm').val() || '').toLowerCase();
-        $('#dms-body tr[data-customer]').each(function () {
+    function filterRows() {
+        var q = String($('#dms-search-pmo').val() || '').toLowerCase();
+        var shown = 0;
+        $('#dms-body tr[data-pmo]').each(function () {
             var linked = String($(this).data('linked')) === '1';
-            var matchFilter = ipmFilter === 'all' || (ipmFilter === 'linked' && linked) || (ipmFilter === 'unlinked' && !linked);
+            var matchFilter = pmoFilter === 'all' || (pmoFilter === 'linked' && linked) || (pmoFilter === 'missing' && !linked);
             var hit = matchFilter && (!q || String($(this).data('search') || '').indexOf(q) !== -1);
             $(this).toggle(hit);
+            if (hit) shown++;
         });
+        if (!shown && $('#dms-body tr[data-pmo]').length) {
+            if (!$('#dms-body tr.dms-empty-filter').length) {
+                $('#dms-body').append('<tr class="dms-empty-filter"><td colspan="6" class="text-center text-muted py-4">Tidak ada armada PMO yang sesuai filter.</td></tr>');
+            }
+        } else {
+            $('#dms-body tr.dms-empty-filter').remove();
+        }
     }
 
     function loadCatalog() {
         createIds = {};
-        $('#dms-pmo-body').html('<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Mengambil armada PMO...</td></tr>');
-        $('#dms-body').html('<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat armada...</td></tr>');
+        $('#dms-body').html('<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>Mengambil armada PMO...</td></tr>');
         $.getJSON(syncUrl.data || '/dev/manual-sync/armada/data').done(function (res) {
             catalog = res;
             renderSnapshot(res.snapshot);
@@ -237,7 +227,6 @@
             } else {
                 $('#dms-pmo-error').addClass('d-none');
             }
-            renderPmoTable();
             renderTable();
         }).fail(function (xhr) {
             notifikasi('error', 'Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Tidak bisa memuat data.');
@@ -287,30 +276,21 @@
 
         loadCatalog();
 
-        $('#dms-search-pmo').on('input', renderPmoTable);
+        $('#dms-search-pmo').on('input', filterRows);
         $(document).on('click', '#dms-pmo-filters [data-pmo-filter]', function () {
             pmoFilter = $(this).data('pmo-filter') || 'all';
             $('#dms-pmo-filters .dms-pill-btn').removeClass('is-active');
             $(this).addClass('is-active');
-            renderPmoTable();
-        });
-        $(document).on('click', '#dms-ipm-filters [data-ipm-filter]', function () {
-            ipmFilter = $(this).data('ipm-filter') || 'all';
-            $('#dms-ipm-filters .dms-pill-btn').removeClass('is-active');
-            $(this).addClass('is-active');
-            filterIpm();
+            filterRows();
         });
         $(document).on('change', '.dms-create', function () {
             var pmoId = String($(this).data('pmo'));
             var checked = $(this).is(':checked');
-            if (checked) {
-                var message = pmoTakenMessage(pmoId, 0);
-                if (message) {
-                    $(this).prop('checked', false);
-                    createIds[pmoId] = false;
-                    notifikasi('error', 'Sudah terdaftar', message);
-                    return;
-                }
+            if (checked && String(rowSelect(pmoId).val() || '').indexOf('ipm:') === 0) {
+                $(this).prop('checked', false);
+                createIds[pmoId] = false;
+                notifikasi('error', 'Sudah dipilih', 'Baris ini sudah memilih armada IPM. Kosongkan dulu kalau mau buat baru.');
+                return;
             }
             createIds[pmoId] = checked;
             $(this).closest('tr').toggleClass('is-changed', checked);
@@ -325,39 +305,33 @@
             var added = 0;
             (catalog.pmo_armadas || []).forEach(function (u) {
                 if ((u.ipm_customers || []).length) return;
+                if (String(rowSelect(u.id).val() || '').indexOf('ipm:') === 0) return;
                 missing++;
                 if (!createIds[u.id]) added++;
                 createIds[u.id] = true;
             });
-            renderPmoTable();
+            renderTable();
             if (!missing) {
-                notifikasi('info', 'Tidak ada yang dicentang', 'Semua armada PMO sudah terhubung ke IPM.');
-                return;
-            }
-            if (!added) {
-                notifikasi('info', 'Sudah dicentang', missing + ' armada yang belum ada di IPM sudah dicentang.');
+                notifikasi('info', 'Tidak ada yang dicentang', 'Semua armada PMO sudah terhubung atau sudah dipilih ke IPM.');
                 return;
             }
             notifikasi('success', 'Dicentang', added + ' armada PMO dicentang untuk dibuat baru di IPM.');
         });
         $('#dms-reset-changes').on('click', function () {
             createIds = {};
-            $('#dms-body select').val('').trigger('change');
             $('#dms-preview-box').addClass('d-none').empty();
-            renderPmoTable();
-            updatePendingBar();
+            renderTable();
             notifikasi('info', 'Dibatalkan', 'Pilihan yang belum disimpan sudah dikosongkan.');
         });
-        $('#dms-search-ipm').on('input', filterIpm);
 
         var checkingPick = false;
         $(document).on('change', '#dms-body select', function () {
             if (checkingPick) return;
             var val = String($(this).val() || '');
             var $tr = $(this).closest('tr');
-            if (val.indexOf('pmo:') === 0) {
-                var customerId = Number($tr.data('customer'));
-                var message = pmoTakenMessage(val.slice(4), customerId);
+            var pmoId = String($tr.data('pmo') || '');
+            if (val.indexOf('ipm:') === 0) {
+                var message = ipmTakenMessage(parseInt(val.slice(4), 10), pmoId);
                 if (message) {
                     checkingPick = true;
                     $(this).val('').trigger('change');
@@ -367,13 +341,13 @@
                     notifikasi('error', 'Sudah terdaftar', message);
                     return;
                 }
+                if (createIds[pmoId]) {
+                    createIds[pmoId] = false;
+                    $tr.find('.dms-create').prop('checked', false);
+                }
             }
-            $tr.toggleClass('is-changed', val.indexOf('pmo:') === 0);
+            $tr.toggleClass('is-changed', val.indexOf('ipm:') === 0 || !!createIds[pmoId]);
             $tr.toggleClass('is-unlinked', val === 'unlink');
-            var isUnlink = val === 'unlink';
-            $tr.find('.dms-unlink')
-                .toggleClass('is-active', isUnlink)
-                .html(isUnlink ? '<i class="fe fe-rotate-ccw"></i><span>Batal</span>' : '<i class="fe fe-x-circle"></i><span>Lepas</span>');
             updatePendingBar();
         });
 
@@ -385,7 +359,7 @@
                 notifikasi('info', 'Dibatalkan', 'Lepas hubungan dibatalkan. Tautan tetap seperti semula.');
                 return;
             }
-            notifikasi('info', 'Lepas hubungan', 'Hubungan baris ini akan dilepas saat Simpan. Setelah itu armada PMO bisa dihubungkan ke baris lain.');
+            notifikasi('info', 'Lepas hubungan', 'Hubungan baris ini akan dilepas saat Simpan.');
         });
 
         $('#dms-lock').on('click', function () {
@@ -398,7 +372,7 @@
 
         $('#dms-preview').on('click', function () {
             if (!mappings().length && !creates().length) {
-                notifikasi('warning', 'Belum ada perubahan', 'Pilih mapping atau centang armada PMO yang belum ada.');
+                notifikasi('warning', 'Belum ada perubahan', 'Pilih armada IPM atau centang armada PMO yang belum ada.');
                 return;
             }
             var $btn = $(this);
@@ -419,7 +393,18 @@
         $('#dms-apply').on('click', function () {
             var rows = mappings();
             if (!rows.length && !creates().length) {
-                notifikasi('warning', 'Mapping kosong', 'Pilih mapping atau centang armada PMO yang belum ada.');
+                notifikasi('warning', 'Mapping kosong', 'Pilih armada IPM atau centang armada PMO yang belum ada.');
+                return;
+            }
+            var used = {};
+            var clash = '';
+            rows.forEach(function (row) {
+                if (row.unlink) return;
+                if (used[row.from_customer_id]) clash = 'Ada armada IPM yang dipilih lebih dari sekali.';
+                used[row.from_customer_id] = true;
+            });
+            if (clash) {
+                notifikasi('warning', 'Mapping bentrok', clash);
                 return;
             }
             showModalKonfirmasi(
