@@ -10,13 +10,15 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Pengiriman/pengembalian tidak berhenti hanya karena master produk belum ada.
- * Kalau ref_product_id dan SKU sama-sama tidak ketemu sebagai varian aktif,
- * produk, varian, dan baris stok (qty 0) dibuat di sini. Nama diberi tanda
- * supaya staf tahu datanya masih harus diperbaiki.
+ * Produk aktif dicari dulu. Kalau hanya yang nonaktif yang cocok, referensi itu
+ * dipakai dan status nonaktifnya tidak diubah. Produk baru hanya dibuat kalau
+ * ref_product_id dan SKU sama-sama tidak terdaftar.
  */
 class MissingProductProvisioner
 {
     public const MARK = '[BELUM ADA DI MASTER]';
+
+    public const INACTIVE_MARK = '[PRODUK NONAKTIF DI IPM]';
 
     public const CATEGORY = 'BELUM ADA DI MASTER PMO';
 
@@ -27,16 +29,34 @@ class MissingProductProvisioner
 
     public static function markText(?string $notes, array $skus): string
     {
+        return self::appendMark($notes, self::MARK, 'Produk dibuat otomatis dan perlu diperbaiki', $skus);
+    }
+
+    public static function inactiveMarkText(?string $notes, array $skus): string
+    {
+        return self::appendMark($notes, self::INACTIVE_MARK, 'Produk nonaktif di IPM', $skus);
+    }
+
+    public static function notesHaveMark(?string $notes): bool
+    {
+        $notes = (string) $notes;
+
+        return str_contains($notes, self::MARK) || str_contains($notes, self::INACTIVE_MARK);
+    }
+
+    /** @param  list<string>  $skus */
+    private static function appendMark(?string $notes, string $mark, string $label, array $skus): string
+    {
         $skus = array_values(array_unique(array_filter(array_map('trim', $skus))));
         if ($skus === []) {
             return trim((string) $notes);
         }
-        $line = self::MARK.' Produk dibuat otomatis dan perlu diperbaiki: '.implode(', ', $skus).'.';
+        $line = $mark.' '.$label.': '.implode(', ', $skus).'.';
         $notes = trim((string) $notes);
         if ($notes === '') {
             return $line;
         }
-        if (str_contains($notes, self::MARK)) {
+        if (str_contains($notes, $mark)) {
             return $notes;
         }
 
@@ -45,15 +65,30 @@ class MissingProductProvisioner
 
     public static function markedName(string $name, int $max = 250): string
     {
+        return self::prefixName($name, self::MARK, $max);
+    }
+
+    public static function inactiveMarkedName(string $name, int $max = 250): string
+    {
+        return self::prefixName($name, self::INACTIVE_MARK, $max);
+    }
+
+    public static function isInactiveMarked(?string $name): bool
+    {
+        return str_contains((string) $name, self::INACTIVE_MARK);
+    }
+
+    private static function prefixName(string $name, string $mark, int $max): string
+    {
         $name = trim($name);
         if ($name === '') {
             $name = 'Produk sementara';
         }
-        if (self::isMarked($name)) {
+        if (str_contains($name, $mark)) {
             return mb_substr($name, 0, $max);
         }
 
-        return mb_substr(self::MARK.' '.$name, 0, $max);
+        return mb_substr($mark.' '.$name, 0, $max);
     }
 
     /**
@@ -100,8 +135,14 @@ class MissingProductProvisioner
         return null;
     }
 
+    /** Varian aktif dulu. Kalau tidak ada, baru varian nonaktif yang sudah terdaftar. */
+    public function locateExisting(string $ref, string $sku): ?ProductVariant
+    {
+        return $this->locate($ref, $sku, true) ?? $this->locate($ref, $sku, false);
+    }
+
     /**
-     * @return array{variant: ProductVariant, provisional: bool}
+     * @return array{variant: ProductVariant, provisional: bool, inactive: bool}
      */
     public function ensure(string $sku, string $ref, string $name, int $unitId): array
     {
@@ -110,14 +151,19 @@ class MissingProductProvisioner
         $hasVariantRef = Schema::hasColumn('product_variants', 'ref_product_id');
         $hasProductRef = Schema::hasColumn('products', 'ref_product_id');
 
-        $existing = $this->locate($ref, $sku, false);
+        $existing = $this->locateExisting($ref, $sku);
         if ($existing !== null) {
+            // Produk yang sudah ada dipakai apa adanya. Status nonaktif tidak diaktifkan lagi.
             if ($ref !== '' && $hasVariantRef && empty($existing->ref_product_id) && ! $this->variantRefTaken($ref)) {
                 $existing->ref_product_id = $ref;
                 $existing->save();
             }
 
-            return ['variant' => $this->activate($existing, $unitId), 'provisional' => $this->variantNeedsMark($existing)];
+            return [
+                'variant' => $existing->fresh(),
+                'provisional' => $this->variantNeedsMark($existing),
+                'inactive' => $this->variantIsInactive($existing),
+            ];
         }
 
         $product = null;
@@ -168,7 +214,27 @@ class MissingProductProvisioner
             $this->ensureVariantStock($product, $variant);
         }
 
-        return ['variant' => $variant->fresh(), 'provisional' => true];
+        return ['variant' => $variant->fresh(), 'provisional' => true, 'inactive' => false];
+    }
+
+    public function variantIsInactive(ProductVariant $variant): bool
+    {
+        if ((int) $variant->status !== 1) {
+            return true;
+        }
+        $productStatus = Product::where('product_id', $variant->product_id)->value('status');
+        if ($productStatus !== null && (int) $productStatus !== 1) {
+            return true;
+        }
+
+        $stocks = ProductStock::withoutGlobalScope('active_warehouse')
+            ->where('product_variant_id', $variant->product_variant_id)
+            ->get(['status']);
+        if ($stocks->isEmpty()) {
+            return false;
+        }
+
+        return $stocks->every(static fn ($row) => (int) $row->status !== 1);
     }
 
     public function variantNeedsMark(ProductVariant $variant): bool
@@ -196,20 +262,6 @@ class MissingProductProvisioner
         }
 
         return $query;
-    }
-
-    private function activate(ProductVariant $variant, int $unitId): ProductVariant
-    {
-        $variant->status = 1;
-        $variant->save();
-
-        $product = Product::find($variant->product_id);
-        if ($product !== null) {
-            $this->ensureProductUnit($product, $unitId);
-            $this->ensureVariantStock($product->fresh(), $variant);
-        }
-
-        return $variant->fresh();
     }
 
     /** Baris stok qty 0 hanya untuk varian ini, tanpa mengubah stok varian lain. */
@@ -245,7 +297,6 @@ class MissingProductProvisioner
 
     private function ensureProductUnit(Product $product, int $unitId): void
     {
-        $product->status = 1;
         $units = json_decode($product->product_unit ?? '[]', true) ?: [];
         $units = array_map('strval', $units);
         if (! in_array((string) $unitId, $units, true)) {

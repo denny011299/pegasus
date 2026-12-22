@@ -899,4 +899,51 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
 
         $this->assertNull(ProductVariant::where('product_variant_sku', $sku)->first());
     }
+
+    public function test_scheduled_keeps_an_inactive_product_and_marks_the_line(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $this->createStock($fx['variant'], $unit->unit_id, 5);
+        $ref = (string) random_int(10000000000000, 99999999999999);
+        $fx['variant']->ref_product_id = $ref;
+        $fx['variant']->status = 0;
+        $fx['variant']->save();
+        Product::where('product_id', $fx['variant']->product_id)->update(['status' => 0]);
+        \App\Models\ProductStock::withoutGlobalScope('active_warehouse')
+            ->where('product_variant_id', $fx['variant']->product_variant_id)
+            ->update(['status' => 0]);
+        $before = Product::count();
+        $refShipmentId = 'SHP-'.uniqid();
+
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
+            'ref_shipment_id' => $refShipmentId,
+            'scheduled_date' => '2026-07-25',
+            'armada_code' => $armada->customer_code,
+            'items' => [
+                ['sku' => $fx['sku'], 'ref_product_id' => $ref, 'qty' => 1, 'unit_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201);
+        $this->assertSame($before, Product::count());
+        $fx['variant']->refresh();
+        $this->assertSame(0, (int) $fx['variant']->status);
+        $this->assertSame(0, (int) Product::where('product_id', $fx['variant']->product_id)->value('status'));
+        $this->assertSame(0, (int) \App\Models\ProductStock::withoutGlobalScope('active_warehouse')
+            ->where('product_variant_id', $fx['variant']->product_variant_id)->value('status'));
+        $so = SalesOrder::where('ref_shipment_id', $refShipmentId)->firstOrFail();
+        $this->assertStringContainsString('[PRODUK NONAKTIF DI IPM]', (string) $so->notes);
+        $detail = SalesOrderDetail::where('so_id', $so->so_id)->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
+        $this->assertStringContainsString('[PRODUK NONAKTIF DI IPM]', (string) $detail->sod_nama);
+
+        $acc = \App\Support\SalesOrderApproval::confirm($so, null);
+        $this->assertFalse($acc['ok']);
+        $this->assertStringContainsString('Produk nonaktif di IPM', (string) ($acc['message'] ?? ''));
+        $this->assertSame(0, (int) $fx['variant']->fresh()->status);
+    }
 }

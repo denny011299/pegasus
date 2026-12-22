@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\ExternalApi\Support\MissingProductProvisioner;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderDetail;
 use App\Support\StockOpname\OpenOpnameGuard;
@@ -67,6 +70,25 @@ class SalesOrderApproval
                 'warehouse_id' => $row->warehouse_id ?? null,
                 'qty' => (float) $row->sod_qty,
             ])->all();
+
+        $inactiveNames = [];
+        $provisioner = new MissingProductProvisioner();
+        foreach ($lines as $line) {
+            $variant = ProductVariant::find((int) $line['product_variant_id']);
+            if ($variant === null || ! $provisioner->variantIsInactive($variant)) {
+                continue;
+            }
+            $name = trim((string) Product::where('product_id', $variant->product_id)->value('product_name'));
+            $inactiveNames[] = $name !== '' ? $name : (string) $variant->product_variant_sku;
+        }
+        if ($inactiveNames !== []) {
+            return [
+                'ok' => false,
+                'status' => 0,
+                'header' => 'Produk nonaktif',
+                'message' => 'Produk nonaktif di IPM: '.implode(', ', array_unique($inactiveNames)).'. Pengiriman tidak bisa di-ACC.',
+            ];
+        }
 
         $retailWh = (int) ($so->retail_warehouse_id ?? 0);
         $plan = SalesOrderStock::buildPlan($lines, $retailWh > 0 ? $retailWh : null);

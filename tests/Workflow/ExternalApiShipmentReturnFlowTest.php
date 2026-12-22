@@ -808,4 +808,45 @@ class ExternalApiShipmentReturnFlowTest extends TestCase
 
         $this->assertNull(ProductVariant::where('product_variant_sku', $sku)->first());
     }
+
+    public function test_store_keeps_an_inactive_product_and_marks_the_return(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 949999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductVariant($unit);
+        $ref = (string) random_int(10000000000000, 99999999999999);
+        $fx['variant']->ref_product_id = $ref;
+        $fx['variant']->status = 0;
+        $fx['variant']->save();
+        Product::where('product_id', $fx['variant']->product_id)->update(['status' => 0]);
+        $before = Product::count();
+
+        $response = $this->postJson('/api/external/v1/shipments/returns', [
+            'return_date' => '2026-08-17',
+            'armada_code' => $armada->customer_code,
+            'proof_base64' => self::PROOF_BASE64,
+            'items' => [
+                [
+                    'type' => 2,
+                    'ref_id' => $fx['sku'],
+                    'sku' => $fx['sku'],
+                    'ref_product_id' => $ref,
+                    'qty' => 1,
+                    'satuan_id' => $refUnitId,
+                    'product_name' => 'Produk Nonaktif',
+                ],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201);
+        $this->assertSame($before, Product::count());
+        $this->assertSame(0, (int) $fx['variant']->fresh()->status);
+        $this->assertSame(0, (int) Product::where('product_id', $fx['variant']->product_id)->value('status'));
+        $detail = CustomerProductReturnDetail::where('return_id', $response->json('data.product_return_id'))->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, (int) $detail->product_variant_id);
+        $notes = (string) \App\Models\CustomerProductReturn::find($response->json('data.product_return_id'))->notes;
+        $this->assertStringContainsString('[PRODUK NONAKTIF DI IPM]', $notes);
+    }
 }

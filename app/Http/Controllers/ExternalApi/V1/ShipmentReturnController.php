@@ -156,6 +156,9 @@ class ShipmentReturnController extends Controller
                 if ($resolver->provisionalSkus !== []) {
                     $data['notes'] = MissingProductProvisioner::markText($data['notes'] ?? null, $resolver->provisionalSkus);
                 }
+                if ($resolver->inactiveSkus !== []) {
+                    $data['notes'] = MissingProductProvisioner::inactiveMarkText($data['notes'] ?? null, $resolver->inactiveSkus);
+                }
                 $resolver->assertAgainstCatalog($supplyDetails, $productDetails);
                 // Semua baris tanpa gudang_id tetap NULL (2026-10-12, lihat ReturnItemResolver::resolveWarehouses()).
                 $pendingWarehouseCount = collect($supplyDetails)->filter(fn ($d) => $d['warehouse_id'] === null)->count()

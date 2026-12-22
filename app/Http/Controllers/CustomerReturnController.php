@@ -768,8 +768,14 @@ class CustomerReturnController extends Controller
                 ->where('status', 1)
                 ->first(['product_variant_id', 'product_id']);
             if (! $variant) {
+                $existing = \App\Models\ProductVariant::find((int) $detail['product_variant_id']);
+                $label = $existing
+                    ? trim((string) \App\Models\Product::where('product_id', $existing->product_id)->value('product_name'))
+                    : '';
                 throw ValidationException::withMessages([
-                    'product_details' => 'Varian produk tidak aktif: ' . $detail['product_variant_id'],
+                    'product_details' => $existing
+                        ? 'Produk nonaktif di IPM: ' . ($label !== '' ? $label : $detail['product_variant_id']) . '. Pengembalian tidak bisa diterima.'
+                        : 'Varian produk tidak aktif: ' . $detail['product_variant_id'],
                 ]);
             }
 
@@ -1236,7 +1242,7 @@ class CustomerReturnController extends Controller
             'product_return_id' => null,
             'return_id' => (int) $row->return_id,
             'return_type' => 'supply',
-            'missing_master' => str_contains((string) ($row->notes ?? ''), '[BELUM ADA DI MASTER]'),
+            'missing_master' => \App\ExternalApi\Support\MissingProductProvisioner::notesHaveMark($row->notes ?? ''),
         ];
     }
 
@@ -1301,7 +1307,7 @@ class CustomerReturnController extends Controller
         if ($row->return_group) {
             $target['return_group'] = $row->return_group;
         }
-        if (str_contains((string) ($row->notes ?? ''), '[BELUM ADA DI MASTER]')) {
+        if (\App\ExternalApi\Support\MissingProductProvisioner::notesHaveMark($row->notes ?? '')) {
             $target['missing_master'] = true;
         }
         $rid = (int) $row->return_id;
@@ -1446,6 +1452,9 @@ class CustomerReturnController extends Controller
                 $detail->missing_master = \App\ExternalApi\Support\MissingProductProvisioner::isMarked($detail->product_name ?? '')
                     || \App\ExternalApi\Support\MissingProductProvisioner::isMarked($detail->product_variant_name ?? '')
                     || strcasecmp(trim((string) $category), \App\ExternalApi\Support\MissingProductProvisioner::CATEGORY) === 0;
+                $variant = \App\Models\ProductVariant::find((int) $detail->product_variant_id);
+                $detail->inactive_master = $variant !== null
+                    && (new \App\ExternalApi\Support\MissingProductProvisioner())->variantIsInactive($variant);
             }
             $productDetails = $productDetails->all();
         }
@@ -1795,7 +1804,19 @@ class CustomerReturnController extends Controller
         foreach ($details as $index => $detail) {
             $product = $allowed->get((int) $detail['product_variant_id']);
             if (! $product) {
-                throw ValidationException::withMessages(["product_details.$index.product_variant_id" => 'Produk tidak aktif atau tidak valid.']);
+                $variant = \App\Models\ProductVariant::find((int) $detail['product_variant_id']);
+                $inactive = $variant !== null && (new \App\ExternalApi\Support\MissingProductProvisioner())->variantIsInactive($variant);
+                $label = $variant
+                    ? trim((string) \App\Models\Product::where('product_id', $variant->product_id)->value('product_name'))
+                    : '';
+                throw ValidationException::withMessages(["product_details.$index.product_variant_id" => $inactive
+                    ? 'Produk nonaktif di IPM: '.($label !== '' ? $label : $detail['product_variant_id']).'. Pengembalian tidak bisa diproses.'
+                    : 'Produk tidak aktif atau tidak valid.']);
+            }
+            $liveVariant = \App\Models\ProductVariant::find((int) $detail['product_variant_id']);
+            if ($liveVariant !== null && (new \App\ExternalApi\Support\MissingProductProvisioner())->variantIsInactive($liveVariant)) {
+                $label = trim((string) \App\Models\Product::where('product_id', $liveVariant->product_id)->value('product_name'));
+                throw ValidationException::withMessages(["product_details.$index.product_variant_id" => 'Produk nonaktif di IPM: '.($label !== '' ? $label : $detail['product_variant_id']).'. Pengembalian tidak bisa diproses.']);
             }
             if (! collect($product['units'])->contains(fn ($unit) => (int) $unit['unit_id'] === (int) $detail['unit_id'])) {
                 throw ValidationException::withMessages(["product_details.$index.unit_id" => 'Satuan tidak aktif untuk produk yang dipilih.']);

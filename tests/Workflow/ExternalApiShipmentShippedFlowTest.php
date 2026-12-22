@@ -796,4 +796,42 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
 
         $this->assertNull(ProductVariant::where('product_variant_sku', $sku)->first());
     }
+
+    public function test_shipped_keeps_an_inactive_product_and_marks_the_line(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $armada = $this->createArmada();
+        $refUnitId = random_int(900000, 999999);
+        $unit = $this->createUnit($refUnitId);
+        $fx = $this->createProductFixture($unit);
+        $stock = $this->createStock($fx['variant'], $unit->unit_id, 5);
+        $ref = (string) random_int(10000000000000, 99999999999999);
+        $fx['variant']->ref_product_id = $ref;
+        $fx['variant']->status = 0;
+        $fx['variant']->save();
+        Product::where('product_id', $fx['variant']->product_id)->update(['status' => 0]);
+        $stock->status = 0;
+        $stock->save();
+        $before = Product::count();
+        $refShipmentId = 'SHP-'.uniqid();
+        $item = $this->itemPayload($fx['sku'], $refUnitId);
+        $item['ref_product_id'] = $ref;
+
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+            $refShipmentId,
+            $armada->customer_code,
+            [$item],
+        ), $headers);
+
+        $response->assertStatus(201);
+        $this->assertSame($before, Product::count());
+        $this->assertSame(0, (int) $fx['variant']->fresh()->status);
+        $this->assertSame(0, (int) Product::where('product_id', $fx['variant']->product_id)->value('status'));
+        $this->assertSame(0, (int) $stock->fresh()->status);
+        $so = SalesOrder::where('ref_shipment_id', $refShipmentId)->firstOrFail();
+        $this->assertStringContainsString('[PRODUK NONAKTIF DI IPM]', (string) $so->notes);
+        $detail = SalesOrderDetail::where('so_id', $so->so_id)->firstOrFail();
+        $this->assertSame($fx['variant']->product_variant_id, $detail->product_variant_id);
+        $this->assertStringContainsString('[PRODUK NONAKTIF DI IPM]', (string) $detail->sod_nama);
+    }
 }

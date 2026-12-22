@@ -258,13 +258,24 @@ class ShipmentController extends Controller
         }
 
         $provisionalSkus = [];
+        $inactiveSkus = [];
         foreach ($check['items'] as $item) {
             if (! empty($item['provisional'])) {
                 $provisionalSkus[] = (string) $item['sku'];
             }
+            if (! empty($item['inactive'])) {
+                $inactiveSkus[] = (string) $item['sku'];
+            }
         }
-        if ($provisionalSkus !== []) {
-            $so->notes = MissingProductProvisioner::markText($so->notes, $provisionalSkus);
+        if ($provisionalSkus !== [] || $inactiveSkus !== []) {
+            $notes = $so->notes;
+            if ($provisionalSkus !== []) {
+                $notes = MissingProductProvisioner::markText($notes, $provisionalSkus);
+            }
+            if ($inactiveSkus !== []) {
+                $notes = MissingProductProvisioner::inactiveMarkText($notes, $inactiveSkus);
+            }
+            $so->notes = $notes;
             $so->save();
         }
 
@@ -273,6 +284,9 @@ class ShipmentController extends Controller
             $lineName = $productNames->get($item['product_id']) ?? '-';
             if (! empty($item['provisional'])) {
                 $lineName = MissingProductProvisioner::markedName((string) $lineName);
+            }
+            if (! empty($item['inactive'])) {
+                $lineName = MissingProductProvisioner::inactiveMarkedName((string) $lineName);
             }
             $keptIds[] = (new SalesOrderDetail())->insertSalesOrderDetail([
                 'so_id' => $so->so_id,
@@ -401,14 +415,11 @@ class ShipmentController extends Controller
                 'internal_unit_id' => (int) $found['unit']->unit_id,
                 'qty' => (int) $item['qty'],
                 'product_variant_id' => $found['variant'] !== null ? (int) $found['variant']->product_variant_id : 0,
-                'product_name' => ! empty($found['provisional'])
-                    ? MissingProductProvisioner::markedName((string) $item['product_name'])
-                    : (string) $item['product_name'],
-                'variant_name' => ! empty($found['provisional'])
-                    ? MissingProductProvisioner::markedName((string) ($item['variant_name'] ?? $item['product_name']), 100)
-                    : (string) ($item['variant_name'] ?? ''),
+                'product_name' => $this->markedShipmentName((string) $item['product_name'], $found),
+                'variant_name' => $this->markedShipmentName((string) ($item['variant_name'] ?? $item['product_name']), $found, 100),
                 'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
                 'provisional' => ! empty($found['provisional']),
+                'inactive' => ! empty($found['inactive']),
                 'pending_sku' => $found['variant'] === null ? trim((string) ($item['variant_sku'] ?? '')) : '',
                 'pending_ref' => $found['variant'] === null ? trim((string) ($item['ref_product_id'] ?? '')) : '',
                 'pending_name' => $found['variant'] === null ? trim((string) ($item['product_name'] ?? '')) : '',
@@ -1036,17 +1047,22 @@ class ShipmentController extends Controller
      * Kalau keduanya tidak ketemu, produk, varian, dan stok dibuat sementara.
      *
      * @param  array<string, mixed>  $item
-     * @return array{variant: ProductVariant, unit: Unit, provisional: bool}
+     * @return array{variant: ProductVariant, unit: Unit, provisional: bool, inactive: bool}
      */
     private function resolveShipmentProduct(array $item, string $skuField, int $index, bool $writeMissing = true): array
     {
         $ref = trim((string) ($item['ref_product_id'] ?? ''));
         $sku = trim((string) ($item[$skuField] ?? ''));
         $provisioner = new MissingProductProvisioner();
-        $variant = $provisioner->locate($ref, $sku);
+        // Termasuk produk nonaktif: referensi yang sudah ada tetap dipakai, statusnya tidak diubah.
+        $variant = $provisioner->locateExisting($ref, $sku);
         $provisional = false;
+        $inactive = false;
         if ($variant !== null && $provisioner->variantNeedsMark($variant)) {
             $provisional = true;
+        }
+        if ($variant !== null && $provisioner->variantIsInactive($variant)) {
+            $inactive = true;
         }
 
         $unit = Unit::where('ref_unit_id', (int) $item['unit_id'])->where('status', 1)->first();
@@ -1065,7 +1081,7 @@ class ShipmentController extends Controller
                 ]);
             }
             if (! $writeMissing) {
-                return ['variant' => null, 'unit' => $unit, 'provisional' => true];
+                return ['variant' => null, 'unit' => $unit, 'provisional' => true, 'inactive' => false];
             }
             $made = (new MissingProductProvisioner())->ensure(
                 $sku,
@@ -1075,9 +1091,10 @@ class ShipmentController extends Controller
             );
             $variant = $made['variant'];
             $provisional = true;
+            $inactive = ! empty($made['inactive']);
         }
 
-        return ['variant' => $variant, 'unit' => $unit, 'provisional' => $provisional];
+        return ['variant' => $variant, 'unit' => $unit, 'provisional' => $provisional, 'inactive' => $inactive];
     }
 
     /**
@@ -1101,7 +1118,8 @@ class ShipmentController extends Controller
             $check['items'][$index]['product_id'] = (int) $variant->product_id;
             $check['items'][$index]['product_variant_id'] = (int) $variant->product_variant_id;
             $check['items'][$index]['product_variant_name'] = (string) $variant->product_variant_name;
-            $check['items'][$index]['provisional'] = true;
+            $check['items'][$index]['provisional'] = ! empty($made['provisional']);
+            $check['items'][$index]['inactive'] = ! empty($made['inactive']);
         }
 
         return $check;
@@ -1126,26 +1144,48 @@ class ShipmentController extends Controller
             $variant = $made['variant'];
             $items[$index]['variant_sku'] = (string) $variant->product_variant_sku;
             $items[$index]['product_variant_id'] = (int) $variant->product_variant_id;
-            $items[$index]['provisional'] = true;
+            $items[$index]['provisional'] = ! empty($made['provisional']);
+            $items[$index]['inactive'] = ! empty($made['inactive']);
         }
 
         return $items;
+    }
+
+    /** @param  array{provisional?: bool, inactive?: bool}  $found */
+    private function markedShipmentName(string $name, array $found, int $max = 250): string
+    {
+        if (! empty($found['provisional'])) {
+            $name = MissingProductProvisioner::markedName($name, $max);
+        }
+        if (! empty($found['inactive'])) {
+            $name = MissingProductProvisioner::inactiveMarkedName($name, $max);
+        }
+
+        return $name;
     }
 
     /** @param  array<int, array<string, mixed>>  $items */
     private function notesWithProvision(mixed $notes, array $items): ?string
     {
         $skus = [];
+        $inactiveSkus = [];
         foreach ($items as $item) {
             if (! empty($item['provisional'])) {
                 $skus[] = (string) ($item['variant_sku'] ?? '');
             }
+            if (! empty($item['inactive'])) {
+                $inactiveSkus[] = (string) ($item['variant_sku'] ?? '');
+            }
         }
-        if ($skus === []) {
-            return $notes !== null && $notes !== '' ? (string) $notes : null;
+        $notes = $notes !== null && $notes !== '' ? (string) $notes : null;
+        if ($skus !== []) {
+            $notes = MissingProductProvisioner::markText($notes, $skus);
+        }
+        if ($inactiveSkus !== []) {
+            $notes = MissingProductProvisioner::inactiveMarkText($notes, $inactiveSkus);
         }
 
-        return MissingProductProvisioner::markText(is_string($notes) ? $notes : null, $skus);
+        return $notes;
     }
 
     /**
@@ -1183,6 +1223,7 @@ class ShipmentController extends Controller
                 'internal_unit_id' => (int) $found['unit']->unit_id,
                 'ref_nota_id' => isset($item['ref_nota_id']) ? (int) $item['ref_nota_id'] : null,
                 'provisional' => ! empty($found['provisional']),
+                'inactive' => ! empty($found['inactive']),
                 'pending_sku' => $variantId > 0 ? '' : trim((string) ($item['sku'] ?? '')),
                 'pending_ref' => $variantId > 0 ? '' : trim((string) ($item['ref_product_id'] ?? '')),
                 'pending_name' => $variantId > 0 ? '' : trim((string) ($item['product_name'] ?? '')),

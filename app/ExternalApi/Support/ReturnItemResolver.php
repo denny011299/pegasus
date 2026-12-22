@@ -2,10 +2,12 @@
 
 namespace App\ExternalApi\Support;
 
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Supplies;
 use App\Models\Unit;
 use App\Support\CustomerReturnCreation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +22,9 @@ class ReturnItemResolver
 {
     /** @var list<string> */
     public array $provisionalSkus = [];
+
+    /** @var list<string> */
+    public array $inactiveSkus = [];
 
     /** @var list<array{sku: string, ref: string, name: string, unit_id: int}> */
     public array $pendingProducts = [];
@@ -130,6 +135,7 @@ class ReturnItemResolver
                 ->keyBy(static fn ($v) => (string) $v->ref_product_id);
 
         $this->provisionalSkus = [];
+        $this->inactiveSkus = [];
         $this->pendingProducts = [];
         $supplyDetails = [];
         $productDetails = [];
@@ -193,9 +199,9 @@ class ReturnItemResolver
                     if ($sku === '') {
                         $sku = $refId;
                     }
-                    $variant = $provisioner->locate($ref, $sku);
+                    $variant = $provisioner->locateExisting($ref, $sku);
                     if ($variant === null && $refId !== '' && strcasecmp($refId, $sku) !== 0) {
-                        $variant = $provisioner->locate('', $refId);
+                        $variant = $provisioner->locateExisting('', $refId);
                         if ($variant !== null) {
                             $sku = $refId;
                         }
@@ -230,6 +236,9 @@ class ReturnItemResolver
                     }
                     if ($variant !== null && ($provisioner->variantNeedsMark($variant) || in_array($sku, $this->provisionalSkus, true))) {
                         $this->provisionalSkus[] = $sku !== '' ? $sku : (string) $variant->product_variant_sku;
+                    }
+                    if ($variant !== null && $provisioner->variantIsInactive($variant)) {
+                        $this->inactiveSkus[] = $sku !== '' ? $sku : (string) $variant->product_variant_sku;
                     }
                 }
 
@@ -320,13 +329,48 @@ class ReturnItemResolver
             $allowed = collect(CustomerReturnCreation::productsContext())->keyBy('product_variant_id');
             foreach ($productDetails as $detail) {
                 $product = $allowed->get($detail['product_variant_id']);
-                if (! $product || ! collect($product['units'])->contains(fn ($unit) => (int) $unit['unit_id'] === (int) $detail['unit_id'])) {
+                $unitOk = $product && collect($product['units'])->contains(fn ($unit) => (int) $unit['unit_id'] === (int) $detail['unit_id']);
+                // Produk nonaktif tidak ada di katalog aktif, tapi dokumen tetap boleh dibuat.
+                if (! $unitOk && ! $this->inactiveProductAllowsUnit((int) $detail['product_variant_id'], (int) $detail['unit_id'])) {
                     throw ValidationException::withMessages([
                         'items' => 'Satuan tidak terdaftar untuk produk dengan product_variant_id '.$detail['product_variant_id'].'.',
                     ]);
                 }
             }
         }
+    }
+
+    /** Satuan terdaftar pada varian nonaktif yang sudah ada. Status master tidak dicek di sini. */
+    private function inactiveProductAllowsUnit(int $variantId, int $unitId): bool
+    {
+        $variant = ProductVariant::find($variantId);
+        if ($variant === null || ! (new MissingProductProvisioner())->variantIsInactive($variant)) {
+            return false;
+        }
+        $product = Product::find($variant->product_id);
+        if ($product === null) {
+            return false;
+        }
+
+        $unitIds = collect(json_decode($product->product_unit ?? '[]', true) ?: [])->map(fn ($id) => (int) $id);
+        if ((int) $product->unit_id > 0) {
+            $unitIds->push((int) $product->unit_id);
+        }
+        if (Schema::hasColumn('product_variants', 'retail_unit') && (int) ($variant->retail_unit ?? 0) > 0) {
+            $unitIds->push((int) $variant->retail_unit);
+        }
+        $relations = DB::table('product_relations')
+            ->where('status', 1)
+            ->where('product_variant_id', $variantId)
+            ->get(['pr_unit_id_1', 'pr_unit_id_2']);
+        foreach ($relations as $relation) {
+            $unitIds->push((int) $relation->pr_unit_id_1)->push((int) $relation->pr_unit_id_2);
+        }
+        if (! $unitIds->contains($unitId)) {
+            return false;
+        }
+
+        return DB::table('units')->where('unit_id', $unitId)->where('status', 1)->exists();
     }
 
     private function path(string $pathPrefix, int|string $index, string $field): string

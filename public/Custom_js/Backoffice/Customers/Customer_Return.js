@@ -975,9 +975,12 @@
                 "</tr>";
         });
         productLines.forEach(function (line, index) {
-            html += "<tr" + (line.missing_master ? ' class="missing-master-row"' : "") + ">" +
+            var productMarked = line.missing_master || line.inactive_master;
+            var productBadge = (line.missing_master ? ' <span class="missing-master-badge">Belum ada di master</span>' : "")
+                + (line.inactive_master ? ' <span class="missing-master-badge">Produk nonaktif di IPM</span>' : "");
+            html += "<tr" + (productMarked ? ' class="missing-master-row"' : "") + ">" +
                 '<td class="px-4">' + lineTypeBadge("product") + "</td>" +
-                '<td class="fw-semibold" style="max-width:160px;white-space:normal;">' + esc(line.product_label) + (line.missing_master ? ' <span class="missing-master-badge">Belum ada di master</span>' : "") + '</td>' +
+                '<td class="fw-semibold" style="max-width:160px;white-space:normal;">' + esc(line.product_label) + productBadge + '</td>' +
                 "<td>" + qtyCell("product", index, line.qty, line.unit_name) + "</td>" +
                 '<td class="px-4">' + (line.warehouse_id ? productWarehouseCell(line, index, editable) : baseWarehouseCell("product", index, editable)) + "</td>" +
                 lineActionCell("product", index, editable) +
@@ -1519,6 +1522,7 @@
                         product_variant_id: parseInt(detail.product_variant_id, 10),
                         product_label: detail.product_label,
                         missing_master: !!detail.missing_master,
+                        inactive_master: !!detail.inactive_master,
                         unit_id: parseInt(detail.unit_id, 10),
                         unit_name: detail.unit_name || detail.unit_short_name || "-",
                         warehouse_id: warehouseId,

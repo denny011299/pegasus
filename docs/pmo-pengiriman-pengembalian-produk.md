@@ -41,8 +41,9 @@ Pengembalian `type=1` adalah bahan. Baris itu memakai `ref_id` = `ref_supplies_i
 2. Kalau tidak ketemu, cari `ref_product_id` di produk IPM. Kalau produk itu punya satu varian, varian itu dipakai. Kalau lebih dari satu varian, SKU harus cocok dengan salah satu variannya.
 3. Kalau id produk tidak ketemu, cari SKU.
 4. Pada pengembalian, kalau `sku` tidak ketemu dan `ref_id` berbeda, IPM mencoba `ref_id` sebagai SKU.
-5. Kalau id produk dan SKU sama-sama tidak ketemu, IPM membuat produk dan varian baru, dengan stok qty 0. Pengiriman atau pengembalian tetap diterima. Produk baru hanya dibuat setelah semua baris dan pengecekan lain lolos. Kalau ada baris yang gagal, tidak ada produk baru yang tersimpan.
-6. Kalau id produk tidak ketemu dan SKU tidak dikirim, permintaan ditolak.
+5. Produk aktif dicari lebih dulu. Kalau id produk dan SKU hanya cocok dengan produk nonaktif di IPM, produk itu tetap dipakai. Status nonaktif pada master, varian, dan stok tidak diubah. Dokumen tetap dibuat dan ditandai **Produk nonaktif di IPM**.
+6. Kalau id produk dan SKU sama-sama tidak ketemu, IPM membuat produk dan varian baru, dengan stok qty 0. Pengiriman atau pengembalian tetap diterima. Produk baru hanya dibuat setelah semua baris dan pengecekan lain lolos. Kalau ada baris yang gagal, tidak ada produk baru yang tersimpan.
+7. Kalau id produk tidak ketemu dan SKU tidak dikirim, permintaan ditolak.
 
 Kalau id produk di varian ketemu, SKU tidak dipakai untuk memilih varian lain. SKU tetap wajib dikirim.
 
@@ -54,6 +55,13 @@ Kalau id produk di varian ketemu, SKU tidak dipakai untuk memilih varian lain. S
 - Catatan dokumen dan baris pengiriman diberi tanda `[BELUM ADA DI MASTER]`.
 - Halaman Pengiriman dan Pengembalian di IPM menandai baris itu merah, dengan label **Belum ada di master**.
 - Staf IPM harus memperbaiki master itu. Jangan anggap produk bertanda itu sudah benar.
+
+## Yang terjadi kalau produk sudah ada tetapi nonaktif
+
+- Permintaan tidak ditolak dan produk baru tidak dibuat.
+- Status nonaktif di IPM tidak diubah.
+- Halaman Pengiriman dan Pengembalian menandai baris terkait merah, dengan label **Produk nonaktif di IPM**.
+- Saat staf ACC, transaksi bisa ditolak dengan alasan **Produk nonaktif di IPM** kalau status atau stok produk itu tidak memenuhi validasi.
 
 Respons sukses tetap seperti biasa. Tidak ada kode error khusus untuk produk yang baru dibuat.
 
