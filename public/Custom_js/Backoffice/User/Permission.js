@@ -48,7 +48,10 @@
         });
 
         preservedRoleAccessExtras = (perm || []).filter(function (item) {
-            return !moduleNames.has(String(item && item.name ? item.name : ""));
+            var name = String(item && item.name ? item.name : "");
+            // Modul antrian sudah dihapus; jangan tulis balik saat Simpan Perizinan.
+            if (name === "Antrian Mutasi Stok") return false;
+            return !moduleNames.has(name);
         });
 
         if (!perm || perm.length <= 0) return;

@@ -78,8 +78,9 @@ class PermissionSidebarOrderTest extends TestCase
             'Pengaturan',
             'Dokumentasi AI',
             'Asisten AI',
-            'Antrian Mutasi Stok',
         ], array_column($rows, 'SubModules'));
+
+        $this->assertNotContains('Antrian Mutasi Stok', array_column($rows, 'SubModules'));
 
         $master = array_values(array_filter($rows, fn ($row) => ($row['Modules'] ?? '') === 'Master'));
         $this->assertSame(['Kategori', 'Satuan', 'Variasi', 'Skala', 'Gudang', 'Tipe Gudang'], array_column($master, 'SubModules'));
@@ -105,5 +106,6 @@ class PermissionSidebarOrderTest extends TestCase
             array_search('Asisten AI', $modules, true),
             array_search('Skala', $modules, true)
         );
+        $this->assertNotContains('Antrian Mutasi Stok', $modules);
     }
 }

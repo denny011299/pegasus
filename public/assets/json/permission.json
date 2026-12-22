@@ -65,6 +65,5 @@
     { "Id": 52, "Modules": "Pengaturan", "SubModules": "Pengaturan" },
     { "Id": 53, "Modules": "Pengaturan", "SubModules": "Dokumentasi AI" },
 
-    { "Id": 54, "Modules": "Asisten", "SubModules": "Asisten AI" },
-    { "Id": 55, "Modules": "Antrian Mutasi Stok", "SubModules": "Antrian Mutasi Stok" }
+    { "Id": 54, "Modules": "Asisten", "SubModules": "Asisten AI" }
 ]
