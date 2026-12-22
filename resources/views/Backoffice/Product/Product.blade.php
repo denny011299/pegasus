@@ -24,6 +24,11 @@
             align-items: center;
         }
 
+        #tableProduct td[rowspan] {
+            vertical-align: middle;
+            background: #fff;
+        }
+
         #tableProduct-wrap .dataTables_scrollHead,
         #tableProduct-wrap .dataTables_scrollBody {
             width: 100% !important;
@@ -92,7 +97,7 @@
                                     <div style="padding: 16px 25px;">
                                         <span class="skel-text" style="width: 250px; height: 38px; border-radius: 20px;"></span>
                                     </div>
-                                    <div class="dt-skeleton-head" style="grid-template-columns: 16% 16% 10% 10% 22% 14% 12%;">
+                                    <div class="dt-skeleton-head" style="grid-template-columns: 16% 22% 14% 10% 10% 14% 12%;">
                                         <span style="width:70%"></span>
                                         <span style="width:70%"></span>
                                         <span style="width:65%"></span>
@@ -103,7 +108,7 @@
                                     </div>
                                     <div class="dt-skeleton-body">
                                         @for ($i = 0; $i < 5; $i++)
-                                            <div class="dt-skeleton-row" style="grid-template-columns: 16% 16% 10% 10% 22% 14% 12%;">
+                                            <div class="dt-skeleton-row" style="grid-template-columns: 16% 22% 14% 10% 10% 14% 12%;">
                                                 <span class="skel-text" style="width:75%"></span>
                                                 <span class="skel-text" style="width:80%"></span>
                                                 <span class="skel-text" style="width:70%"></span>
@@ -125,10 +130,10 @@
                                     <thead class="thead-light">
                                         <tr>
                                             <th>{{ ($productPage['name_label'] ?? 'Nama Produk') }}</th>
+                                            <th>Variasi</th>
                                             <th>SKU</th>
                                             <th>Kategori</th>
                                             <th>Satuan</th>
-                                            <th>Variasi</th>
                                             <th>Dibuat Oleh</th>
                                             <th class="no-sort">Aksi</th>
                                         </tr>
@@ -150,5 +155,5 @@
         var public = "{{ asset('') }}";
         window.productPageConfig = @json($productPage);
     </script>
-    <script src="{{ asset('Custom_js/Backoffice/Product/Product.js') }}"></script>
+    <script src="{{ asset('Custom_js/Backoffice/Product/Product.js') }}?v=20261222-merge-product"></script>
 @endsection

@@ -137,7 +137,7 @@ class ProductController extends Controller
             'update_url' => $isChemical ? '/updateChemical' : '/updateProduct',
             'delete_url' => $isChemical ? '/deleteChemical' : '/deleteProduct',
             'edit_url_prefix' => $isChemical ? '/updateChemical/' : '/updateProduct/',
-            'search_placeholder' => $isChemical ? 'Cari bahan kimia / SKU' : 'Cari produk / SKU',
+            'search_placeholder' => $isChemical ? 'Cari bahan kimia / variasi / SKU' : 'Cari produk / variasi / SKU',
             'delete_confirm' => $isChemical
                 ? 'Apakah yakin ingin menghapus bahan kimia ini?'
                 : 'Apakah yakin ingin menghapus produk ini?',
@@ -269,17 +269,22 @@ class ProductController extends Controller
 
         $columns = [
             0 => 'products.product_name',
-            1 => 'products.product_name', // sku_list (derived)
-            2 => 'cat.category_name',
-            3 => 'products.product_name', // unit_values (derived)
-            4 => 'products.product_name', // variant_values (derived)
+            1 => 'pv.product_variant_name',
+            2 => 'pv.product_variant_sku',
+            3 => 'cat.category_name',
+            4 => 'products.product_name', // unit_values (derived)
             5 => 'st.staff_name',
             6 => 'products.product_id',   // action — no meaningful sort
         ];
         $orderCol = $columns[$orderColIdx] ?? 'products.product_name';
 
+        // Satu baris = satu varian aktif. Produk tanpa varian tetap tampil sekali.
         $base = Product::query()
             ->from('products')
+            ->leftJoin('product_variants as pv', function ($join) {
+                $join->on('pv.product_id', '=', 'products.product_id')
+                    ->where('pv.status', 1);
+            })
             ->leftJoin('categories as cat', 'cat.category_id', '=', 'products.category_id')
             ->leftJoin('staffs as st', 'st.staff_id', '=', 'products.created_by')
             ->where('products.status', 1);
@@ -295,24 +300,16 @@ class ProductController extends Controller
             ]);
         }
 
-        $recordsTotal = (clone $base)->count('products.product_id');
+        $recordsTotal = (clone $base)->count();
 
         if ($search !== '') {
             $like = '%' . $search . '%';
-            $base->where(function ($q) use ($like, $search) {
+            $base->where(function ($q) use ($like) {
                 $q->where('products.product_name', 'like', $like)
                     ->orWhere('cat.category_name', 'like', $like)
                     ->orWhere('st.staff_name', 'like', $like)
-                    ->orWhereExists(function ($sq) use ($like) {
-                        $sq->select(DB::raw(1))
-                            ->from('product_variants')
-                            ->whereColumn('product_variants.product_id', 'products.product_id')
-                            ->where('product_variants.status', 1)
-                            ->where(function ($vq) use ($like) {
-                                $vq->where('product_variants.product_variant_name', 'like', $like)
-                                    ->orWhere('product_variants.product_variant_sku', 'like', $like);
-                            });
-                    })
+                    ->orWhere('pv.product_variant_name', 'like', $like)
+                    ->orWhere('pv.product_variant_sku', 'like', $like)
                     ->orWhereExists(function ($sq) use ($like) {
                         $sq->select(DB::raw(1))
                             ->from('units')
@@ -328,42 +325,34 @@ class ProductController extends Controller
             });
         }
 
-        $recordsFiltered = (clone $base)->count('products.product_id');
+        $recordsFiltered = (clone $base)->count();
+
+        $hasRetailUnitCol = Schema::hasColumn('product_variants', 'retail_unit');
+        $select = [
+            'products.product_id',
+            'products.product_name',
+            'products.category_id',
+            'products.product_unit',
+            'products.created_by',
+            'cat.category_name as product_category',
+            'st.staff_name as created_by_name',
+            'pv.product_variant_id',
+            'pv.product_variant_name',
+            'pv.product_variant_sku',
+        ];
+        if ($hasRetailUnitCol) {
+            $select[] = 'pv.retail_unit';
+        }
 
         $rows = $base
-            ->select([
-                'products.product_id',
-                'products.product_name',
-                'products.category_id',
-                'products.product_unit',
-                'products.created_by',
-                'cat.category_name as product_category',
-                'st.staff_name as created_by_name',
-            ])
+            ->select($select)
             ->orderBy($orderCol, $orderDir)
+            ->orderBy('products.product_name', 'asc')
+            ->orderBy('pv.product_variant_name', 'asc')
             ->orderBy('products.product_id', 'asc')
             ->skip($start)
             ->take($length)
             ->get();
-
-        $productIds = $rows->pluck('product_id')->all();
-
-        $hasRetailUnitCol = Schema::hasColumn('product_variants', 'retail_unit');
-
-        // Batch variants
-        $variantsByProduct = collect();
-        if ($productIds !== []) {
-            $variantCols = ['product_id', 'product_variant_id', 'product_variant_name', 'product_variant_sku'];
-            if ($hasRetailUnitCol) {
-                $variantCols[] = 'retail_unit';
-            }
-            $variantsByProduct = ProductVariant::query()
-                ->where('status', 1)
-                ->whereIn('product_id', $productIds)
-                ->orderBy('created_at', 'asc')
-                ->get($variantCols)
-                ->groupBy('product_id');
-        }
 
         // Batch units
         $unitIdSet = [];
@@ -371,15 +360,9 @@ class ProductController extends Controller
             foreach ((array) (json_decode($row->product_unit, true) ?: []) as $unitId) {
                 $unitIdSet[(int) $unitId] = true;
             }
-        }
-        if ($hasRetailUnitCol && $variantsByProduct->isNotEmpty()) {
-            foreach ($variantsByProduct as $variants) {
-                foreach ($variants as $variantRow) {
-                    $retailUnitId = (int) ($variantRow->retail_unit ?? 0);
-                    if ($retailUnitId > 0) {
-                        $unitIdSet[$retailUnitId] = true;
-                    }
-                }
+            $retailUnitId = (int) ($row->retail_unit ?? 0);
+            if ($retailUnitId > 0) {
+                $unitIdSet[$retailUnitId] = true;
             }
         }
         $unitsMap = $unitIdSet !== []
@@ -401,41 +384,27 @@ class ProductController extends Controller
                 }
             }
 
-            $variants = $variantsByProduct->get($row->product_id) ?? collect();
+            $variantName = trim((string) ($row->product_variant_name ?? ''));
+            if ($variantName !== '' && $hasRetailUnitCol) {
+                $retailUnitId = (int) ($row->retail_unit ?? 0);
+                $retailUnitName = '-';
+                if ($retailUnitId > 0) {
+                    $unit = $unitsMap->get($retailUnitId);
+                    $retailUnitName = $unit->unit_short_name ?? $unit->unit_name ?? '-';
+                }
+                $variantName = trim($variantName . ' [Eceran: ' . $retailUnitName . ']');
+            }
 
-            $skuList = $variants
-                ->pluck('product_variant_sku')
-                ->map(fn ($sku) => trim((string) $sku))
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            $variantNames = $variants
-                ->map(function ($variantRow) use ($unitsMap, $hasRetailUnitCol) {
-                    $variantName = trim((string) ($variantRow->product_variant_name ?? ''));
-                    if (! $hasRetailUnitCol) {
-                        return $variantName;
-                    }
-                    $retailUnitId = (int) ($variantRow->retail_unit ?? 0);
-                    $retailUnitName = '-';
-                    if ($retailUnitId > 0) {
-                        $unit = $unitsMap->get($retailUnitId);
-                        $retailUnitName = $unit->unit_short_name ?? $unit->unit_name ?? '-';
-                    }
-                    return trim($variantName . ' [Eceran: ' . $retailUnitName . ']');
-                })
-                ->filter()
-                ->values()
-                ->all();
+            $sku = trim((string) ($row->product_variant_sku ?? ''));
 
             $data[] = [
                 'product_id' => $row->product_id,
+                'product_variant_id' => $row->product_variant_id,
                 'product_name' => $row->product_name,
                 'product_category' => $row->product_category ?: '-',
                 'unit_values' => $unitNames !== [] ? implode(', ', $unitNames) : '-',
-                'sku_list' => $skuList,
-                'variant_values' => $variantNames !== [] ? implode(', ', $variantNames) : '-',
+                'sku' => $sku !== '' ? $sku : '-',
+                'variant_values' => $variantName !== '' ? $variantName : '-',
                 'created_by_name' => $row->created_by_name ?: '-',
                 'action' => $this->buildProductActionHtml(
                     (int) $row->product_id,
