@@ -46,19 +46,119 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
 
+        .cash-filter-card .select2-container {
+            width: 100% !important;
+        }
         .cash-filter-card .select2-container--default .select2-selection--single {
             height: 42px !important;
-            border-color: #cbd5e1 !important;
+            border: 1px solid #cbd5e1 !important;
             border-radius: 8px !important;
+            background-color: #ffffff !important;
+            display: flex;
+            align-items: center;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-
+        .cash-filter-card .select2-container--default .select2-selection--single:hover {
+            border-color: #94a3b8 !important;
+        }
+        .cash-filter-card .select2-container--default.select2-container--open .select2-selection--single,
+        .cash-filter-card .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
         .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__rendered {
             line-height: 40px !important;
+            padding-left: 12px !important;
+            padding-right: 32px !important;
             font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
         }
-
         .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 40px !important;
+            right: 8px !important;
+        }
+        .select2-dropdown.cash-status-dd {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18) !important;
+            padding: 5px !important;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option {
+            padding: 8px 10px !important;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option:last-child { margin-bottom: 0; }
+        .select2-dropdown.cash-status-dd .select2-results__option--highlighted[aria-selected] {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option[aria-selected="true"] {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: 600;
+        }
+        .cash-st-opt {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cash-st-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .cash-st-dot--all  { background: #94a3b8; }
+        .cash-st-dot--wait { background: #f59e0b; }
+        .cash-st-dot--done { background: #10b981; }
+        .cash-st-dot--rej  { background: #ef4444; }
+        .cash-type-ic {
+            font-size: 13.5px;
+            flex-shrink: 0;
+        }
+        .cash-type-ic--admin  { color: #2563eb; }
+        .cash-type-ic--gudang { color: #6366f1; }
+        .cash-type-ic--armada { color: #059669; }
+        .cash-type-ic--sales  { color: #d97706; }
+
+        /* Precision Filter Grid: Tipe Kas lega (tidak kepotong), Clear ringkas */
+        .cash-filter-grid {
+            display: grid;
+            grid-template-columns: minmax(220px, 1.35fr) minmax(185px, 1.1fr) minmax(185px, 1.1fr) minmax(175px, 1fr) auto;
+            gap: 12px;
+            align-items: end;
+        }
+        .cash-filter-item { min-width: 0; }
+        .cash-filter-card .btn-clear {
+            height: 42px;
+            padding: 0 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        @media (max-width: 1120px) {
+            .cash-filter-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .cash-filter-clear { grid-column: 1 / -1; }
+            .cash-filter-clear .btn-clear { width: 100%; }
+        }
+        @media (max-width: 640px) {
+            .cash-filter-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         .cash-date-wrap {
@@ -519,8 +619,8 @@
             <!-- Filter Bar: Tipe Kas -> Rentang Tanggal -> Filter dinamis sesuai tipe kas -->
             <div class="card cash-filter-card mb-3">
                 <div class="card-body">
-                    <div class="row g-3 align-items-end">
-                        <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="cash-filter-grid">
+                        <div class="cash-filter-item">
                             <label class="form-label" for="cashType">Tipe Kas</label>
                             <select class="form-select" id="cashType">
                                 @if ($admin)
@@ -537,19 +637,28 @@
                                 @endif
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="cash-filter-item">
                             <label class="form-label" for="filter_date_range">Rentang Tanggal</label>
                             <div class="cash-date-wrap">
                                 <i class="fe fe-calendar cash-date-icon" aria-hidden="true"></i>
                                 <input type="text" id="filter_date_range" class="form-control" placeholder="Pilih rentang tanggal" autocomplete="off" readonly>
                             </div>
                         </div>
-                        <div class="col-12 col-sm-6 col-lg-3 filter_person">
+                        <div class="cash-filter-item filter_person">
                             <label class="form-label" for="filter_staff_id">Staff</label>
                             <select class="form-select" id="filter_staff_id"></select>
                         </div>
-                        <div class="col-12 col-sm-6 col-lg-2 d-flex align-items-end">
-                            <a href="javascript:void(0);" class="btn btn-outline-secondary btn-clear w-100">
+                        <div class="cash-filter-item">
+                            <label class="form-label" for="filter_status">Status</label>
+                            <select class="form-select" id="filter_status">
+                                <option value="">Semua Status</option>
+                                <option value="1">Sedang Diajukan</option>
+                                <option value="2">Diterima</option>
+                                <option value="3">Ditolak</option>
+                            </select>
+                        </div>
+                        <div class="cash-filter-clear">
+                            <a href="javascript:void(0);" class="btn btn-outline-secondary btn-clear">
                                 <i class="fe fe-rotate-ccw" aria-hidden="true"></i>
                                 <span>Clear</span>
                             </a>

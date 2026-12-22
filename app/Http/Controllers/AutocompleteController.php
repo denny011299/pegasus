@@ -543,6 +543,7 @@ class AutocompleteController extends Controller
         $p = new Staff();
         $data_city = $p->getStaff([
             "staff_name" => $keyword,
+            "staff_id" => $req->staff_id ?? null,
             "role_name" => "sales"
         ]);
 

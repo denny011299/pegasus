@@ -300,7 +300,7 @@
     }
 
     function getCashExtraParams() {
-        var extra = { dates: dates };
+        var extra = { dates: dates, status: $('#filter_status').val() || '' };
         if (type === 'admin') {
             extra.staff_id = $('#filter_staff_id').val();
             if (cashPendingDeepLink && cashPendingDeepLink.type === 'admin') {
@@ -790,37 +790,77 @@
         }
     })
 
-    $(document).on('change', '#customer_id_armada', function(){
-        var jenis = $('#jenis_input_armada').val();
-        // Pengembalian Dana Langsung + Manajemen Saldo (Setor Bank): isi nominal dari saldo terkini.
-        if (mode == 1 && (jenis == "saldo" || jenis == "manajemen_saldo")){
-            var customerId = $(this).val();
-            if (customerId){
-                // GitHub #130 (item 37): jangan pakai select2("data") di sini — kalau opsi ini
-                // dibuat dari data cache filter halaman (lihat pemanggilan .btn-add-armada di
-                // atas), customer_saldo-nya bisa basi (mis. sudah berubah + gara-gara aktivitas
-                // "Uang Masuk Customer" yang baru saja di-ACC), jadi default nominal pengembalian
-                // salah tanda (minus padahal seharusnya plus). Ambil ulang dari server.
-                $.ajax({
-                    url: '/autocompleteCustomer',
-                    method: 'post',
-                    data: { customer_id: customerId, _token: token },
-                    success: function (res) {
-                        var rows = (res && res.data) ? res.data : [];
-                        var fresh = rows.find(function (r) { return String(r.customer_id) == String(customerId); }) || rows[0];
-                        var saldo = fresh ? fresh.customer_saldo : 0;
-                        $('#oc_nominal_armada').val(formatRupiahMinus(saldo)).attr('disabled', false);
-                    },
-                    error: function () {
-                        // fallback ke data lama daripada mengosongkan field kalau request gagal
-                        var temp = $('#customer_id_armada').select2("data")[0];
-                        $('#oc_nominal_armada').val(formatRupiahMinus(temp.customer_saldo)).attr('disabled', false);
-                    }
-                });
-            } else {
-                $('#oc_nominal_armada').val("").attr('disabled', false);
-            }
+    function autocompleteRows(res) {
+        if (typeof res === 'string') {
+            try { res = JSON.parse(res); } catch (e) { return []; }
         }
+        return (res && res.data) ? res.data : [];
+    }
+
+    function fillNominalFromSaldo($input, saldo, onlyPositive) {
+        var n = parseInt(saldo, 10);
+        if (isNaN(n)) n = 0;
+        if (onlyPositive && n <= 0) {
+            $input.val('').attr('disabled', false);
+            return;
+        }
+        $input.val(formatRupiahMinus(n)).attr('disabled', false);
+    }
+
+    function fillArmadaNominalFromSaldo() {
+        var jenis = $('#jenis_input_armada').val();
+        if (mode != 1 || (jenis != 'saldo' && jenis != 'manajemen_saldo')) return;
+        var customerId = $('#customer_id_armada').val();
+        if (!customerId) {
+            $('#oc_nominal_armada').val('').attr('disabled', false);
+            return;
+        }
+        // Saldo diambil ulang: cache Select2 filter bisa basi. Respons autocomplete berupa teks JSON.
+        $.ajax({
+            url: '/autocompleteCustomer',
+            method: 'post',
+            dataType: 'json',
+            data: { customer_id: customerId, _token: token },
+            success: function (res) {
+                var rows = autocompleteRows(res);
+                var fresh = rows.find(function (r) { return String(r.customer_id) == String(customerId); }) || rows[0];
+                fillNominalFromSaldo($('#oc_nominal_armada'), fresh ? fresh.customer_saldo : 0, jenis == 'manajemen_saldo');
+            },
+            error: function () {
+                var temp = ($('#customer_id_armada').select2('data') || [])[0] || {};
+                fillNominalFromSaldo($('#oc_nominal_armada'), temp.customer_saldo, jenis == 'manajemen_saldo');
+            }
+        });
+    }
+
+    function fillSalesNominalFromSaldo() {
+        if (mode != 1 || $('#jenis_input_sales').val() != 'saldo') return;
+        var aksi = String($('#aksi_sales').val() || '');
+        if (aksi != '2' && aksi != '3') return;
+        var staffId = $('#staff_id_sales').val();
+        if (!staffId) {
+            $('#oc_nominal_sales').val('').attr('disabled', false);
+            return;
+        }
+        $.ajax({
+            url: '/autocompleteStaffSales',
+            method: 'post',
+            dataType: 'json',
+            data: { staff_id: staffId, _token: token },
+            success: function (res) {
+                var rows = autocompleteRows(res);
+                var fresh = rows.find(function (r) { return String(r.staff_id) == String(staffId); }) || rows[0];
+                fillNominalFromSaldo($('#oc_nominal_sales'), fresh ? fresh.staff_saldo : 0, aksi == '2');
+            },
+            error: function () {
+                var temp = ($('#staff_id_sales').select2('data') || [])[0] || {};
+                fillNominalFromSaldo($('#oc_nominal_sales'), temp.staff_saldo, aksi == '2');
+            }
+        });
+    }
+
+    $(document).on('change', '#customer_id_armada', function(){
+        fillArmadaNominalFromSaldo();
     })
 
     $(document).on('change', '#bank_account_armada, #oc_date_armada', function () {
@@ -850,14 +890,9 @@
                 $('.banks').hide();
                 $('#oc_notes_sales').val("").attr('disabled', false);
             }
-            if ($(this).val() == 3 && $('#staff_id_sales').val()){
-                var temp = $('#staff_id_sales').select2("data")[0];
-                $('#oc_nominal_sales').val(formatRupiahMinus(temp.staff_saldo)).attr('disabled', false);
-            } else if ($(this).val() == 2 && $('#staff_id_sales').val()){
-                var temp = $('#staff_id_sales').select2("data")[0];
-                $('#oc_nominal_sales').val(formatRupiahMinus(temp.staff_saldo)).attr('disabled', false);
+            if (($(this).val() == 2 || $(this).val() == 3) && $('#staff_id_sales').val()){
+                fillSalesNominalFromSaldo();
             } else {
-                console.log("masuk")
                 $('#oc_nominal_sales').val("").attr('disabled', false);
             }
         }
@@ -876,7 +911,7 @@
     // Khusus untuk saldo di dompet Sales
     $(document).on('change', '#staff_id_sales', function(){
         if ($('#jenis_input_sales').val() == "saldo" && $('#aksi_sales').val() >= 2){
-            $('#aksi_sales').trigger('change');
+            fillSalesNominalFromSaldo();
         }
     })
 
@@ -3326,13 +3361,65 @@
         });
         $dr.val('');
     }
+    function formatOpCashStatusOption(opt) {
+        if (!opt.id && opt.id !== '') return opt.text;
+        var dotCls = opt.id === '1'
+            ? 'cash-st-dot--wait'
+            : (opt.id === '2' ? 'cash-st-dot--done' : (opt.id === '3' ? 'cash-st-dot--rej' : 'cash-st-dot--all'));
+        return $('<span class="cash-st-opt"><span class="cash-st-dot ' + dotCls + '"></span><span></span></span>')
+            .find('span:last').text(opt.text).end();
+    }
+
+    function initOpCashStatusFilter() {
+        var $st = $('#filter_status');
+        if (!$st.length || typeof $st.select2 !== 'function') return;
+        if ($st.hasClass('select2-hidden-accessible')) $st.select2('destroy');
+        $st.select2({
+            width: '100%',
+            minimumResultsForSearch: Infinity,
+            dropdownCssClass: 'cash-status-dd',
+            templateResult: formatOpCashStatusOption,
+            templateSelection: formatOpCashStatusOption,
+        });
+    }
+
+    function formatOpCashTypeOption(opt) {
+        if (!opt.id) return opt.text;
+        var map = {
+            admin:  { ic: 'fe-briefcase',  cls: 'cash-type-ic--admin' },
+            gudang: { ic: 'fe-home',       cls: 'cash-type-ic--gudang' },
+            armada: { ic: 'fe-truck',      cls: 'cash-type-ic--armada' },
+            sales:  { ic: 'fe-user-check', cls: 'cash-type-ic--sales' },
+        };
+        var cfg = map[opt.id];
+        if (!cfg) return opt.text;
+        return $('<span class="cash-st-opt"><i class="fe ' + cfg.ic + ' cash-type-ic ' + cfg.cls + '"></i><span></span></span>')
+            .find('span:last').text(opt.text).end();
+    }
+
+    function initOpCashTypeFilter() {
+        var $ct = $('#cashType');
+        if (!$ct.length || typeof $ct.select2 !== 'function') return;
+        if ($ct.hasClass('select2-hidden-accessible')) $ct.select2('destroy');
+        $ct.select2({
+            width: '100%',
+            minimumResultsForSearch: Infinity,
+            dropdownCssClass: 'cash-status-dd',
+            templateResult: formatOpCashTypeOption,
+            templateSelection: formatOpCashTypeOption,
+        });
+    }
+
     $(function () {
         initCashDateRangePicker();
+        initOpCashTypeFilter();
+        initOpCashStatusFilter();
     });
 
     $(document).on('click', '.btn-clear', function(){
         dates = null;
         $('#filter_date_range').val('');
+        $('#filter_status').val('').trigger('change.select2');
         $('#filter_staff_id').empty();
         $('#filter_customer_id').empty();
         $('#filter_sales_id').empty();
@@ -3344,4 +3431,7 @@
     $(document).on('change', '#filter_staff_id', function(){
         if (type=="admin") refreshCashAdmin();
         else if (type=="gudang") refreshCashGudang();
+    })
+    $(document).on('change', '#filter_status', function(){
+        refreshCashTable();
     })

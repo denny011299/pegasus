@@ -16,6 +16,7 @@ class CashBesarDataTable
             'cash_id' => null,
             'cash_date' => null,
             'dates' => null,
+            'status' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -32,6 +33,7 @@ class CashBesarDataTable
             $base->where('cash_date', '=', $data['cash_date']);
         }
         self::applyDateFilter($base, $data['dates']);
+        self::applyStatusFilter($base, $data['status']);
 
         $recordsTotal = Cash::where('status', '>=', 1)->where('status', '<', 3)->count();
         $filtered = clone $base;
@@ -57,6 +59,19 @@ class CashBesarDataTable
             'data' => $rows->map(fn ($row) => CashBesarPresenter::row($row, $user))->values()->all(),
             'meta' => $footer,
         ];
+    }
+
+    /** Hanya menyempitkan status yang sudah tampil (1 atau 2). Kosong = query lama. */
+    private static function applyStatusFilter(Builder $query, $status): void
+    {
+        if ($status === null || $status === '') {
+            return;
+        }
+        $status = (int) $status;
+        if ($status !== 1 && $status !== 2) {
+            return;
+        }
+        $query->where('status', $status);
     }
 
     private static function applyDateFilter(Builder $query, $dates): void

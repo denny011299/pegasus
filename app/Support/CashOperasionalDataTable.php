@@ -27,6 +27,7 @@ class CashOperasionalDataTable
             'cash_id' => null,
             'ca_id' => null,
             'dates' => null,
+            'status' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -41,6 +42,7 @@ class CashOperasionalDataTable
             $base->where('ca_id', '=', $data['ca_id']);
         }
         self::applyDateFilter($base, 'ca_date', $data['dates']);
+        self::applyStatusFilter($base, $data['status']);
 
         $recordsTotal = CashAdmin::where('status', '>=', 1)->count();
         $filtered = clone $base;
@@ -75,6 +77,7 @@ class CashOperasionalDataTable
             'staff_id' => null,
             'cg_id' => null,
             'dates' => null,
+            'status' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -86,6 +89,7 @@ class CashOperasionalDataTable
             $base->where('cg_id', '=', $data['cg_id']);
         }
         self::applyDateFilter($base, 'cg_date', $data['dates']);
+        self::applyStatusFilter($base, $data['status']);
 
         $recordsTotal = CashGudang::where('status', '>=', 1)->count();
         $filtered = clone $base;
@@ -123,6 +127,7 @@ class CashOperasionalDataTable
             'dates' => null,
             'ref_payment_number' => null,
             'ref_shipment' => null,
+            'status' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -152,6 +157,7 @@ class CashOperasionalDataTable
             });
         }
         self::applyDateFilter($base, 'cr_date', $data['dates']);
+        self::applyStatusFilter($base, $data['status']);
 
         $recordsTotal = CashArmada::where('status', '>=', 1)->count();
         $filtered = clone $base;
@@ -195,6 +201,7 @@ class CashOperasionalDataTable
             'cs_id' => null,
             'dates' => null,
             'ref_payment_number' => null,
+            'status' => null,
         ], $data);
 
         $dt = DataTableParams::from($data);
@@ -214,6 +221,7 @@ class CashOperasionalDataTable
             $base->where('ref_payment_number', 'like', '%' . $refPayment . '%');
         }
         self::applyDateFilter($base, 'cs_date', $data['dates']);
+        self::applyStatusFilter($base, $data['status']);
 
         $recordsTotal = CashSales::where('status', '>=', 1)->count();
         $filtered = clone $base;
@@ -254,6 +262,19 @@ class CashOperasionalDataTable
         if ($staffId) {
             $query->where($column, '=', $staffId);
         }
+    }
+
+    /** Kosong = query lama (status >= 1). Hanya 1/2/3 yang menyempitkan. */
+    private static function applyStatusFilter(Builder $query, $status): void
+    {
+        if ($status === null || $status === '') {
+            return;
+        }
+        $status = (int) $status;
+        if ($status !== 1 && $status !== 2 && $status !== 3) {
+            return;
+        }
+        $query->where('status', $status);
     }
 
     private static function applyDateFilter(Builder $query, string $column, $dates): void

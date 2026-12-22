@@ -176,7 +176,7 @@
                 <div class="card mb-3" id="dms-review-card">
                     <div class="card-body">
                         <h5 class="mb-0">Perlu dicek</h5>
-                        <div class="dms-note mb-2">Nama mirip atau bentrok. Hubungkan setelah dicek, atau tandai tidak ada.</div>
+                        <div class="dms-note mb-2">Nama mirip atau SKU dicek ulang. Kalau ref PMO yang sudah ada beda, baris tetap muncul untuk dipastikan.</div>
                         <div class="table-responsive dms-gap-table">
                             <table class="table table-sm mb-0">
                                 <thead><tr><th>Produk PMO</th><th>Catatan</th><th>Kandidat IPM</th><th>Aksi</th></tr></thead>

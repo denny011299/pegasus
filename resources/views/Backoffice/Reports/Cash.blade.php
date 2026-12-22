@@ -1,7 +1,282 @@
 <?php $page = 'cash'; ?>
 @extends('layout.mainlayout')
 @section('custom_css')
+    <link rel="stylesheet" href="{{ asset('assets/plugins/daterangepicker/daterangepicker.css') }}">
     <style>
+        .daterangepicker {
+            z-index: 1060 !important;
+        }
+
+        .cash-filter-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .cash-filter-card .card-body {
+            padding: 16px 20px;
+        }
+
+        .cash-filter-card .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .cash-filter-card .form-select,
+        .cash-filter-card .form-control {
+            height: 42px;
+            font-size: 13px;
+            border-color: #cbd5e1;
+            border-radius: 8px;
+        }
+
+        .cash-filter-card .form-select:focus,
+        .cash-filter-card .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        /* Polished Select2 Dropdown for Status Filter */
+        .cash-filter-card .select2-container {
+            width: 100% !important;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single {
+            height: 42px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            background-color: #ffffff !important;
+            display: flex;
+            align-items: center;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single:hover {
+            border-color: #94a3b8 !important;
+        }
+        .cash-filter-card .select2-container--default.select2-container--open .select2-selection--single,
+        .cash-filter-card .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 40px !important;
+            padding-left: 12px !important;
+            padding-right: 32px !important;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 40px !important;
+            right: 8px !important;
+        }
+        .select2-dropdown.cash-status-dd {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18) !important;
+            padding: 5px !important;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option {
+            padding: 8px 10px !important;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option:last-child { margin-bottom: 0; }
+        .select2-dropdown.cash-status-dd .select2-results__option--highlighted[aria-selected] {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option[aria-selected="true"] {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: 600;
+        }
+        .cash-st-opt {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cash-st-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .cash-st-dot--all  { background: #94a3b8; }
+        .cash-st-dot--wait { background: #f59e0b; }
+        .cash-st-dot--done { background: #10b981; }
+
+        /* ═══ Unified Table Shell + Toolbar (Selaras Kas Operasional) ═══ */
+        .cash-table-shell {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .cash-table-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 16px;
+            padding: 16px 24px;
+            background: #ffffff;
+        }
+        .cash-table-search {
+            flex: 1 1 240px;
+            max-width: 300px;
+            min-width: 0;
+            min-height: 38px;
+        }
+        #tableCash_wrapper > .dataTables_filter {
+            display: none !important;
+        }
+        .cash-table-search .dataTables_filter {
+            margin: 0 !important;
+            padding: 0 !important;
+            float: none !important;
+            text-align: left !important;
+            width: 100%;
+        }
+        .cash-table-search .dataTables_filter label {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin: 0 !important;
+            font-size: 0;
+        }
+        .cash-table-search .dataTables_filter label i.fa-search {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .cash-table-search .dataTables_filter input[type="search"] {
+            width: 100% !important;
+            height: 38px;
+            margin: 0 !important;
+            padding: 6px 16px 6px 38px !important;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .cash-table-search .dataTables_filter input[type="search"]:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .cash-table-toolbar .total-summary {
+            margin-left: auto;
+            flex: 0 1 auto;
+            max-width: 100%;
+        }
+        .cash-table-toolbar .info_card {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+        .cash-table-toolbar .info_card .cash-summary-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #eff6ff;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .cash-table-toolbar .info_card .cash-summary-label {
+            color: #475569;
+            font-weight: 600;
+        }
+        .cash-table-toolbar .info_card .cash-summary-value {
+            color: #0f172a;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 767.98px) {
+            .cash-table-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: 14px 16px;
+            }
+            .cash-table-search {
+                max-width: 100%;
+                width: 100%;
+                flex: 1 1 auto;
+            }
+            .cash-table-toolbar .total-summary {
+                margin-left: 0;
+                width: 100%;
+            }
+            .cash-table-toolbar .info_card {
+                width: 100%;
+                justify-content: space-between;
+                white-space: normal;
+            }
+        }
+
+        .cash-date-wrap {
+            position: relative;
+        }
+
+        .cash-date-wrap .cash-date-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .cash-date-wrap #filter_date_range {
+            padding-left: 36px;
+            background-color: #ffffff;
+            cursor: pointer;
+        }
+
+        .cash-filter-card .btn-clear {
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
         .child-wrapper {
             margin-left: 60px; 
             max-width: 80%;
@@ -75,6 +350,21 @@
             min-height: 280px;
         }
 
+        #tableCash-wrap .dt-skeleton-head,
+        #tableCash-wrap .dt-skeleton-row {
+            gap: 12px;
+            grid-template-columns: 4% 9% 14% 18% 12% 12% 12% 8% 8% 8% 5%;
+        }
+
+        #tableCash-wrap .dt-skeleton-head {
+            padding: 16px 24px;
+            border-radius: 0;
+        }
+
+        #tableCash-wrap .dt-skeleton-body {
+            padding: 0 24px 8px;
+        }
+
         #tableCash-wrap:not(.is-loading) .dataTables_processing {
             display: none !important;
         }
@@ -102,34 +392,51 @@
             @endcomponent
             <!-- /Page Header -->
 
-            <!-- Search Filter -->
-            @component('components.search-filter')
-            @endcomponent
-            <!-- /Search Filter -->
+            <div class="card cash-filter-card mb-3">
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-sm-6 col-lg-5">
+                            <label class="form-label" for="filter_date_range">Rentang Tanggal</label>
+                            <div class="cash-date-wrap">
+                                <i class="fe fe-calendar cash-date-icon" aria-hidden="true"></i>
+                                <input type="text" id="filter_date_range" class="form-control" placeholder="Pilih rentang tanggal" autocomplete="off" readonly>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-4">
+                            <label class="form-label" for="filter_status">Status</label>
+                            <select class="form-select" id="filter_status">
+                                <option value="">Semua Status</option>
+                                <option value="1">Menunggu Konfirmasi</option>
+                                <option value="2">Diterima</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-lg-3 d-flex align-items-end">
+                            <a href="javascript:void(0);" class="btn btn-outline-secondary btn-clear w-100">
+                                <i class="fe fe-rotate-ccw" aria-hidden="true"></i>
+                                <span>Clear</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Table -->
             <div class="row">
                 <div class="col-sm-12">
-                    <div class=" card-table">
+                    <div class="card-table">
                         <div class="card-body">
-                            <div class="row total mt-1 justify-content-end">
-                                <div class="col-12 col-md-4">
-                                    <div class="card p-3 shadow-sm">
-                                        <div class="row g-2">
-                                            <div class="col-12 ps-3">
-                                                <div class="d-flex align-items-center">
-                                                    <i class="fe fe-dollar-sign me-2 text-primary"></i>
-                                                    <div class="lh-1">
-                                                        <small class="text-muted fw-bold d-block mb-1" style="font-size: 0.7rem;">Total Kas</small>
-                                                        <span class="fw-bold text-nowrap" id="totalAll">Rp 0</span>
-                                                    </div>
-                                                </div>
-                                            </div>
+                            <div class="cash-table-shell">
+                                <div class="cash-table-toolbar">
+                                    <div id="tableSearch" class="cash-table-search"></div>
+                                    <div class="total-summary">
+                                        <div class="info_card">
+                                            <span class="cash-summary-icon"><i class="fe fe-dollar-sign"></i></span>
+                                            <span class="cash-summary-label">Total Kas :</span>
+                                            <span class="cash-summary-value" id="totalAll">Rp 0</span>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="table-responsive position-relative dt-pending" id="tableCash-wrap">
+                                <div class="table-responsive position-relative dt-pending" id="tableCash-wrap">
                                 <div class="dt-skeleton" aria-hidden="true">
                                     <div class="dt-skeleton-head" style="grid-template-columns: 4% 9% 14% 18% 12% 12% 12% 8% 8% 8% 5%;">
                                         <span style="width:30%"></span>
@@ -198,6 +505,7 @@
                                         </tr>
                                     </tfoot>
                                 </table>
+                            </div>
                             </div>
                         </div>
                     </div>

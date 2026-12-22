@@ -1121,7 +1121,7 @@
                         <h5 class="dms-card-title">
                             <span class="dms-step-num">2</span> Perlu Dicek
                         </h5>
-                        <div class="dms-note">Pilih varian IPM yang cocok, atau tandai tidak ada untuk dilanjutkan ke tahap 3.</div>
+                        <div class="dms-note">Nama mirip atau SKU dicek ulang. Kalau ref PMO yang sudah ada beda, baris tetap muncul untuk dipastikan. Pilih varian yang benar, atau tandai tidak ada.</div>
                     </div>
                     <div class="dms-toolbar-group">
                         <span class="dms-count-chip" id="dms-review-progress">0 / 0 selesai</span>

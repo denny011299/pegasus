@@ -19,8 +19,9 @@
 
     function pendingReview() {
         var absent = storedMap('dmsAbsent');
+        var kept = storedMap('dmsKept');
         return (catalog && catalog.review_pmo || []).filter(function (row) {
-            return !absent[row.id];
+            return !absent[row.id] && !kept[row.id];
         });
     }
 
@@ -484,10 +485,14 @@
         var vari = String(c.variant_name || c.product_name || '-').trim() || '-';
         var isOff = Number(c.variant_status) !== 1;
         var sku = String(c.sku || '').trim();
+        var ref = String(c.current_ref || '').trim();
         return '<div class="dms-vpick-prod">' + esc(prod) + '</div>' +
             '<div class="dms-vpick-var-row">' +
                 '<span class="dms-vpick-var">' + esc(vari) + '</span>' +
                 (sku ? '<span class="dms-vpick-sku">' + esc(sku) + '</span>' : '') +
+                (ref ? '<span class="dms-vpick-sku">Ref ' + esc(ref) + '</span>' : '') +
+                (c.remap ? '<span class="dms-tag dms-tag--similar">Ref beda</span>' : '') +
+                (c.match === 'current' ? '<span class="dms-tag dms-tag--exact">Ref sekarang</span>' : '') +
                 (isOff ? '<span class="dms-tag dms-tag--off">Nonaktif</span>' : '') +
             '</div>';
     }
@@ -564,7 +569,7 @@
         pendingReview().forEach(function (row) {
             if (reviewPick[row.id] || absentIds[row.id]) return;
             var id = String(row.suggested_variant_id || '');
-            if (!id || used[id] === 'clash') return;
+            if (!id || used[id] === 'clash' || row.remap) return;
             reviewPick[row.id] = id;
         });
     }
@@ -581,12 +586,18 @@
             var action = row.create_locked
                 ? '<span class="dms-note">Wajib pilih varian</span>'
                 : '<label class="dms-check-pill"><input type="checkbox" class="form-check-input dms-absent" data-pmo="' + esc(row.id) + '"' + (absentIds[row.id] ? ' checked' : '') + '><span>Tidak ada</span></label>';
+            var picked = reviewCandById(row, reviewPick[row.id]);
+            var refNote = picked && picked.current_ref
+                ? '<div class="dms-prod-sub text-warning">Ref sekarang ' + esc(picked.current_ref) + '</div>'
+                : '';
             var isDoneRow = !!(reviewPick[row.id] || (!row.create_locked && absentIds[row.id]));
             html += '<tr class="' + (isDoneRow ? 'dms-map-filled' : '') + '">' +
-                '<td><div class="dms-prod-title">' + esc(row.name || '-') + '</div><div class="dms-prod-sub">ID ' + esc(row.id) + '</div></td>' +
+                '<td><div class="dms-prod-title">' + esc(row.name || '-') + '</div><div class="dms-prod-sub">ID ' + esc(row.id) + '</div>' +
+                (row.remap ? '<div class="dms-match-tags mt-1"><span class="dms-tag dms-tag--similar">Ref beda</span></div>' : '') +
+                '</td>' +
                 '<td>' + skuChip(row.sku, true) + '</td>' +
                 '<td><div class="dms-prod-sub m-0">' + esc(row.note || '-') + '</div></td>' +
-                '<td>' + vpickTriggerHtml(row, reviewPick[row.id]) + '</td>' +
+                '<td>' + vpickTriggerHtml(row, reviewPick[row.id]) + refNote + '</td>' +
                 '<td>' + action + '</td>' +
                 '</tr>';
         });
@@ -732,7 +743,37 @@
             usedPmo[match.pmo_product_id] = true;
             rows.push({ from_variant_id: ipmId, pmo_product_id: String(match.pmo_product_id) });
         });
+        rows = releaseHeldRefs(rows);
         return { rows: rows, missing: missing, clash: clash };
+    }
+
+    function heldVariantIds(pmoId) {
+        var ids = [];
+        (catalog && catalog.ipm_products || []).forEach(function (product) {
+            (product.variants || []).forEach(function (variant) {
+                if (String(variant.ref_product_id || '') === String(pmoId)) ids.push(parseInt(variant.variant_id, 10));
+            });
+        });
+        return ids;
+    }
+
+    function releaseHeldRefs(rows) {
+        var moving = {};
+        var seen = {};
+        rows.forEach(function (row) {
+            seen[row.from_variant_id] = true;
+            if (row.pmo_product_id) moving[row.from_variant_id] = String(row.pmo_product_id);
+        });
+        var extra = [];
+        rows.forEach(function (row) {
+            if (!row.pmo_product_id) return;
+            heldVariantIds(row.pmo_product_id).forEach(function (variantId) {
+                if (!variantId || variantId === row.from_variant_id || seen[variantId] || moving[variantId]) return;
+                seen[variantId] = true;
+                extra.push({ from_variant_id: variantId, unlink: true });
+            });
+        });
+        return extra.concat(rows);
     }
 
     function askSaveExact() {
@@ -771,7 +812,8 @@
         }).done(function (res) {
             $('#modalKonfirmasi').modal('hide');
             if (res.status === 1) {
-                notifikasi('success', 'Tersimpan', picked.rows.length + ' produk nama sama sudah terhubung.');
+                var linked = picked.rows.filter(function (row) { return !row.unlink; }).length;
+                notifikasi('success', 'Tersimpan', linked + ' produk nama sama sudah terhubung.');
                 loadCatalog();
                 return;
             }
@@ -964,9 +1006,21 @@
         var rows = [];
         Object.keys(reviewPick).forEach(function (pmoId) {
             var variantId = parseInt(reviewPick[pmoId], 10);
-            if (variantId) rows.push({ from_variant_id: variantId, pmo_product_id: String(pmoId) });
+            if (!variantId) return;
+            var cand = reviewCandById(reviewRowById(pmoId), variantId);
+            if (cand && String(cand.current_ref || '') === String(pmoId)) return;
+            rows.push({ from_variant_id: variantId, pmo_product_id: String(pmoId) });
         });
-        return rows;
+        return releaseHeldRefs(rows);
+    }
+
+    function reviewConfirmCount() {
+        var n = 0;
+        Object.keys(reviewPick).forEach(function (pmoId) {
+            var cand = reviewCandById(reviewRowById(pmoId), reviewPick[pmoId]);
+            if (cand && String(cand.current_ref || '') === String(pmoId)) n++;
+        });
+        return n;
     }
 
     function askSaveReview() {
@@ -980,10 +1034,11 @@
             notifikasi('warning', 'Perlu dicek', 'Selesaikan semua baris dulu. Pilih varian IPM, atau tandai tidak ada.');
             return;
         }
-        var links = reviewMappings().length;
+        var links = reviewMappings().filter(function (row) { return !row.unlink; }).length;
+        var kept = reviewConfirmCount();
         var absent = pendingReview().filter(function (row) { return absentIds[row.id]; }).length;
         showModalKonfirmasi(
-            'Simpan perlu dicek? ' + links + ' dihubungkan dan langsung tersinkron. ' + absent + ' ditandai tidak ada dan masuk tahap Belum ada di IPM.',
+            'Simpan perlu dicek? ' + links + ' dihubungkan dan langsung tersinkron. ' + kept + ' ref yang sudah benar dibiarkan. ' + absent + ' ditandai tidak ada dan masuk tahap Belum ada di IPM.',
             'dms-review-save-ok',
             false,
             'Simpan'
@@ -998,11 +1053,19 @@
             if (absentIds[row.id] && !reviewPick[row.id]) absent[row.id] = true;
         });
         var maps = reviewMappings();
+        var kept = storedMap('dmsKept');
+        Object.keys(reviewPick).forEach(function (pmoId) {
+            var cand = reviewCandById(reviewRowById(pmoId), reviewPick[pmoId]);
+            if (cand && String(cand.current_ref || '') === String(pmoId)) kept[pmoId] = true;
+        });
         if (!maps.length) {
             saveStoredMap('dmsAbsent', absent);
+            saveStoredMap('dmsKept', kept);
             $('#modalKonfirmasi').modal('hide');
             ResetLoadingButton($btn, 'Simpan');
-            notifikasi('success', 'Tersimpan', 'Baris yang ditandai tidak ada masuk tahap Belum ada di IPM.');
+            notifikasi('success', 'Tersimpan', reviewConfirmCount()
+                ? 'Ref yang sudah benar dibiarkan. Baris tidak ada masuk tahap Belum ada di IPM.'
+                : 'Baris yang ditandai tidak ada masuk tahap Belum ada di IPM.');
             loadCatalog();
             return;
         }
@@ -1016,7 +1079,9 @@
             $('#modalKonfirmasi').modal('hide');
             if (res.status === 1) {
                 saveStoredMap('dmsAbsent', absent);
-                notifikasi('success', 'Tersimpan', maps.length + ' produk perlu dicek sudah terhubung.');
+                saveStoredMap('dmsKept', kept);
+                var linked = maps.filter(function (row) { return !row.unlink; }).length;
+                notifikasi('success', 'Tersimpan', linked + ' produk perlu dicek sudah terhubung.');
                 loadCatalog();
                 return;
             }

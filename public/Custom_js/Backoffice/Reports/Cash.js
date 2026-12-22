@@ -92,6 +92,10 @@
 
     function beginCashTableLoad() {
         var $wrap = $('#tableCash-wrap');
+        if (!cashTableReady) {
+            $wrap.removeClass('dt-ready is-loading').addClass('dt-pending');
+            return;
+        }
         $wrap.removeClass('dt-pending').addClass('dt-ready');
         setCashTableLoading(true);
     }
@@ -108,7 +112,10 @@
     }
 
     function getCashExtraParams() {
-        return { dates: dates };
+        return {
+            dates: dates,
+            status: $('#filter_status').val() || '',
+        };
     }
 
     function applyCashBesarMeta(json) {
@@ -230,9 +237,12 @@
                 cashBesarAjax(data, callback);
             },
             initComplete: function () {
-                $('.dataTables_filter').appendTo('#tableSearch');
-                $('.dataTables_filter').appendTo('.search-input');
-                $('.dataTables_filter label').prepend('<i class="fa fa-search"></i> ');
+                var $filter = $('#tableCash_filter');
+                if ($filter.length) {
+                    $filter.find('label i.fa-search').remove();
+                    $filter.find('label').prepend('<i class="fa fa-search"></i> ');
+                    $('#tableSearch').empty().append($filter);
+                }
                 hideCashSkeleton();
             },
             drawCallback: function () {
@@ -952,26 +962,91 @@
         });
     })
 
-    $(document).on('change', '#start_date', function(){
-        dates = [];
-        var start = $('#start_date').val();
-        var end = $('#end_date').val();
-        dates.push(start);
-        dates.push(end);
+    function initCashDateRangePicker() {
+        var $dr = $('#filter_date_range');
+        if (!$dr.length || typeof $dr.daterangepicker !== 'function' || typeof moment !== 'function') return;
+        $dr.daterangepicker(
+            {
+                autoUpdateInput: false,
+                alwaysShowCalendars: true,
+                showDropdowns: true,
+                locale: {
+                    format: 'DD-MM-YYYY',
+                    separator: ' — ',
+                    applyLabel: 'Terapkan',
+                    cancelLabel: 'Hapus',
+                    fromLabel: 'Dari',
+                    toLabel: 'Sampai',
+                    customRangeLabel: 'Kustom',
+                    daysOfWeek: ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'],
+                    monthNames: [
+                        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+                    ],
+                    firstDay: 1,
+                },
+                ranges: {
+                    'Hari Ini': [moment(), moment()],
+                    Kemarin: [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                    '7 Hari Terakhir': [moment().subtract(6, 'days'), moment()],
+                    '30 Hari Terakhir': [moment().subtract(29, 'days'), moment()],
+                    'Bulan Ini': [moment().startOf('month'), moment().endOf('month')],
+                    'Bulan Lalu': [
+                        moment().subtract(1, 'month').startOf('month'),
+                        moment().subtract(1, 'month').endOf('month'),
+                    ],
+                },
+            },
+            function (startDate, endDate) {
+                dates = [startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD')];
+            }
+        );
+        $dr.on('apply.daterangepicker', function (ev, picker) {
+            $(this).val(picker.startDate.format('DD-MM-YYYY') + ' — ' + picker.endDate.format('DD-MM-YYYY'));
+            dates = [picker.startDate.format('YYYY-MM-DD'), picker.endDate.format('YYYY-MM-DD')];
+            refreshCash();
+        });
+        $dr.on('cancel.daterangepicker', function () {
+            $(this).val('');
+            dates = null;
+            refreshCash();
+        });
+        $dr.val('');
+    }
+    function formatCashStatusOption(opt) {
+        if (!opt.id && opt.id !== '') return opt.text;
+        var dotCls = opt.id === '1'
+            ? 'cash-st-dot--wait'
+            : (opt.id === '2' ? 'cash-st-dot--done' : 'cash-st-dot--all');
+        return $('<span class="cash-st-opt"><span class="cash-st-dot ' + dotCls + '"></span><span></span></span>')
+            .find('span:last').text(opt.text).end();
+    }
+
+    function initCashStatusFilter() {
+        var $st = $('#filter_status');
+        if (!$st.length || typeof $st.select2 !== 'function') return;
+        if ($st.hasClass('select2-hidden-accessible')) $st.select2('destroy');
+        $st.select2({
+            width: '100%',
+            minimumResultsForSearch: Infinity,
+            dropdownCssClass: 'cash-status-dd',
+            templateResult: formatCashStatusOption,
+            templateSelection: formatCashStatusOption,
+        });
+    }
+
+    $(function () {
+        initCashDateRangePicker();
+        initCashStatusFilter();
+    });
+
+    $(document).on('change', '#filter_status', function () {
         refreshCash();
-    })
-    $(document).on('change', '#end_date', function(){
-        dates = [];
-        var start = $('#start_date').val();
-        var end = $('#end_date').val();
-        dates.push(start);
-        dates.push(end);
-        refreshCash();
-    })
+    });
     $(document).on('click', '.btn-clear', function(){
         dates = null;
-        $('#start_date').val("");
-        $('#end_date').val("");
+        $('#filter_date_range').val('');
+        $('#filter_status').val('').trigger('change.select2');
         refreshCash();
     })
 
