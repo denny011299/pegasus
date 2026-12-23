@@ -1259,6 +1259,13 @@ class ProductController extends Controller
         if (! $pv) {
             return 'Varian produk relasi tidak ditemukan / tidak aktif';
         }
+        $holder = Supplies::tradingLinkHolder($pvId, (int) ($data['supplies_id'] ?? 0) ?: null);
+        if ($holder) {
+            $label = $pv->product_variant_sku ?: $pv->product_variant_name;
+
+            return 'Varian produk '.$label.' sudah terhubung ke bahan Trading "'.$holder->supplies_name
+                .'". Satu varian hanya boleh untuk satu bahan Trading.';
+        }
 
         return null;
     }

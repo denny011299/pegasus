@@ -85,6 +85,21 @@ class Supplies extends Model
         return [$hasSupply, $hasTrading];
     }
 
+    /** Bahan Trading aktif lain yang sudah memakai varian produk ini (satu varian = satu bahan Trading). */
+    public static function tradingLinkHolder(int $productVariantId, ?int $exceptSuppliesId = null): ?self
+    {
+        if ($productVariantId <= 0 || ! self::hasKindColumn()) {
+            return null;
+        }
+
+        return self::where('trading_product_variant_id', $productVariantId)
+            ->where('supplies_kind', self::KIND_TRADING)
+            ->where('status', 1)
+            ->when($exceptSuppliesId, fn ($q) => $q->where('supplies_id', '!=', $exceptSuppliesId))
+            ->orderBy('supplies_id')
+            ->first(['supplies_id', 'supplies_name']);
+    }
+
     /** Tolak supplies_id trading di konteks BOM / resep produksi (bukan SO Bahan). */
     public static function rejectTradingSuppliesIds(iterable $suppliesIds): ?string
     {
