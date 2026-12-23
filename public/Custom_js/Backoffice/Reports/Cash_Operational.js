@@ -1186,14 +1186,25 @@
         noteW = Math.max(120, noteW - indentShift);
         var masukW = widths[masukIdx];
         var keluarW = widths[keluarIdx];
-        var aksiW = widths[widths.length - 1];
+
+        var aksiTd = $('#tableCash > tbody > tr > td:last-child:not([colspan])')[0];
+        var aksiW = Math.max(
+            widths[widths.length - 1],
+            aksiTd ? aksiTd.getBoundingClientRect().width : 0
+        );
+
+        var spacerW = 0;
+        for (var j = keluarIdx + 1; j < widths.length - 1; j++) spacerW += widths[j];
+        var diffAksi = aksiW - widths[widths.length - 1];
+        spacerW = Math.max(0, spacerW - diffAksi);
+
         return [
             indentW.toFixed(2) + 'px',
             tglW.toFixed(2) + 'px',
             noteW.toFixed(2) + 'px',
             masukW.toFixed(2) + 'px',
             keluarW.toFixed(2) + 'px',
-            'auto',
+            spacerW.toFixed(2) + 'px',
             aksiW.toFixed(2) + 'px',
         ];
     }
