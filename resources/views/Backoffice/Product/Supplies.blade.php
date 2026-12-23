@@ -245,8 +245,188 @@
             overflow-y: auto !important;
         }
 
+        /* ═══ Unified Table Toolbar + Segmented Kind Filter ═══ */
+        .supplies-table-shell {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .supplies-table-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 16px;
+            padding: 16px 24px;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .supplies-table-search {
+            flex: 1 1 250px;
+            max-width: 300px;
+            min-width: 0;
+            min-height: 38px;
+        }
+        #tableSupplies_wrapper > .dataTables_filter {
+            display: none !important;
+        }
+        .supplies-table-search .dataTables_filter {
+            margin: 0 !important;
+            padding: 0 !important;
+            float: none !important;
+            text-align: left !important;
+            width: 100%;
+        }
+        .supplies-table-search .dataTables_filter label {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin: 0 !important;
+            font-size: 0;
+        }
+        .supplies-table-search .dataTables_filter label .supplies-search-ic {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            width: 14px;
+            height: 14px;
+            pointer-events: none;
+            z-index: 2;
+            transition: color 0.18s ease;
+        }
+        .supplies-table-search .dataTables_filter label:focus-within .supplies-search-ic {
+            color: #2563eb;
+        }
+        .supplies-table-search .dataTables_filter input[type="search"] {
+            width: 100% !important;
+            height: 38px !important;
+            margin: 0 !important;
+            padding: 6px 16px 6px 38px !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 20px !important;
+            background-color: #f8fafc !important;
+            color: #1e293b !important;
+            font-size: 13px !important;
+            box-shadow: none !important;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+        .supplies-table-search .dataTables_filter input[type="search"]:hover {
+            border-color: #cbd5e1 !important;
+            background-color: #ffffff !important;
+        }
+        .supplies-table-search .dataTables_filter input[type="search"]:focus {
+            outline: none !important;
+            background-color: #ffffff !important;
+            border-color: #93c5fd !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
+        }
+
+        /* ═══ Pastel Capsule Navtab (Setema dengan Search Input) ═══ */
+        .supplies-kind-tabs {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px;
+            height: 38px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            margin-left: auto;
+            user-select: none;
+        }
+        .supplies-kind-slider {
+            position: absolute;
+            top: 3px;
+            left: 0;
+            height: 30px;
+            border-radius: 17px;
+            background: #e8f1ff;
+            border: 1px solid #bfdbfe;
+            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.10);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+        }
+        .supplies-kind-tabs.has-slider .supplies-kind-slider {
+            opacity: 1;
+        }
+        .supplies-kind-btn {
+            position: relative;
+            z-index: 2;
+            height: 30px;
+            padding: 0 15px;
+            border: 0;
+            border-radius: 17px;
+            background: transparent;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease;
+        }
+        .supplies-kind-btn svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.7;
+            flex-shrink: 0;
+            transition: opacity 0.18s ease;
+        }
+        .supplies-kind-btn:not(.is-active):hover {
+            color: #334155;
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .supplies-kind-btn:not(.is-active):hover svg {
+            opacity: 1;
+        }
+        .supplies-kind-btn.is-active {
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .supplies-kind-tabs:not(.has-slider) .supplies-kind-btn.is-active {
+            background: #e8f1ff;
+            border: 1px solid #bfdbfe;
+        }
+        .supplies-kind-btn.is-active svg {
+            opacity: 1;
+        }
+        #tableSupplies-wrap.table-responsive {
+            border: 0 !important;
+            border-radius: 0 !important;
+        }
+
         /* Responsive Handling */
         @media (max-width: 767.98px) {
+            .supplies-table-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 14px 16px;
+                gap: 10px;
+            }
+            .supplies-table-search {
+                max-width: 100%;
+                width: 100%;
+                flex: 1 1 auto;
+            }
+            .supplies-kind-tabs {
+                margin-left: 0;
+                width: 100%;
+            }
+            .supplies-kind-btn {
+                flex: 1 1 0;
+                padding: 0 8px;
+                text-align: center;
+            }
             /* Container pembungkus harus ada class ini di HTML */
             .table-responsive {
                 overflow-x: auto !important;
@@ -283,11 +463,28 @@
                 <div class="col-sm-12">
                     <div class=" card-table">
                         <div class="card-body">
-                            <div class="table-responsive dt-pending" id="tableSupplies-wrap">
-                                <div class="dt-skeleton" aria-hidden="true">
-                                    <div style="padding: 16px 25px;">
-                                        <span class="skel-text" style="width: 250px; height: 38px; border-radius: 20px;"></span>
+                            <div class="supplies-table-shell">
+                                <div class="supplies-table-toolbar">
+                                    <div id="suppliesTableSearch" class="supplies-table-search"></div>
+                                    <div class="supplies-kind-tabs d-none" id="supplies-kind-filter" data-active-kind="" role="tablist" aria-label="Filter jenis bahan">
+                                        <span class="supplies-kind-slider" aria-hidden="true"></span>
+                                        <input type="hidden" id="filter_supplies_kind" value="">
+                                        <button type="button" class="supplies-kind-btn is-active" data-kind="" role="tab" aria-selected="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                            <span>Semua</span>
+                                        </button>
+                                        <button type="button" class="supplies-kind-btn" data-kind="supply" role="tab" aria-selected="false">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                            <span>Bahan Mentah</span>
+                                        </button>
+                                        <button type="button" class="supplies-kind-btn" data-kind="trading" role="tab" aria-selected="false">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                                            <span>Trading</span>
+                                        </button>
                                     </div>
+                                </div>
+                                <div class="table-responsive dt-pending" id="tableSupplies-wrap">
+                                <div class="dt-skeleton" aria-hidden="true">
                                     <div class="dt-skeleton-head" style="grid-template-columns: 18% 9% 14% 18% 12% 14% 10% 10%;">
                                         <span style="width:70%"></span>
                                         <span style="width:55%"></span>
@@ -334,6 +531,7 @@
                                     </thead>
                                     <tbody></tbody>
                                 </table>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -10,6 +10,7 @@
         if (SUPPLIES_TRADING_UI) {
             $("#supplies-kind-filter").removeClass("d-none");
             $("#th-supplies-kind").removeClass("d-none");
+            requestAnimationFrame(updateSuppliesKindSlider);
         } else {
             $("#th-supplies-kind").addClass("d-none");
         }
@@ -217,14 +218,21 @@
                 },
             ],
             initComplete: function () {
-                var $filter = $(".dataTables_filter");
-                $filter.appendTo(".search-input");
-                $filter.find("label").prepend('<i class="fa fa-search"></i> ');
+                var $filter = $("#tableSupplies_filter");
+                if (!$filter.length) $filter = $(".dataTables_filter");
+                $filter.find("label i.fa-search, label .supplies-search-ic").remove();
+                $filter.find("label").prepend('<svg class="supplies-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>');
+                if ($("#suppliesTableSearch").length) {
+                    $("#suppliesTableSearch").empty().append($filter);
+                } else {
+                    $filter.appendTo(".search-input");
+                }
                 this.api().columns.adjust();
                 $("#tableSupplies-wrap")
                     .removeClass("dt-pending")
                     .addClass("dt-ready");
                 setSuppliesTableLoading(false);
+                requestAnimationFrame(updateSuppliesKindSlider);
             },
             drawCallback: function () {
                 this.api().columns.adjust();
@@ -238,12 +246,45 @@
         if (table) table.ajax.reload(null, false);
     }
 
+    function updateSuppliesKindSlider() {
+        var $tabs = $("#supplies-kind-filter");
+        if (!$tabs.length || $tabs.hasClass("d-none")) return;
+        var $active = $tabs.find(".supplies-kind-btn.is-active").first();
+        var $slider = $tabs.find(".supplies-kind-slider");
+        if (!$active.length || !$slider.length) return;
+        var btn = $active[0];
+        if (!btn.offsetWidth) return;
+        $slider.css({
+            width: btn.offsetWidth + "px",
+            transform: "translateX(" + btn.offsetLeft + "px)",
+        });
+        $tabs.addClass("has-slider");
+    }
+
+    function setSuppliesKindFilter(kind) {
+        var next = String(kind || "");
+        $("#filter_supplies_kind").val(next);
+        $("#supplies-kind-filter").attr("data-active-kind", next);
+        $(".supplies-kind-btn").each(function () {
+            var active = String($(this).attr("data-kind") || "") === next;
+            $(this).toggleClass("is-active", active).attr("aria-selected", active ? "true" : "false");
+        });
+        updateSuppliesKindSlider();
+        if (table) table.ajax.reload(null, true);
+    }
+
+    $(window).off("resize.suppliesKindSlider").on("resize.suppliesKindSlider", updateSuppliesKindSlider);
+
+    $(document).on("click", ".supplies-kind-btn", function () {
+        var next = String($(this).attr("data-kind") || "");
+        if (($("#filter_supplies_kind").val() || "") === next) return;
+        setSuppliesKindFilter(next);
+    });
     $(document).on("click", ".btn-filter-supplies-kind", function () {
         refreshSupplies();
     });
     $(document).on("click", ".btn-clear-supplies-kind", function () {
-        $("#filter_supplies_kind").val("");
-        refreshSupplies();
+        setSuppliesKindFilter("");
     });
     $(document).on("change", "#filter_supplies_kind", function () {
         refreshSupplies();
