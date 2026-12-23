@@ -325,7 +325,7 @@
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
         }
 
-        /* ═══ Pastel Capsule Navtab (Setema dengan Search Input) ═══ */
+        /* ═══ Pastel Blue Sliding Capsule Navtab ═══ */
         .supplies-kind-tabs {
             position: relative;
             display: inline-flex;
@@ -333,9 +333,10 @@
             gap: 2px;
             padding: 3px;
             height: 38px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: #f4f7fc;
+            border: 1px solid #e2e9f5;
             border-radius: 20px;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
             margin-left: auto;
             user-select: none;
         }
@@ -345,13 +346,13 @@
             left: 0;
             height: 30px;
             border-radius: 17px;
-            background: #e8f1ff;
-            border: 1px solid #bfdbfe;
-            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.10);
+            background: linear-gradient(135deg, #e7f0ff 0%, #dbe8ff 100%);
+            border: 1px solid #bfd5fe;
+            box-shadow: 0 2px 6px -2px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
             pointer-events: none;
             z-index: 1;
             opacity: 0;
-            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
         }
         .supplies-kind-tabs.has-slider .supplies-kind-slider {
             opacity: 1;
@@ -373,32 +374,37 @@
             justify-content: center;
             gap: 6px;
             cursor: pointer;
-            transition: color 0.18s ease, background-color 0.18s ease;
+            transition: color 0.2s ease, transform 0.12s ease;
         }
         .supplies-kind-btn svg {
             width: 14px;
             height: 14px;
-            opacity: 0.7;
+            opacity: 0.72;
             flex-shrink: 0;
-            transition: opacity 0.18s ease;
+            transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
         }
         .supplies-kind-btn:not(.is-active):hover {
-            color: #334155;
-            background: rgba(255, 255, 255, 0.85);
+            color: #1e3a8a;
         }
         .supplies-kind-btn:not(.is-active):hover svg {
             opacity: 1;
+            transform: translateY(-0.5px);
+        }
+        .supplies-kind-btn:active {
+            transform: scale(0.97);
         }
         .supplies-kind-btn.is-active {
             color: #1d4ed8;
             font-weight: 600;
         }
-        .supplies-kind-tabs:not(.has-slider) .supplies-kind-btn.is-active {
-            background: #e8f1ff;
-            border: 1px solid #bfdbfe;
-        }
         .supplies-kind-btn.is-active svg {
             opacity: 1;
+            color: #2563eb;
+        }
+        .supplies-kind-tabs:not(.has-slider) .supplies-kind-btn.is-active {
+            background: linear-gradient(135deg, #e7f0ff 0%, #dbe8ff 100%);
+            border: 1px solid #bfd5fe;
+            box-shadow: 0 2px 6px -2px rgba(37, 99, 235, 0.22);
         }
         #tableSupplies-wrap.table-responsive {
             border: 0 !important;
