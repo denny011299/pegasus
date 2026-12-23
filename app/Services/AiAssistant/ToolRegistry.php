@@ -2,6 +2,7 @@
 
 namespace App\Services\AiAssistant;
 
+use App\Services\AiAssistant\Tools\AuditLogTool;
 use App\Services\AiAssistant\Tools\DashboardSummaryTool;
 use App\Services\AiAssistant\Tools\DataAnomaliesTool;
 use App\Services\AiAssistant\Tools\DocumentTraceTool;
@@ -42,6 +43,7 @@ class ToolRegistry
             new ItemStockTool($db, $vocab),
             new DataAnomaliesTool($db, $vocab),
             new StaffActivityTool($db, $vocab),
+            new AuditLogTool($db, $vocab),
             new DocumentTraceTool($db, $vocab),
             new PeriodReportTool($db, $vocab),
             new PartnerInsightTool($db, $vocab),

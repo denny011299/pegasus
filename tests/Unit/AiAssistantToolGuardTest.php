@@ -50,7 +50,7 @@ class AiAssistantToolGuardTest extends BaseTestCase
         sort($names);
         $this->assertSame(
             [
-                'dashboard_summary', 'data_anomalies', 'find_document', 'find_duplicates', 'find_item', 'item_activity',
+                'audit_log', 'dashboard_summary', 'data_anomalies', 'find_document', 'find_duplicates', 'find_item', 'item_activity',
                 'item_stock', 'partner_insight', 'period_report', 'record_history', 'reorder_suggestion', 'search_records',
                 'staff_activity', 'summarize_records', 'trace_document',
             ],
@@ -72,6 +72,7 @@ class AiAssistantToolGuardTest extends BaseTestCase
             \App\Services\AiAssistant\Tools\ItemStockTool::class,
             \App\Services\AiAssistant\Tools\DataAnomaliesTool::class,
             \App\Services\AiAssistant\Tools\StaffActivityTool::class,
+            \App\Services\AiAssistant\Tools\AuditLogTool::class,
             \App\Services\AiAssistant\Tools\DocumentTraceTool::class,
             \App\Services\AiAssistant\Tools\PeriodReportTool::class,
             \App\Services\AiAssistant\Tools\PartnerInsightTool::class,

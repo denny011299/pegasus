@@ -4,6 +4,7 @@ namespace App\Services\AiAssistant\Tools;
 
 use App\Services\AiAssistant\ReadOnlyDb;
 use App\Services\AiAssistant\Tools\Concerns\FuzzySuggest;
+use App\Services\AiAssistant\Tools\Concerns\ResolvesStaff;
 use App\Services\AiAssistant\Tools\Concerns\TrackingHelpers;
 use App\Services\AiAssistant\Vocabulary;
 
@@ -15,6 +16,7 @@ use App\Services\AiAssistant\Vocabulary;
 class StaffActivityTool implements ToolInterface
 {
     use FuzzySuggest;
+    use ResolvesStaff;
     use TrackingHelpers;
 
     /** Modul dokumen yang dihitung per staf (punya created_by & acc_by). */
@@ -148,38 +150,5 @@ class StaffActivityTool implements ToolInterface
         }
 
         return $out ?: ['Tidak ada dokumen yang dibuat/di-ACC pada periode ini.'];
-    }
-
-    /** @return array{id: int, nama: string}|array{pesan: string, pilihan?: list<string>} */
-    private function resolveStaff(string $name): array
-    {
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $name).'%';
-        $rows = $this->db->table('staffs')
-            ->where(fn ($q) => $q->where('staff_name', 'like', $like)->orWhere('staff_username', 'like', $like)->orWhere('staff_code', $name))
-            ->limit(10)
-            ->get(['staff_id', 'staff_name', 'status']);
-
-        $exact = $rows->first(fn ($r) => strcasecmp(trim((string) $r->staff_name), $name) === 0);
-        if ($exact) {
-            return ['id' => (int) $exact->staff_id, 'nama' => (string) $exact->staff_name];
-        }
-        // Utamakan kata utuh: "ika" → "admin 2 (IKA)", bukan "Dika".
-        $word = $rows->filter(fn ($r) => preg_match('/\b'.preg_quote($name, '/').'\b/i', (string) $r->staff_name))->values();
-        if ($word->count() === 1) {
-            return ['id' => (int) $word[0]->staff_id, 'nama' => (string) $word[0]->staff_name];
-        }
-        if ($rows->count() === 1) {
-            return ['id' => (int) $rows[0]->staff_id, 'nama' => (string) $rows[0]->staff_name];
-        }
-        if ($rows->isEmpty()) {
-            $all = $this->db->table('staffs')->pluck('staff_name', 'staff_id')->all();
-
-            return $this->notFoundWithSuggestions('Staf', $name, array_column($this->fuzzyRank($name, $all), 'label'));
-        }
-
-        return [
-            'pesan' => 'Ada beberapa staf cocok dengan "'.$name.'". Tanyakan ke user yang mana.',
-            'pilihan' => $rows->pluck('staff_name')->map(fn ($n) => (string) $n)->all(),
-        ];
     }
 }
