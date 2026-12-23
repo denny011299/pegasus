@@ -292,16 +292,12 @@
             padding-right: 76px !important;
         }
 
-        /* SweetAlert Select2 Variant Dropdown */
-        .select2-dropdown.ref-variant-dd {
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 8px !important;
-            box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.18) !important;
-        }
-        .select2-dropdown.ref-variant-dd .select2-results__option {
-            font-size: 12.5px;
-            padding: 7px 10px;
-        }
+        #ref-picker .modal-content { max-height: calc(100dvh - 4rem); }
+        #ref-picker .modal-body { min-height: 0; overflow-y: auto; }
+        #ref-picker .ref-choice { cursor: pointer; overflow-wrap: anywhere; }
+        #ref-picker .ref-choice:has(:checked) { background: #eff6ff; border-color: #2563eb; }
+        #ref-picker .ref-choice:has(:disabled) { cursor: default; background: #f8fafc; }
+        #ref-picker .ref-choice:focus-within { outline: 2px solid #2563eb; outline-offset: -2px; }
         @media (max-width: 767.98px) {
             .ref-filter-wrap,
             #product-references .dms-search-wrap { width: 100%; }
@@ -406,6 +402,41 @@
                             Berikutnya <i class="fe fe-chevron-right"></i>
                         </button>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="ref-picker" tabindex="-1" aria-labelledby="ref-picker-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="ref-picker-title" class="modal-title">Pilih varian IPM</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="px-3 pt-3 text-break">
+                    <strong id="ref-source"></strong>
+                    <div id="ref-source-meta" class="small mb-2"></div>
+                    <div id="ref-controls">
+                        <input type="search" id="ref-query" class="form-control mb-2" aria-label="Cari varian IPM" placeholder="Cari produk, varian, SKU, atau ID IPM">
+                        <div class="d-flex gap-2 mb-2" role="group" aria-label="Status varian">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="ref-free"></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="ref-used"></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body pt-1">
+                    <div id="ref-options" class="list-group" role="radiogroup" aria-label="Varian IPM"></div>
+                    <div id="ref-review" class="d-none text-break">
+                        <div id="ref-target" class="mb-3"></div>
+                        <p id="ref-warning" class="alert alert-warning"></p>
+                        <p>Hanya ref yang berubah. Nama, SKU, harga, dan stok tetap.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <span id="ref-summary" class="small me-auto text-break" aria-live="polite"></span>
+                    <button type="button" class="btn btn-light" id="ref-back">Batal</button>
+                    <button type="button" class="btn btn-primary" id="ref-next" disabled>Tinjau hubungan</button>
                 </div>
             </div>
         </div>
