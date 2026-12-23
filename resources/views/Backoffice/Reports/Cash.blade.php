@@ -280,15 +280,50 @@
         /* ═══ Compact #tableCash & Detail Child Table (Sejajar dengan Header #tableCash) ═══ */
         #tableCash.table thead th {
             padding: 12px 14px !important;
+            border-bottom: 1px solid #e2e8f0 !important;
         }
         #tableCash.table > tbody > tr > td {
             padding: 12px 14px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
         }
         #tableCash.table > tbody > tr.cash-child-row > td,
-        #tableCash.table > tbody > tr > td[colspan="11"] {
+        #tableCash.table > tbody > tr > td[colspan="11"]:not(.dataTables_empty) {
             padding: 0 !important;
             background: #f8fafc !important;
             border-bottom: 1px solid #e2e8f0 !important;
+        }
+
+        /* ═══ Sticky / Freeze Kolom Aksi (Kanan) ═══ */
+        #tableCash-wrap .dataTables_wrapper {
+            overflow: visible !important;
+        }
+        #tableCash.table > thead > tr > th:last-child {
+            position: sticky;
+            right: 0;
+            z-index: 5;
+            background-color: #f1f5f9 !important;
+            border-left: 1px solid #e2e8f0 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.14);
+        }
+        #tableCash.table > tbody > tr > td:last-child:not([colspan]) {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            background-color: #ffffff !important;
+            border-left: 1px solid #eef2f6 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
+            white-space: nowrap !important;
+        }
+        #tableCash.table > tbody > tr:hover > td:last-child:not([colspan]) {
+            background-color: #f8fafc !important;
+        }
+        #tableCash.table > tfoot > tr > td.cash-foot-sticky {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            background-color: #ffffff !important;
+            border-left: 1px solid #eef2f6 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
         }
         .cash-child-wrap {
             width: 100%;
@@ -297,28 +332,42 @@
         .cash-child-table {
             width: 100% !important;
             margin: 0 !important;
-            border-collapse: collapse;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
             table-layout: fixed;
             background: transparent;
         }
         #tableCash.table tbody table.cash-child-table tbody tr {
-            border-bottom: 1px solid #e9eef5 !important;
-        }
-        #tableCash.table tbody table.cash-child-table tbody tr:last-child {
             border-bottom: 0 !important;
         }
         #tableCash.table tbody table.cash-child-table tbody td {
-            padding: 5px 14px !important;
+            padding: 5px 10px !important;
             vertical-align: middle !important;
-            border-bottom: 0 !important;
+            border-bottom: 1px solid #e9eef5 !important;
             font-size: 12.5px !important;
             line-height: 1.35 !important;
             color: #334155;
             background: transparent !important;
         }
+        #tableCash.table tbody table.cash-child-table tbody tr:last-child td {
+            border-bottom: 0 !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-sticky-pad {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            background: #ffffff !important;
+            border-left: 1px solid #eef2f6 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
+            padding: 0 !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody tr.cash-ch-total td.cash-ch-sticky-pad {
+            background: #ffffff !important;
+            border-top: 1px solid #e2e8f0 !important;
+        }
         #tableCash.table tbody table.cash-child-table tbody td.cash-ch-date {
             white-space: nowrap !important;
-            color: #475569;
+            color: #64748b;
             font-variant-numeric: tabular-nums;
             vertical-align: top !important;
         }
@@ -368,6 +417,8 @@
         #tableCash {
             width: 100% !important;
             min-width: 1000px !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
         }
 
         #table td {
@@ -533,14 +584,16 @@
                                             <td class="debits text-success"></td>
                                             <td class="credits1 text-danger"></td>
                                             <td class="credits2 text-danger"></td>
-                                            <td colspan="4"></td>
+                                            <td colspan="3"></td>
+                                            <td class="cash-foot-sticky"></td>
                                         </tr>
                                         <tr>
                                             <td colspan="6" class="fw-bold text-end">Sisa Kas : </td>
                                             <td class="fw-bold text-end sisa">Rp 0</td>
                                             <td class="fw-bold text-end">Total Setoran : </td>
                                             <td class="fw-bold text-end setor pe-4">Rp 0</td>
-                                            <td colspan="2"></td>
+                                            <td></td>
+                                            <td class="cash-foot-sticky"></td>
                                         </tr>
                                     </tfoot>
                                 </table>

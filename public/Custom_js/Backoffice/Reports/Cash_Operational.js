@@ -1141,55 +1141,103 @@
         }
     }
 
-    function format(detailData) {
-        if (!detailData || detailData.length === 0) {
-            return `
-                <div class="p-3">
-                    <em class="text-muted">Tidak ada detail</em>
-                </div>
-            `;
+    function opCashRowDirection(rowData) {
+        if (!rowData) return 'out';
+        var debitDigits = String(rowData.debit_text || '').replace(/<[^>]*>/g, '').replace(/[^0-9]/g, '');
+        var creditDigits = String(rowData.credit_text || '').replace(/<[^>]*>/g, '').replace(/[^0-9]/g, '');
+        var debitNum = parseInt(debitDigits, 10) || 0;
+        var creditNum = parseInt(creditDigits, 10) || 0;
+        if (debitNum > 0 && creditNum === 0) return 'in';
+        if (creditNum > 0 && debitNum === 0) return 'out';
+        if (type === 'armada') return parseInt(rowData.cr_type, 10) === 1 ? 'in' : 'out';
+        if (type === 'gudang') return parseInt(rowData.cg_type, 10) === 1 ? 'in' : 'out';
+        if (type === 'admin') return parseInt(rowData.ca_type, 10) === 1 ? 'in' : 'out';
+        if (type === 'sales') {
+            var csType = parseInt(rowData.cs_type, 10) || 0;
+            var csAksi = parseInt(rowData.cs_aksi, 10) || 0;
+            var csTrx = parseInt(rowData.cs_transaction, 10) || 0;
+            return ((csType === 1 && csAksi === 1) || (csType === 2 && csTrx === 1)) ? 'in' : 'out';
         }
-
-        let total = 0;
-
-        let html = `<div class="px-5">`;
-        detailData.forEach((d) => {
-            total += parseInt(d.cad_nominal);
-
-            html += `
-                <div class="child-item">
-                    <div class="child-left d-flex g-3">
-                        <div class="date me-3">
-                            ${moment(detailData.ca_date).format('D MMM YYYY')}
-                        </div>
-                        <div class="notes">
-                            ${d.cad_notes}
-                        </div>
-                    </div>
-                    <div class="child-right text-end">
-                        Rp ${formatRupiahMinus(d.cad_nominal)}
-                    </div>
-                </div>
-
-            `;
-        });
-
-        html += `
-            <div class="child-item fw-semibold pt-3 border-0">
-                <div class="child-left-total">
-                    Total
-                </div>
-                <div class="child-right text-end">
-                    Rp ${formatRupiahMinus(total)}
-                </div>
-            </div>
-        `;
-
-        html += `</div>`;
-        return html;
+        return 'out';
     }
 
-    function formatGudang(detailData) {
+    function opCashChildColWidths() {
+        var $ths = $('#tableCash thead th:visible');
+        if ($ths.length < 7) {
+            return ['72px', '104px', '310px', '135px', '135px', 'auto', '140px'];
+        }
+        var widths = [];
+        var masukIdx = -1;
+        $ths.each(function (idx) {
+            widths.push(this.getBoundingClientRect().width);
+            if (masukIdx === -1 && $(this).text().trim().toLowerCase() === 'masuk') {
+                masukIdx = idx;
+            }
+        });
+        if (masukIdx < 3 || masukIdx >= widths.length - 1) {
+            masukIdx = Math.min(5, widths.length - 2);
+        }
+        var keluarIdx = masukIdx + 1;
+        var indentShift = 44;
+        var indentW = widths[0] + indentShift;
+        var tglW = widths[1];
+        var noteW = 0;
+        for (var i = 2; i < masukIdx; i++) noteW += widths[i];
+        noteW = Math.max(120, noteW - indentShift);
+        var masukW = widths[masukIdx];
+        var keluarW = widths[keluarIdx];
+        var aksiW = widths[widths.length - 1];
+        return [
+            indentW.toFixed(2) + 'px',
+            tglW.toFixed(2) + 'px',
+            noteW.toFixed(2) + 'px',
+            masukW.toFixed(2) + 'px',
+            keluarW.toFixed(2) + 'px',
+            'auto',
+            aksiW.toFixed(2) + 'px',
+        ];
+    }
+
+    function opCashChildColgroupHtml() {
+        var cols = opCashChildColWidths();
+        return '<colgroup>' + cols.map(function (c) { return '<col style="width:' + c + '">'; }).join('') + '</colgroup>';
+    }
+
+    function opCashDetailItemHtml(dateStr, notesHtml, dir, amountText) {
+        var inHtml = dir === 'in' ? amountText : '';
+        var outHtml = dir === 'out' ? amountText : '';
+        return '<tr>' +
+            '<td></td>' +
+            '<td class="op-ch-date">' + (dateStr || '') + '</td>' +
+            '<td class="op-ch-note">' + (notesHtml || '') + '</td>' +
+            '<td class="op-ch-money op-ch-money--in">' + inHtml + '</td>' +
+            '<td class="op-ch-money op-ch-money--out">' + outHtml + '</td>' +
+            '<td></td>' +
+            '<td class="op-ch-sticky-pad"></td>' +
+            '</tr>';
+    }
+
+    function opCashDetailTotalHtml(dir, amountText) {
+        var inHtml = dir === 'in' ? amountText : '';
+        var outHtml = dir === 'out' ? amountText : '';
+        return '<tr class="op-ch-total">' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td class="op-ch-note">Total</td>' +
+            '<td class="op-ch-money op-ch-money--in">' + inHtml + '</td>' +
+            '<td class="op-ch-money op-ch-money--out">' + outHtml + '</td>' +
+            '<td></td>' +
+            '<td class="op-ch-sticky-pad"></td>' +
+            '</tr>';
+    }
+
+    function opCashWrapChildShell(rowsHtml) {
+        return '<div class="op-child-wrap"><table class="op-child-table">' +
+            opCashChildColgroupHtml() +
+            '<tbody>' + rowsHtml + '</tbody></table></div>';
+    }
+
+    function format(detailData, dir) {
         if (!detailData || detailData.length === 0) {
             return `
                 <div class="p-3">
@@ -1198,66 +1246,65 @@
             `;
         }
 
+        var dDir = dir || 'out';
+        let total = 0;
+        let dateStr = detailData.ca_date ? moment(detailData.ca_date).format('D MMM YYYY') : '';
+
+        let html = '';
+        detailData.forEach((d) => {
+            var n = parseInt(d.cad_nominal, 10) || 0;
+            total += n;
+            html += opCashDetailItemHtml(dateStr, d.cad_notes || '', dDir, `Rp ${formatRupiahMinus(n)}`);
+        });
+
+        html += opCashDetailTotalHtml(dDir, `Rp ${formatRupiahMinus(total)}`);
+        return opCashWrapChildShell(html);
+    }
+
+    function formatGudang(detailData, dir) {
+        if (!detailData || detailData.length === 0) {
+            return `
+                <div class="p-3">
+                    <em class="text-muted">Tidak ada detail</em>
+                </div>
+            `;
+        }
+
+        var dDir = dir || 'out';
         let total = 0;
         var dateStr = detailData.cg_date ? moment(detailData.cg_date).format('D MMM YYYY') : '';
 
-        let html = `<div class="px-5">`;
+        let html = '';
         detailData.forEach((d) => {
-            total += parseInt(d.cgd_nominal, 10) || 0;
+            var n = parseInt(d.cgd_nominal, 10) || 0;
+            total += n;
             // Tampilkan no. dokumen (cgd_notes = pengiriman_no, mis. 00041/FLMNT/10/2026).
             // ref_shipment_id = id internal PMO (angka) — jangan dipakai sebagai label.
             var pengiriman = (d.cgd_notes || d.ref_shipment_id || '').toString().trim();
+            var notesHtml = (d.customer_notes || '') +
+                (pengiriman ? `<span class="text-dark ms-2"><span class="fw-semibold me-1">No. Pengiriman</span>${$('<div>').text(pengiriman).html()}</span>` : '');
 
-            html += `
-                <div class="child-item">
-                    <div class="child-left d-flex g-3 flex-wrap">
-                        <div class="date me-3">${dateStr}</div>
-                        <div class="notes me-3">${d.customer_notes || ''}</div>
-                        ${pengiriman ? `<div class="notes text-dark"><span class="fw-semibold me-1">No. Pengiriman</span>${$('<div>').text(pengiriman).html()}</div>` : ''}
-                    </div>
-                    <div class="child-right text-end">
-                        Rp ${formatRupiahMinus(d.cgd_nominal)}
-                    </div>
-                </div>
-            `;
+            html += opCashDetailItemHtml(dateStr, notesHtml, dDir, `Rp ${formatRupiahMinus(n)}`);
         });
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-0">
-                <div class="child-left-total">
-                    Total
-                </div>
-                <div class="child-right text-end">
-                    Rp ${formatRupiahMinus(total)}
-                </div>
-            </div>
-        `;
-
-        html += `</div>`;
-        return html;
+        html += opCashDetailTotalHtml(dDir, `Rp ${formatRupiahMinus(total)}`);
+        return opCashWrapChildShell(html);
     }
     /** Child signed +/− hanya untuk baris External API (ref_payment_id). Manual tetap Rp biasa. */
     function formatApiSignedDetailLine(notes, amount, typeVal, dateStr) {
         var n = parseInt(amount, 10) || 0;
         var isKeluar = parseInt(typeVal, 10) === 2 || parseInt(typeVal, 10) === 3;
-        var signed = isKeluar ? -n : n;
         var label = isKeluar ? '−' : '+';
-        var cls = isKeluar ? 'text-danger' : 'text-success';
         var typeName = parseInt(typeVal, 10) === 1 ? 'Masuk' : (parseInt(typeVal, 10) === 3 ? 'Keluar 1' : 'Keluar');
-        return `
-            <div class="child-item">
-                <div class="child-left d-flex g-3">
-                    <div class="date me-3">${dateStr}</div>
-                    <div class="notes"><span class="fw-bold text-dark me-1">${typeName}</span>${notes || ''}</div>
-                </div>
-                <div class="child-right text-end ${cls}">
-                    ${label} Rp ${formatRupiahMinus(Math.abs(n))}
-                </div>
-            </div>
-        `;
+        return opCashDetailItemHtml(
+            dateStr,
+            `<span class="fw-semibold text-dark me-1">${typeName}</span>${notes || ''}`,
+            isKeluar ? 'out' : 'in',
+            `${label} Rp ${formatRupiahMinus(Math.abs(n))}`
+        );
     }
 
-    function formatArmada(detailData, isApiRow) {
+    function formatArmada(detailData, isApiRow, dir) {
         if (!detailData || detailData.length === 0) {
             return `
                 <div class="p-3">
@@ -1266,8 +1313,9 @@
             `;
         }
 
+        var dDir = dir || 'out';
         let total = 0;
-        let html = `<div class="px-5">`;
+        let html = '';
         const dateStr = moment(detailData.cr_date).format('D MMM YYYY');
 
         detailData.forEach((d) => {
@@ -1278,33 +1326,18 @@
                 return;
             }
             total += n;
-            html += `
-                <div class="child-item">
-                    <div class="child-left d-flex g-3">
-                        <div class="date me-3">${dateStr}</div>
-                        <div class="notes">${d.crd_notes}</div>
-                    </div>
-                    <div class="child-right text-end">
-                        Rp ${formatRupiahMinus(n)}
-                    </div>
-                </div>
-            `;
+            html += opCashDetailItemHtml(dateStr, d.crd_notes || '', dDir, `Rp ${formatRupiahMinus(n)}`);
         });
 
-        var totalCls = isApiRow && total < 0 ? 'text-danger' : (isApiRow ? 'text-success' : '');
+        var totalDir = isApiRow ? (total < 0 ? 'out' : 'in') : dDir;
         var totalLabel = isApiRow
             ? `${total < 0 ? '−' : '+'} Rp ${formatRupiahMinus(Math.abs(total))}`
             : `Rp ${formatRupiahMinus(total)}`;
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-0">
-                <div class="child-left-total">Total</div>
-                <div class="child-right text-end ${totalCls}">${totalLabel}</div>
-            </div>
-        </div>`;
-        return html;
+        html += opCashDetailTotalHtml(totalDir, totalLabel);
+        return opCashWrapChildShell(html);
     }
-    function formatSales(detailData, isApiRow) {
+    function formatSales(detailData, isApiRow, dir) {
         if (!detailData || detailData.length === 0) {
             return `
                 <div class="p-3">
@@ -1313,8 +1346,9 @@
             `;
         }
 
+        var dDir = dir || 'out';
         let total = 0;
-        let html = `<div class="px-5">`;
+        let html = '';
         const dateStr = moment(detailData.cs_date).format('D MMM YYYY');
 
         detailData.forEach((d) => {
@@ -1325,32 +1359,28 @@
                 return;
             }
             total += n;
-            html += `
-                <div class="child-item">
-                    <div class="child-left d-flex g-3">
-                        <div class="date me-3">${dateStr}</div>
-                        <div class="notes">${d.csd_notes}</div>
-                    </div>
-                    <div class="child-right text-end">
-                        Rp ${formatRupiahMinus(n)}
-                    </div>
-                </div>
-            `;
+            html += opCashDetailItemHtml(dateStr, d.csd_notes || '', dDir, `Rp ${formatRupiahMinus(n)}`);
         });
 
-        var totalCls = isApiRow && total < 0 ? 'text-danger' : (isApiRow ? 'text-success' : '');
+        var totalDir = isApiRow ? (total < 0 ? 'out' : 'in') : dDir;
         var totalLabel = isApiRow
             ? `${total < 0 ? '−' : '+'} Rp ${formatRupiahMinus(Math.abs(total))}`
             : `Rp ${formatRupiahMinus(total)}`;
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-0">
-                <div class="child-left-total">Total</div>
-                <div class="child-right text-end ${totalCls}">${totalLabel}</div>
-            </div>
-        </div>`;
-        return html;
+        html += opCashDetailTotalHtml(totalDir, totalLabel);
+        return opCashWrapChildShell(html);
     }
+
+    function syncOpCashChildAlign() {
+        var cols = opCashChildColWidths();
+        $('#tableCash .op-child-table colgroup').each(function () {
+            $(this).find('col').each(function (idx) {
+                if (cols[idx]) $(this).css('width', cols[idx]);
+            });
+        });
+    }
+
+    $(window).off('resize.opCashChild').on('resize.opCashChild', syncOpCashChildAlign);
 
     $('#tableCash tbody').on('click', 'td.dt-control', function () {
         let tr = $(this).closest('tr');
@@ -1364,28 +1394,31 @@
             return;
         }
 
-        let detail = row.data().detail ?? null;
+        let rowData = row.data();
+        let detail = rowData.detail ?? null;
         if (!detail || !detail.length) return;
+        let dir = opCashRowDirection(rowData);
 
         if (type == "admin") {
-            detail.ca_date = row.data().ca_date;
-            row.child(format(detail)).show();
+            detail.ca_date = rowData.ca_date;
+            row.child(format(detail, dir)).show();
         }
         else if (type == "gudang") {
-            detail.cg_date = row.data().cg_date;
-            row.child(formatGudang(detail)).show();
+            detail.cg_date = rowData.cg_date;
+            row.child(formatGudang(detail, dir)).show();
         }
         else if (type == "armada") {
-            detail.cr_date = row.data().cr_date;
+            detail.cr_date = rowData.cr_date;
             // Signed child hanya bila baris dari External API.
-            row.child(formatArmada(detail, !!row.data().ref_payment_id)).show();
+            row.child(formatArmada(detail, !!rowData.ref_payment_id, dir)).show();
         }
         else if (type == "sales") {
-            detail.cs_date = row.data().cs_date;
-            row.child(formatSales(detail, !!row.data().ref_payment_id)).show();
+            detail.cs_date = rowData.cs_date;
+            row.child(formatSales(detail, !!rowData.ref_payment_id, dir)).show();
         }
         tr.addClass('shown');
         $icon.removeClass('fe-plus-circle').addClass('fe-minus-circle');
+        syncOpCashChildAlign();
     });
 
     // -------------- ROW DETAIL ADMIN --------------

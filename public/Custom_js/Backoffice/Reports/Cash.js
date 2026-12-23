@@ -44,24 +44,18 @@
     }
 
     function cashChildColWidths() {
-        var $ths = $('#tableCash thead th');
-        if ($ths.length < 11) {
-            return ['4%', '9%', '32%', '12%', '12%', '12%', '19%'];
-        }
-        var w = [];
-        $ths.each(function () { w.push($(this).outerWidth()); });
-        var sum = w.reduce(function (a, b) { return a + b; }, 0);
-        if (!sum) {
-            return ['4%', '9%', '32%', '12%', '12%', '12%', '19%'];
-        }
+        var $aksiTh = $('#tableCash thead th:last-child');
+        var aksiW = $aksiTh.length ? Math.max(96, Math.round($aksiTh.outerWidth())) : 112;
         return [
-            w[0] + 'px',
-            w[1] + 'px',
-            (w[2] + w[3]) + 'px',
-            w[4] + 'px',
-            w[5] + 'px',
-            w[6] + 'px',
-            (w[7] + w[8] + w[9] + w[10]) + 'px',
+            '72px',
+            '104px',
+            '310px',
+            '122px',
+            '122px',
+            '122px',
+            '48px',
+            'auto',
+            aksiW + 'px',
         ];
     }
 
@@ -91,6 +85,8 @@
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
             '<td class="cash-ch-act">' + (actionHtml || '') + '</td>' +
+            '<td></td>' +
+            '<td class="cash-ch-sticky-pad"></td>' +
             '</tr>';
     }
 
@@ -109,6 +105,8 @@
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
             '<td></td>' +
+            '<td></td>' +
+            '<td class="cash-ch-sticky-pad"></td>' +
             '</tr>';
     }
 

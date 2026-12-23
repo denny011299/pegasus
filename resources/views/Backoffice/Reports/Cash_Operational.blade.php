@@ -472,34 +472,223 @@
             display: none !important;
         }
 
+        /* ═══ Sticky / Freeze Kolom Actions (Kanan) ═══ */
+        #tableCash-wrap .dataTables_wrapper {
+            overflow: visible !important;
+        }
+        #tableCash {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+        }
+        #tableCash.table > thead > tr > th {
+            border-bottom: 1px solid #e2e8f0 !important;
+        }
+        #tableCash.table > tbody > tr > td {
+            border-bottom: 1px solid #f1f5f9 !important;
+        }
+        #tableCash.table > thead > tr > th:last-child {
+            position: sticky;
+            right: 0;
+            z-index: 5;
+            background-color: #f1f5f9 !important;
+            border-left: 1px solid #e2e8f0 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.14);
+        }
+        #tableCash.table > tbody > tr > td:last-child:not([colspan]) {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            background-color: #ffffff !important;
+            border-left: 1px solid #eef2f6 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
+            white-space: nowrap !important;
+        }
+        #tableCash.table > tbody > tr:hover > td:last-child:not([colspan]) {
+            background-color: #f8fafc !important;
+        }
+        #tableCash.table > tfoot > tr > td.op-foot-sticky {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            background-color: #ffffff !important;
+            border-left: 1px solid #eef2f6 !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
+        }
+
+        #tableCash.table > tbody > tr > td[colspan]:not(.dataTables_empty) {
+            padding: 0 !important;
+            background: #f8fafc !important;
+            text-align: left !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+        }
+
+        .op-child-wrap {
+            width: 100%;
+            background: #f8fafc;
+        }
+
+        .op-child-table {
+            width: 100% !important;
+            margin: 0 !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            table-layout: fixed !important;
+            background: transparent;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody tr {
+            border-bottom: 0 !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td {
+            padding: 5px 10px !important;
+            vertical-align: middle !important;
+            border-bottom: 1px solid #e9eef5 !important;
+            font-size: 12.5px !important;
+            line-height: 1.35 !important;
+            color: #334155;
+            background: transparent !important;
+            text-align: left !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody tr:last-child td {
+            border-bottom: 0 !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-date {
+            white-space: nowrap !important;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            vertical-align: top !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-note {
+            white-space: normal !important;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            color: #1e293b;
+            vertical-align: top !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-money {
+            text-align: right !important;
+            padding-right: 24px !important;
+            white-space: nowrap !important;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+            vertical-align: top !important;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-money--in  { color: #46a57c !important; }
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-money--out { color: #dc727a !important; }
+
+        #tableCash.table tbody table.op-child-table tbody tr.op-ch-total td {
+            padding: 7px 10px !important;
+            border-top: 1px solid #cbd5e1 !important;
+            background: #f1f5f9 !important;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody tr.op-ch-total td.op-ch-note {
+            text-align: right !important;
+            color: #334155;
+        }
+
+        #tableCash.table tbody table.op-child-table tbody td.op-ch-sticky-pad {
+            position: sticky;
+            right: 0;
+            z-index: 4;
+            padding: 0 !important;
+            border-left: 1px solid #eef2f6 !important;
+            background: #ffffff !important;
+            box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
+        }
+
+        #tableCash.table tbody table.op-child-table tbody tr.op-ch-total td.op-ch-sticky-pad {
+            background: #ffffff !important;
+            border-top: 1px solid #e2e8f0 !important;
+        }
+
         .child-wrapper {
-            margin-left: 60px; 
+            margin-left: 60px;
             max-width: 80%;
         }
 
         .child-item {
             display: flex;
             align-items: flex-start;
-            gap: 40px;               /* jarak antar kolom */
-            padding: 12px 0px 12px 36px;
-            border-bottom: 1px solid #eee;
+            gap: 0;
+            padding: 7px 0;
+            border-bottom: 1px solid #e9eef5;
+            text-align: left;
+            font-size: 12.5px;
+            line-height: 1.4;
+        }
+
+        .child-item.fw-semibold {
+            padding-top: 9px !important;
+            border-top: 1px solid #cbd5e1;
+            border-bottom: 0;
+            color: #334155;
         }
 
         .child-left {
             flex: 1 1 auto;
             min-width: 0;
-            padding-left: 0.8rem;
+            padding-left: 0;
+            padding-right: 12px;
+            align-items: flex-start;
+            text-align: left;
+        }
+
+        .child-col-in {
+            flex: 0 0 var(--op-in-w, 120px);
+            width: var(--op-in-w, 120px);
+            text-align: right !important;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+        }
+
+        .child-col-out {
+            flex: 0 0 var(--op-out-w, 130px);
+            width: var(--op-out-w, 130px);
+            text-align: right !important;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+        }
+
+        .child-amt-in {
+            color: #46a57c !important;
+        }
+
+        .child-amt-out {
+            color: #dc727a !important;
+        }
+
+        .child-item.fw-semibold .child-col-in,
+        .child-item.fw-semibold .child-col-out {
+            font-weight: 600;
         }
 
         .child-right {
-            flex: 0 0 12rem;
-            text-align: right;
-            padding-right: 2rem;
+            flex: 0 0 135px;
+            text-align: right !important;
+            padding-right: 0;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: #1e293b;
         }
 
         .child-left-total {
             flex: 1 1 auto;
-            padding-left: 6.8rem;
+            padding-left: 0;
+            padding-right: 12px;
+            text-align: right !important;
+            color: #475569;
         }
 
         .left-row {
@@ -509,15 +698,22 @@
         }
 
         .date {
-            flex: 0 0 auto;
+            flex: 0 0 96px;
+            width: 96px;
+            white-space: nowrap;
+            color: #64748b;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
         }
 
         .notes {
-            max-width: 44rem;
+            max-width: none;
             flex: 1 1 auto;
             min-width: 0;
             white-space: normal;
             word-break: break-word;
+            text-align: left;
+            color: #1e293b;
         }
 
         body.modal-open {
@@ -755,12 +951,14 @@
                                             <td colspan="7" class="fw-bold">Total : </td>
                                             <td class="fw-bold text-end debits text-success">Rp 0</td>
                                             <td class="fw-bold text-end credits text-danger">Rp 0</td>
-                                            <td colspan="3"></td>
+                                            <td colspan="2"></td>
+                                            <td class="op-foot-sticky"></td>
                                         </tr>
                                         <tr>
                                             <td colspan="8" class="fw-bold text-end">Sisa Kas : </td>
                                             <td class="fw-bold text-end sisa">Rp 0</td>
-                                            <td colspan="3"></td>
+                                            <td colspan="2"></td>
+                                            <td class="op-foot-sticky"></td>
                                         </tr>
                                     </tfoot>
                                 </table>
