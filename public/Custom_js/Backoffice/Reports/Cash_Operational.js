@@ -1023,7 +1023,14 @@
             { data: 'credit_text', className: 'text-end col-cash-nowrap', width: '9%' },
             { data: 'created_by_name', width: '6%', defaultContent: '-', render: function (data) { return typeof renderCreatedByName === 'function' ? renderCreatedByName(data) : data; } },
             { data: 'acc_by_name', width: '6%', defaultContent: '-' },
-            { data: 'action', className: 'd-flex align-items-center', width: '84px' },
+            {
+                data: 'action',
+                className: 'op-col-aksi text-center align-middle',
+                width: '150px',
+                render: function (data) {
+                    return '<div class="op-aksi-inner">' + (data || '') + '</div>';
+                }
+            },
         ];
         var searchText = getCashSearchText();
 
@@ -1187,16 +1194,9 @@
         var masukW = widths[masukIdx];
         var keluarW = widths[keluarIdx];
 
-        var aksiTd = $('#tableCash > tbody > tr > td:last-child:not([colspan])')[0];
-        var aksiW = Math.max(
-            widths[widths.length - 1],
-            aksiTd ? aksiTd.getBoundingClientRect().width : 0
-        );
-
+        var aksiW = widths[widths.length - 1] || 150;
         var spacerW = 0;
         for (var j = keluarIdx + 1; j < widths.length - 1; j++) spacerW += widths[j];
-        var diffAksi = aksiW - widths[widths.length - 1];
-        spacerW = Math.max(0, spacerW - diffAksi);
 
         return [
             indentW.toFixed(2) + 'px',

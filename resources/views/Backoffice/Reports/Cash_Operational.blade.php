@@ -490,6 +490,13 @@
             position: sticky;
             right: 0;
             z-index: 5;
+            width: 150px !important;
+            min-width: 150px !important;
+            max-width: 150px !important;
+            box-sizing: border-box !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            text-align: center !important;
             background-color: #f1f5f9 !important;
             border-left: 1px solid #e2e8f0 !important;
             box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.14);
@@ -498,10 +505,24 @@
             position: sticky;
             right: 0;
             z-index: 4;
+            width: 150px !important;
+            min-width: 150px !important;
+            max-width: 150px !important;
+            box-sizing: border-box !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            text-align: center !important;
             background-color: #ffffff !important;
             border-left: 1px solid #eef2f6 !important;
             box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
             white-space: nowrap !important;
+        }
+        .op-aksi-inner {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
         }
         #tableCash.table > tbody > tr:hover > td:last-child:not([colspan]) {
             background-color: #f8fafc !important;
@@ -510,6 +531,11 @@
             position: sticky;
             right: 0;
             z-index: 4;
+            width: 150px !important;
+            min-width: 150px !important;
+            max-width: 150px !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
             background-color: #ffffff !important;
             border-left: 1px solid #eef2f6 !important;
             box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.10);
@@ -599,6 +625,10 @@
             position: sticky;
             right: 0;
             z-index: 4;
+            width: 150px !important;
+            min-width: 150px !important;
+            max-width: 150px !important;
+            box-sizing: border-box !important;
             padding: 0 !important;
             border-left: 1px solid #eef2f6 !important;
             background: #ffffff !important;
