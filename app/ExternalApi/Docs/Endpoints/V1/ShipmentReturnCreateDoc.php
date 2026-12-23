@@ -48,8 +48,10 @@ class ShipmentReturnCreateDoc extends ApiEndpointDoc
         return [
             ['name' => 'return_date', 'type' => 'date', 'required' => true,
                 'description' => 'Tanggal pengembalian, format YYYY-MM-DD.'],
+            ['name' => 'id_armada', 'type' => 'string', 'required' => false,
+                'description' => 'customers.ref_armada_id — id armada di sistem PMO. Dicari paling dulu, sebelum armada_code/armada.code. Disarankan selalu dikirim supaya retur tidak masuk ke armada dobel.'],
             ['name' => 'armada_code', 'type' => 'string', 'required' => false,
-                'description' => 'customers.customer_code — id universal Armada, sama field yang dipakai POST /shipments/scheduled dan /shipments/shipped. Kirim ini KALAU armada sudah pasti terdaftar aktif di IPM — kalau tidak ditemukan, ditolak VALIDATION_FAILED (lihat catatan). Wajib kirim SALAH SATU dari armada_code atau armada.'],
+                'description' => 'customers.customer_code — id universal Armada, sama field yang dipakai POST /shipments/scheduled dan /shipments/shipped. Dipakai bila id_armada tidak dikirim atau tidak ketemu. Tanpa id_armada dan tanpa objek armada, armada yang tidak ditemukan ditolak VALIDATION_FAILED. Wajib kirim SALAH SATU dari id_armada, armada_code, atau armada.'],
             ['name' => 'armada', 'type' => 'object', 'required' => false,
                 'description' => 'ALTERNATIF dari armada_code — kirim ini untuk armada yang belum tentu tersinkron di IPM, upsert otomatis (buat kalau belum ada, perbarui kalau sudah ada) tanpa perlu PUT /armada/{code} lebih dulu. Wajib kirim SALAH SATU dari armada_code atau armada. Kalau keduanya dikirim, code-nya harus sama.'],
             ['name' => 'armada.code', 'type' => 'string', 'required' => true,
@@ -105,6 +107,7 @@ class ShipmentReturnCreateDoc extends ApiEndpointDoc
     {
         return [
             'return_date' => '2026-08-17',
+            'id_armada' => '1419102026170109',
             // Alternatif dari armada_code -- dipakai di sini untuk armada yang belum tentu
             // tersinkron di IPM, upsert otomatis. Kirim armada_code SAJA kalau armadanya sudah
             // pasti terdaftar aktif.
@@ -147,9 +150,11 @@ class ShipmentReturnCreateDoc extends ApiEndpointDoc
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
                 'message' => 'armada_code tidak ditemukan atau tidak aktif. Kirim armada (lihat parameter di atas) untuk membuat/memperbarui armada ini otomatis.'],
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
-                'message' => 'armada_code atau armada wajib dikirim salah satu.'],
+                'message' => 'id_armada, armada_code, atau armada wajib dikirim salah satu.'],
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
                 'message' => 'armada_code dan armada.code tidak boleh berbeda kalau dikirim bersamaan.'],
+            ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
+                'message' => 'armada_code "W1289FE" sudah tersambung ke id_armada lain (1419102026170109).'],
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
                 'message' => 'items.0.ref_id (type=1) tidak ditemukan sebagai ref_supplies_id yang aktif — daftarkan/hubungkan dulu lewat POST atau PATCH /bahan/connect.'],
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
@@ -167,6 +172,7 @@ class ShipmentReturnCreateDoc extends ApiEndpointDoc
     {
         return [
             'Fiturnya sama dengan menu admin Pengiriman > Pengembalian — endpoint ini cuma jalur masuk baru untuk PMO memicunya langsung, bukan alur baru.',
+            'Urutan pencarian armada: id_armada (customers.ref_armada_id) dulu; tidak ketemu, dicari lewat armada_code (atau armada.code); tidak ketemu juga, armada baru dibuat dan disambungkan ke id_armada. Armada yang ketemu lewat kode dan belum tersambung otomatis disambungkan ke id_armada. armada_code yang sudah tersambung ke id_armada lain ditolak. Tanpa id_armada dan tanpa objek armada, armada_code wajib sudah terdaftar aktif.',
             'Wajib kirim SALAH SATU dari armada_code atau armada (keduanya boleh dikirim bersamaan asal code-nya sama, tapi tidak perlu). armada_code menolak armada yang tidak ditemukan (VALIDATION_FAILED) — pakai ini kalau armadanya sudah pasti pernah tersinkron. armada meng-upsert (buat kalau belum ada, perbarui kalau sudah ada) memakai field yang SAMA PERSIS dengan PUT /api/external/v1/armada/{code} (pic/pic_phone/nomor_polisi/category/merk_model/tahun_kendaraan/lokasi) — pakai ini kalau tidak yakin armadanya sudah tersinkron, supaya tidak perlu panggil PUT /armada/{code} lebih dulu.',
             'BEDA PENTING dari PUT /api/external/v1/armada/{code}: field armada di sini TIDAK PERNAH menimpa field yang TIDAK dikirim dengan kosong/null (PUT /armada/{code} menimpa penuh — field yang tidak disebut memang ikut dikosongkan). Kirim armada.pic saja, misalnya, dan armada.lokasi yang sudah tersimpan sebelumnya TETAP UTUH. Kalau perlu mengosongkan/menimpa penuh profil armada, tetap pakai PUT /armada/{code} — bukan endpoint ini.',
             'GitHub #203: retur per-nota dari PMO. Saat shipment yang sudah "Berjalan" diedit dan sebagian/semua notanya ditandai "Belum dikirim", panggil endpoint ini dengan ref_shipment_id terisi — TERLEPAS dari shipment asal itu sudah di tahap approval mana pun (termasuk yang sudah full-approved dan stoknya sudah terpotong). Endpoint ini TIDAK menyentuh status maupun stok shipment asal sama sekali — ia murni mencatat dokumen pengembalian yang tertaut ke shipment itu lewat ref_shipment_id/items[].ref_nota_id.',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ExternalApi\V1;
 use App\ExternalApi\Http\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\CashGudangDetail;
+use App\Support\ArmadaUpsert;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -33,6 +34,8 @@ class CashGudangAllowanceController extends Controller
             'pengiriman_no' => ['nullable', 'string', 'max:120'],
             'ref_shipment_id' => ['nullable', 'string', 'max:120'],
             'armada_code' => ['nullable', 'string', 'max:120'],
+            // id armada PMO = customers.ref_armada_id; bila terisi, menggantikan armada_code.
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'nomor_polisi' => ['nullable', 'string', 'max:120'],
             // pending = 1, accepted = 2 (ACC). Default accepted — uang belum ACC
             // bisa ditolak, jadi PMO tidak boleh menghitung sangu sebelum ACC.
@@ -87,8 +90,9 @@ class CashGudangAllowanceController extends Controller
             }
         });
 
-        if ($armadaCode !== '') {
-            $q->where('c.customer_code', $armadaCode);
+        $idArmada = trim((string) ($data['id_armada'] ?? ''));
+        if ($idArmada !== '' || $armadaCode !== '') {
+            $q->where('c.customer_id', ArmadaUpsert::find($idArmada, $armadaCode)?->customer_id ?? 0);
         }
         if ($nomorPolisi !== '') {
             $q->where('c.customer_notes', $nomorPolisi);

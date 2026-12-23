@@ -53,8 +53,10 @@ class CashPaymentShowDoc extends ApiEndpointDoc
     public function queryParameters(): array
     {
         return [
+            ['name' => 'id_armada', 'type' => 'string', 'required' => false,
+                'description' => 'Saring ke satu pembayaran armada dengan customers.ref_armada_id ini. Dicari dulu sebelum armada_code. Tidak bisa dipakai bersamaan dengan staff_id.'],
             ['name' => 'armada_code', 'type' => 'string', 'required' => false,
-                'description' => 'Saring ke satu pembayaran armada dengan code ini. Tidak bisa dipakai bersamaan dengan staff_id.'],
+                'description' => 'Saring ke satu pembayaran armada dengan code ini. Dipakai bila id_armada tidak dikirim atau tidak ketemu. Tidak bisa dipakai bersamaan dengan staff_id.'],
             ['name' => 'staff_id', 'type' => 'string', 'required' => false,
                 'description' => 'Saring ke satu pembayaran sales dengan referensi ini. Tidak bisa dipakai bersamaan dengan armada_code.'],
         ];

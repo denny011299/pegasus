@@ -460,6 +460,35 @@ class ExternalApiShipmentReturnFlowTest extends TestCase
         ]);
     }
 
+    /** Armada hasil sinkron (kode CUS, ref PMO) + retur dengan kode PMO: harus masuk baris yang sama, bukan dobel. */
+    public function test_store_with_id_armada_uses_the_linked_armada_instead_of_creating_a_duplicate(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $linked = $this->createArmada();
+        $ref = '97'.random_int(10000000000000, 99999999999999);
+        $linked->ref_armada_id = $ref;
+        $linked->save();
+        $pmoCode = 'PMOARM'.random_int(100000, 999999);
+        $refUnitId = random_int(900000, 949999);
+        $unit = $this->createUnit($refUnitId);
+        $refSuppliesId = random_int(900000, 949999);
+        $this->createSupplies($refSuppliesId, $unit);
+
+        $response = $this->postJson('/api/external/v1/shipments/returns', [
+            'return_date' => '2026-08-17',
+            'proof_base64' => self::PROOF_BASE64,
+            'id_armada' => $ref,
+            'armada' => ['code' => $pmoCode, 'nomor_polisi' => 'W 1289 FE'],
+            'items' => [
+                ['type' => 1, 'ref_id' => $refSuppliesId, 'qty' => 1, 'satuan_id' => $refUnitId],
+            ],
+        ], $headers);
+
+        $response->assertStatus(201)->assertJson(['data' => ['armada_code' => $linked->customer_code]]);
+        $this->assertSame(0, Customer::where('customer_code', $pmoCode)->count());
+        $this->assertSame('W 1289 FE', $linked->fresh()->customer_notes);
+    }
+
     public function test_store_reactivates_and_updates_an_existing_inactive_armada_via_the_armada_object(): void
     {
         $headers = $this->externalApiHeaders();

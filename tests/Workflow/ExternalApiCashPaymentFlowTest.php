@@ -59,6 +59,33 @@ class ExternalApiCashPaymentFlowTest extends TestCase
         $replayResponse->assertJsonPath('data.0.items.0.ref_nota_id', 'NOTA-TEST-001');
     }
 
+    public function test_armada_is_resolved_by_id_armada_before_armada_code(): void
+    {
+        $headers = $this->externalApiHeaders();
+        $linked = new Customer();
+        $linked->customer_code = 'CUSREF-'.uniqid();
+        $linked->ref_armada_id = '96'.random_int(10000000000000, 99999999999999);
+        $linked->status = 1;
+        $linked->save();
+        $pmoCode = 'PMOPAY-'.uniqid();
+        $refPaymentId = 'TEST-REF-'.uniqid();
+
+        $this->postJson('/api/external/v1/payments/cash', [
+            'ref_payment_id' => $refPaymentId,
+            'payment_type' => 1,
+            'armada_code' => $pmoCode,
+            'id_armada' => (string) $linked->ref_armada_id,
+            'payment_date' => now()->toDateString(),
+            'items' => [['amount' => 30000, 'type' => 1]],
+        ], $headers)->assertStatus(201)->assertJsonPath('data.0.armada_id', $linked->customer_id);
+
+        $this->assertSame(0, Customer::where('customer_code', $pmoCode)->count(), 'must not create a duplicate armada');
+
+        $this->getJson('/api/external/v1/payments/cash/'.$refPaymentId.'?id_armada='.$linked->ref_armada_id, $headers)
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+    }
+
     public function test_armada_and_sales_are_resolved_by_external_reference_not_internal_id(): void
     {
         $headers = $this->externalApiHeaders();
@@ -86,7 +113,7 @@ class ExternalApiCashPaymentFlowTest extends TestCase
 
         $this->postJson('/api/external/v1/payments/cash', $unknownArmadaPayload, $headers)
             ->assertStatus(422)
-            ->assertJsonPath('error.details.armada_code.0', 'Armada dengan armada_code "DOES-NOT-EXIST" tidak ditemukan.');
+            ->assertJsonPath('error.details.armada_code.0', 'Armada dengan armada_code "DOES-NOT-EXIST" tidak ditemukan. Kirim id_armada atau profilnya di armadas[] untuk dibuat otomatis.');
 
         $staff = $this->makeStaffWithExternalRef('TEST-STAFF-'.uniqid());
 

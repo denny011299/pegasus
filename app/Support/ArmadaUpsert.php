@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
  * dulu sebelum shipment apa pun bisa dijadwalkan. Baris yang dibuat di sini SENGAJA minim (tidak
  * ada PIC/No Pol/telepon/saldo — shipment tidak membawa data itu) — kalau armada itu nanti benar-
  * benar disinkronkan lewat Pusat Sinkronisasi atau PUT /armada/{code}, baris yang sama akan
- * diperbarui/diadopsi seperti biasa (customer_code adalah kunci unik, bukan kolom rujukan
- * terpisah seperti ref_armada_id).
+ * diperbarui/diadopsi seperti biasa. Bila id_armada (ref_armada_id) dikirim, pencarian lewat ref
+ * itu didahulukan — lihat resolve().
  *
  * Semantik "upsert"-nya sama persis dengan MasterArmadaController::update() — bare create kalau
  * belum ada, DIAKTIFKAN KEMBALI kalau sudah ada tapi nonaktif (bukan diperlakukan sebagai belum
@@ -25,26 +25,118 @@ use Illuminate\Validation\ValidationException;
  */
 class ArmadaUpsert
 {
-    /**
-     * Pengiriman: id_armada = customers.ref_armada_id (id armada PMO).
-     * Terisi -> armada aktif lewat ref itu; armada_code diabaikan. Tidak buat baris baru.
-     * Kosong -> upsert lewat customer_code.
-     */
+    /** Pengiriman: lihat resolve(). */
     public static function resolveShipmentArmada(mixed $idArmada, mixed $armadaCode): Customer
     {
-        $ref = trim((string) ($idArmada ?? ''));
-        if ($ref === '') {
-            return self::resolveOrCreate(trim((string) ($armadaCode ?? '')));
+        return self::resolve($idArmada, $armadaCode);
+    }
+
+    /**
+     * Urutan: id_armada (customers.ref_armada_id) -> armada_code (customer_code) -> buat baru.
+     * Baris yang ketemu lewat kode dan belum punya ref disambungkan ke id_armada, supaya kiriman
+     * berikutnya jatuh ke baris yang sama walau kodenya beda (mencegah armada dobel). Armada baru
+     * tanpa armada_code diberi kode otomatis (CUS....). Nonaktif diaktifkan kembali.
+     * $allowCreate false -> null bila tidak ketemu.
+     *
+     * @param  array<string, mixed>|null  $profile  bentuk body.armada; hanya field terisi yang ditulis.
+     */
+    public static function resolve(mixed $idArmada, mixed $armadaCode, ?array $profile = null, bool $allowCreate = true): ?Customer
+    {
+        $ref = self::ref($idArmada);
+        $code = trim((string) ($armadaCode ?? ''));
+        if ($code === '' && $profile !== null) {
+            $code = trim((string) ($profile['code'] ?? ''));
         }
 
-        $byRef = Customer::where('ref_armada_id', $ref)->where('status', 1)->first();
-        if ($byRef === null) {
+        $customer = self::find($ref, $code);
+        if ($customer === null) {
+            if (! $allowCreate) {
+                return null;
+            }
+            if ($ref === '' && $code === '') {
+                throw ValidationException::withMessages([
+                    'armada_code' => 'id_armada atau armada_code wajib dikirim.',
+                ]);
+            }
+
+            try {
+                return self::createLinked($code !== '' ? $code : (new Customer())->generateCustomerID(), $ref, $profile ?? []);
+            } catch (QueryException $e) {
+                // Dua permintaan armada baru yang sama nyaris bersamaan: pakai baris pemenang.
+                $customer = self::find($ref, $code);
+                if ($customer === null) {
+                    throw $e;
+                }
+            }
+        }
+
+        if ((int) $customer->status !== 1) {
+            $customer->status = 1;
+        }
+        if ($ref !== '' && $customer->ref_armada_id === null) {
+            $customer->ref_armada_id = $ref;
+        }
+        if ($profile !== null) {
+            self::applyProfileFields($customer, $profile);
+        }
+        if ($customer->isDirty()) {
+            $customer->external_api_synced_at = now();
+            $customer->save();
+        }
+
+        return $customer;
+    }
+
+    /** Cari tanpa membuat/mengubah: id_armada dulu, lalu armada_code. */
+    public static function find(mixed $idArmada, mixed $armadaCode): ?Customer
+    {
+        $ref = self::ref($idArmada);
+        $code = trim((string) ($armadaCode ?? ''));
+
+        if ($ref !== '') {
+            $byRef = Customer::where('ref_armada_id', $ref)->first();
+            if ($byRef !== null) {
+                return $byRef;
+            }
+        }
+        if ($code === '') {
+            return null;
+        }
+
+        $byCode = Customer::where('customer_code', $code)->first();
+        // Kode milik armada PMO lain: jangan ditebak, supaya transaksi tidak masuk armada yang salah.
+        if ($byCode !== null && $ref !== '' && $byCode->ref_armada_id !== null && (string) $byCode->ref_armada_id !== $ref) {
             throw ValidationException::withMessages([
-                'id_armada' => 'id_armada tidak ditemukan atau armadanya tidak aktif.',
+                'armada_code' => 'armada_code "'.$code.'" sudah tersambung ke id_armada lain ('.$byCode->ref_armada_id.').',
             ]);
         }
 
-        return $byRef;
+        return $byCode;
+    }
+
+    /** id_armada dari JSON bisa angka; disimpan sebagai digit utuh supaya id 16 digit tidak berubah. */
+    private static function ref(mixed $idArmada): string
+    {
+        $ref = trim((string) ($idArmada ?? ''));
+        if ($ref !== '' && preg_match('/^[0-9]{1,20}$/', $ref) !== 1) {
+            throw ValidationException::withMessages(['id_armada' => 'id_armada wajib berupa angka.']);
+        }
+
+        return $ref;
+    }
+
+    private static function createLinked(string $code, string $ref, array $profile): Customer
+    {
+        $customer = new Customer();
+        $customer->customer_code = $code;
+        $customer->ref_armada_id = $ref !== '' ? $ref : null;
+        $customer->status = 1;
+        $customer->created_by = null;
+        self::applyProfileFields($customer, $profile);
+        $customer->external_api_synced_at = now();
+        $customer->save();
+
+        return $customer;
     }
 
     public static function resolveOrCreate(string $code): Customer
@@ -125,46 +217,13 @@ class ArmadaUpsert
      * sudah ada). Kalau field profil armada memang perlu ditimpa/dikosongkan, tetap pakai
      * PUT /armada/{code} — bukan lewat sini.
      *
-     * @param  array{code:string, pic?:?string, pic_phone?:?string, nomor_polisi?:?string, category?:?string, merk_model?:?string, tahun_kendaraan?:?string, lokasi?:?string}  $data
+     * Pencarian mengikuti resolve(): id_armada dulu, lalu code, baru buat baru.
+     *
+     * @param  array{code:string, id_armada?:mixed, pic?:?string, pic_phone?:?string, nomor_polisi?:?string, category?:?string, merk_model?:?string, tahun_kendaraan?:?string, lokasi?:?string}  $data
      */
-    public static function upsertProfile(array $data): Customer
+    public static function upsertProfile(array $data, mixed $idArmada = null): Customer
     {
-        $code = (string) $data['code'];
-        $customer = Customer::where('customer_code', $code)->first();
-
-        if ($customer === null) {
-            try {
-                return self::createWithProfile($code, $data);
-            } catch (QueryException $e) {
-                $existing = Customer::where('customer_code', $code)->first();
-                if ($existing === null) {
-                    throw $e;
-                }
-                $customer = $existing;
-            }
-        }
-
-        if ((int) $customer->status !== 1) {
-            $customer->status = 1;
-        }
-        self::applyProfileFields($customer, $data);
-        $customer->external_api_synced_at = now();
-        $customer->save();
-
-        return $customer;
-    }
-
-    private static function createWithProfile(string $code, array $data): Customer
-    {
-        $customer = new Customer();
-        $customer->customer_code = $code;
-        $customer->status = 1;
-        $customer->created_by = null;
-        self::applyProfileFields($customer, $data);
-        $customer->external_api_synced_at = now();
-        $customer->save();
-
-        return $customer;
+        return self::resolve($idArmada ?? ($data['id_armada'] ?? null), $data['code'], $data);
     }
 
     private static function applyProfileFields(Customer $customer, array $data): void

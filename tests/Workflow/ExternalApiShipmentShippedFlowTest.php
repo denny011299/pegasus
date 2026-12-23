@@ -516,9 +516,10 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
         $this->assertSame((string) $byRef->customer_id, $so->so_customer);
     }
 
-    public function test_shipped_rejects_unknown_id_armada_without_creating_customer(): void
+    public function test_shipped_unknown_id_armada_uses_code_and_links_the_ref(): void
     {
         $headers = $this->externalApiHeaders();
+        $byCode = $this->createArmada();
         $refUnitId = random_int(900000, 999999);
         $unit = $this->createUnit($refUnitId);
         $fx = $this->createProductFixture($unit);
@@ -526,15 +527,16 @@ class ExternalApiShipmentShippedFlowTest extends TestCase
         $unknownRef = '99'.random_int(10000000000000, 99999999999999);
         $before = Customer::count();
 
-        $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
+        $response = $this->postJson('/api/external/v1/shipments/shipped', $this->payload(
             'SHP-'.uniqid(),
-            'SHOULD-NOT-CREATE-SHIPPED',
+            $byCode->customer_code,
             [$this->itemPayload($fx['sku'], $refUnitId)],
             ['id_armada' => $unknownRef],
-        ), $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+        ), $headers);
 
+        $response->assertStatus(201);
         $this->assertSame($before, Customer::count());
-        $this->assertSame(0, Customer::where('customer_code', 'SHOULD-NOT-CREATE-SHIPPED')->count());
+        $this->assertSame($unknownRef, (string) $byCode->fresh()->ref_armada_id);
     }
 
     public function test_shipped_creates_missing_product_variant_and_stock(): void

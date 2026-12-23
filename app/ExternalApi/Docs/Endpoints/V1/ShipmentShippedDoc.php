@@ -51,9 +51,9 @@ class ShipmentShippedDoc extends ApiEndpointDoc
             ['name' => 'shipment_date', 'type' => 'date', 'required' => true,
                 'description' => 'Tanggal pengiriman, format YYYY-MM-DD.'],
             ['name' => 'armada_code', 'type' => 'string', 'required' => false,
-                'description' => 'Id universal Armada. Wajib kalau id_armada kosong. Kalau belum ada di kami, dibuat otomatis (upsert minimal, tanpa profil). Kalau id_armada juga diisi, armada_code tidak dipakai untuk mencari armada.'],
+                'description' => 'Id universal Armada (customers.customer_code). Wajib kalau id_armada kosong. Dipakai bila id_armada tidak dikirim atau tidak ketemu. Kalau belum ada, armada dibuat otomatis (upsert minimal, tanpa profil).'],
             ['name' => 'id_armada', 'type' => 'string', 'required' => false,
-                'description' => 'Id armada di sistem PMO (customers.ref_armada_id). Kalau diisi, armada dicari lewat nilai ini. armada_code boleh kosong, dan kalau keduanya diisi yang dipakai tetap id_armada. Harus merujuk armada aktif yang sudah terhubung. Tidak membuat armada baru.'],
+                'description' => 'customers.ref_armada_id — id armada di sistem PMO. Dicari paling dulu, sebelum armada_code. Disarankan selalu dikirim supaya transaksi tidak masuk ke armada dobel.'],
             ['name' => 'status', 'type' => 'string', 'required' => true,
                 'description' => 'Wajib "onprocess" ("Berjalan"), baik untuk membuat maupun memperbarui. Nilai lain ditolak (INVALID_STATUS) — ini penanda dari kontrak, bukan penentu status akhir shipment di sini (lihat catatan).'],
             ['name' => 'notes', 'type' => 'string', 'required' => false,
@@ -130,7 +130,7 @@ class ShipmentShippedDoc extends ApiEndpointDoc
     {
         return [
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
-                'message' => 'id_armada tidak ditemukan atau armadanya tidak aktif.'],
+                'message' => 'armada_code "W1289FE" sudah tersambung ke id_armada lain (1419102026170109).'],
             ['code' => 'VALIDATION_FAILED', 'http_status' => 422,
                 'message' => 'items.0.ref_product_id tidak ditemukan dan SKU tidak dikirim, jadi produk sementara tidak bisa dibuat.'],
             ['code' => 'INVALID_STATUS', 'http_status' => 422,
@@ -154,7 +154,7 @@ class ShipmentShippedDoc extends ApiEndpointDoc
             'Gudang yang dipakai tiap item, maupun perhitungan stoknya, selalu gudang utama — endpoint ini tidak menerima parameter gudang.',
             'items[].ref_nota_id disimpan apa adanya per baris dan ikut dibandingkan saat detail_handler menentukan ada tidaknya SHIPMENT_DETAIL_MISMATCH — dua baris boleh berbagi variant_sku+unit_id yang sama selama ref_nota_id-nya beda (tidak digabung).',
             'armada_code yang belum ada di kami dibuat otomatis (upsert minimal, hanya kode armada) alih-alih ditolak — tidak wajib memanggil endpoint Armada atau Pusat Sinkronisasi lebih dulu.',
-            'id_armada opsional. Kalau diisi, armada dicari lewat customers.ref_armada_id dan armada_code boleh kosong. Kalau keduanya diisi, yang dipakai tetap id_armada. id_armada yang tidak ketemu ditolak, tidak membuat armada baru.',
+            'Urutan pencarian armada: id_armada (customers.ref_armada_id) dulu; tidak ketemu, dicari lewat armada_code; tidak ketemu juga, armada baru dibuat dan disambungkan ke id_armada (tanpa armada_code diberi kode otomatis). Armada yang ketemu lewat armada_code dan belum tersambung otomatis disambungkan ke id_armada. armada_code yang sudah tersambung ke id_armada lain ditolak.',
             'items[].variant_sku dan items[].ref_product_id tetap dikirim. ref_product_id dicari dulu di varian, lalu di produk. Kalau tidak ketemu, varian dicari lewat variant_sku. Produk aktif didahulukan. Kalau yang cocok hanya produk nonaktif, referensi itu tetap dipakai dan status nonaktifnya tidak diubah. Baris diberi tanda [PRODUK NONAKTIF DI IPM], dan halaman Pengiriman menandai baris itu merah. Produk baru hanya dibuat kalau id dan SKU sama-sama belum terdaftar dan SKU dikirim. Baris produk baru diberi tanda [BELUM ADA DI MASTER]. Tanpa SKU, ref yang tidak ketemu tetap ditolak.',
             'Baris detail menyimpan SKU varian yang ketemu di Pegasus, bukan SKU yang dikirim kalau pencarian lewat ref_product_id.',
         ];

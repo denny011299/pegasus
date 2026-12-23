@@ -366,7 +366,13 @@ class CashPaymentController extends Controller
      */
     public function show(Request $request, string $refPaymentId): JsonResponse
     {
-        $found = $this->findAllByRef($refPaymentId, $request->query('armada_code'), $request->query('staff_id'));
+        $found = $this->findAllByRef(
+            $refPaymentId,
+            $request->query('armada_code'),
+            $request->query('staff_id'),
+            false,
+            $this->queryIdArmada($request->query('id_armada')),
+        );
 
         if ($found->isEmpty()) {
             return ApiResponse::error(
@@ -392,6 +398,7 @@ class CashPaymentController extends Controller
     {
         $data = $request->validate([
             'armada_code' => ['nullable', 'string', 'max:64'],
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'staff_id' => ['nullable', function (string $attribute, $value, \Closure $fail) {
                 if ($value === null || $value === '') {
                     return;
@@ -409,7 +416,7 @@ class CashPaymentController extends Controller
             ? (string) $data['staff_id']
             : null;
 
-        $found = $this->findAllByRef($refPaymentId, $armadaCode, $staffId, true);
+        $found = $this->findAllByRef($refPaymentId, $armadaCode, $staffId, true, $this->queryIdArmada($data['id_armada'] ?? null));
 
         if ($found->isEmpty()) {
             return ApiResponse::error(
@@ -463,6 +470,8 @@ class CashPaymentController extends Controller
             // armada_code = customer_code (sama shipment); armada_id = PK internal (legacy).
             'armada_code' => ['nullable', 'string', 'max:64'],
             'armada_id' => ['nullable', 'integer'],
+            // id armada PMO = customers.ref_armada_id; dicari lebih dulu dari armada_code.
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             // staff_id di API = staffs.external_ref_id (kontrak sama /master/sales), bukan PK internal.
             'staff_id' => ['required_if:payment_type,'.self::TYPE_SALES, function (string $attribute, $value, \Closure $fail) {
                 if ($value === null || $value === '') {
@@ -505,10 +514,12 @@ class CashPaymentController extends Controller
                 Rule::exists('units', 'ref_unit_id')->where('status', 1),
             ],
             'items.*.goods.armada_code' => ['nullable', 'string', 'max:64'],
+            'items.*.goods.id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'items.*.goods.ref_shipment_id' => ['nullable', 'string', 'max:100'],
             // Profil armada untuk upsert otomatis, bentuk sama dengan body.armada /shipments/returns.
             'armadas' => ['nullable', 'array'],
             'armadas.*.code' => ['required', 'string', 'max:64'],
+            'armadas.*.id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'armadas.*.pic' => ['nullable', 'string', 'max:255'],
             'armadas.*.pic_phone' => ['nullable', 'string', 'max:50'],
             'armadas.*.nomor_polisi' => ['nullable', 'string'],
@@ -568,6 +579,13 @@ class CashPaymentController extends Controller
         return $this->trimmedOrNull($data, 'ref_shipment_id');
     }
 
+    private function queryIdArmada(mixed $value): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+
+        return $value !== '' ? $value : null;
+    }
+
     private function trimmedOrNull(array $data, string $key): ?string
     {
         $value = trim((string) ($data[$key] ?? ''));
@@ -603,7 +621,6 @@ class CashPaymentController extends Controller
         $isArmada = (int) $data['payment_type'] === self::TYPE_ARMADA;
         $headerArmadaCode = $isArmada ? $this->resolveArmadaCustomer($data)->customer_code : null;
         $headerShipmentId = $data['ref_shipment_id'] ?? null;
-        $profileCodes = collect($data['armadas'] ?? [])->map(fn ($a) => mb_strtoupper((string) $a['code']))->all();
 
         $groups = [];
         foreach ($data['items'] as $index => $item) {
@@ -612,13 +629,15 @@ class CashPaymentController extends Controller
             }
             $goods = $item['goods'];
 
-            $armadaCode = trim((string) ($goods['armada_code'] ?? '')) ?: $headerArmadaCode;
-            if ($armadaCode === null || $armadaCode === '') {
-                $this->fail("items.$index.goods.armada_code", 'armada_code wajib diisi untuk potongan barang pada pembayaran Sales.');
-            }
-            if (! in_array(mb_strtoupper($armadaCode), $profileCodes, true)
-                && ! Customer::where('customer_code', $armadaCode)->where('status', 1)->exists()) {
-                $this->fail("items.$index.goods.armada_code", 'Armada "'.$armadaCode.'" tidak ditemukan atau tidak aktif. Sertakan profilnya di armadas[] untuk dibuat otomatis.');
+            $goodsRef = trim((string) ($goods['id_armada'] ?? '')) ?: null;
+            $goodsCode = trim((string) ($goods['armada_code'] ?? ''));
+            if ($goodsRef === null && $goodsCode === '') {
+                $armadaCode = $headerArmadaCode;
+                if ($armadaCode === null || $armadaCode === '') {
+                    $this->fail("items.$index.goods.armada_code", 'armada_code atau id_armada wajib diisi untuk potongan barang pada pembayaran Sales.');
+                }
+            } else {
+                $armadaCode = $this->resolveGoodsArmadaCode($data, $index, $goodsRef, $goodsCode);
             }
 
             $refShipmentId = trim((string) ($goods['ref_shipment_id'] ?? '')) ?: $headerShipmentId;
@@ -629,9 +648,10 @@ class CashPaymentController extends Controller
             $refNotaId = (string) ($item['ref_nota_id'] ?? '');
             // Semua item masuk 1 bucket Kas Operasional (ref_direction=1).
             $direction = self::DIRECTION_OPERASIONAL;
-            $key = $direction.'|'.mb_strtoupper($armadaCode).'|'.$refShipmentId;
+            $key = $direction.'|'.($goodsRef !== null ? 'ref:'.$goodsRef : mb_strtoupper($armadaCode)).'|'.$refShipmentId;
             $groups[$key]['direction'] = $direction;
             $groups[$key]['armada_code'] = $armadaCode;
+            $groups[$key]['id_armada'] = $goodsRef;
             $groups[$key]['ref_shipment_id'] = $refShipmentId;
             $groups[$key]['items'][$index] = [
                 'type' => (int) $goods['item_type'],
@@ -652,6 +672,7 @@ class CashPaymentController extends Controller
             return [
                 'direction' => $group['direction'],
                 'armada_code' => $group['armada_code'],
+                'id_armada' => $group['id_armada'],
                 'ref_shipment_id' => $group['ref_shipment_id'],
                 'supply_details' => $supplyDetails,
                 'product_details' => $productDetails,
@@ -665,17 +686,18 @@ class CashPaymentController extends Controller
         if ((int) $data['payment_type'] === self::TYPE_ARMADA) {
             $code = trim((string) ($data['armada_code'] ?? ''));
             $hasCode = $code !== '';
+            $hasRef = trim((string) ($data['id_armada'] ?? '')) !== '';
             $hasId = array_key_exists('armada_id', $data) && $data['armada_id'] !== null && $data['armada_id'] !== '';
 
-            if (! $hasCode && ! $hasId) {
-                $this->fail('armada_code', 'armada_code wajib dikirim bila payment_type = 1 (atau armada_id legacy).');
+            if (! $hasCode && ! $hasRef && ! $hasId) {
+                $this->fail('armada_code', 'id_armada atau armada_code wajib dikirim bila payment_type = 1 (atau armada_id legacy).');
             }
 
             if ($this->resolveArmadaCustomer($data) === null) {
                 $this->fail(
                     $hasCode ? 'armada_code' : 'armada_id',
                     $hasCode
-                        ? 'Armada dengan armada_code "'.$code.'" tidak ditemukan.'
+                        ? 'Armada dengan armada_code "'.$code.'" tidak ditemukan. Kirim id_armada atau profilnya di armadas[] untuk dibuat otomatis.'
                         : 'Armada dengan id '.$data['armada_id'].' tidak ditemukan.'
                 );
             }
@@ -692,18 +714,59 @@ class CashPaymentController extends Controller
     }
 
     /**
-     * Utamakan armada_code (= customers.customer_code, sama shipment).
-     * Fallback armada_id = customers.customer_id.
+     * id_armada (ref PMO) -> armada_code -> buat baru. Buat baru hanya bila id_armada atau profil
+     * armadas[] ikut dikirim; tanpa keduanya armada_code wajib sudah ada & aktif (perilaku lama).
+     * Fallback terakhir armada_id = customers.customer_id (legacy).
      */
     private function resolveArmadaCustomer(array $data): ?Customer
     {
+        $ref = trim((string) ($data['id_armada'] ?? '')) ?: null;
         $code = trim((string) ($data['armada_code'] ?? ''));
-        if ($code !== '') {
-            return Customer::where('customer_code', $code)->where('status', 1)->first();
+        if ($ref !== null || $code !== '') {
+            $profile = $this->armadaProfile($data, $code, $ref);
+            if ($ref === null && $profile === null) {
+                return Customer::where('customer_code', $code)->where('status', 1)->first();
+            }
+
+            return ArmadaUpsert::resolve($ref ?? ($profile['id_armada'] ?? null), $code, $profile);
         }
 
         if (! empty($data['armada_id'])) {
             return Customer::where('customer_id', (int) $data['armada_id'])->where('status', 1)->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * Kode armada untuk kelompok potongan barang. Belum ada -> wajib bisa dibuat (id_armada atau
+     * profil armadas[]); pembuatannya ditunda ke createReturns() di dalam transaksi.
+     */
+    private function resolveGoodsArmadaCode(array $data, int $index, ?string $ref, string $code): string
+    {
+        $profile = $this->armadaProfile($data, $code, $ref);
+        $found = ArmadaUpsert::find($ref ?? ($profile['id_armada'] ?? null), $code);
+        $canCreate = $ref !== null || $profile !== null;
+
+        if ($found !== null && ((int) $found->status === 1 || $canCreate)) {
+            return (string) $found->customer_code;
+        }
+        if (! $canCreate) {
+            $this->fail("items.$index.goods.armada_code", 'Armada "'.$code.'" tidak ditemukan atau tidak aktif. Kirim id_armada atau profilnya di armadas[] untuk dibuat otomatis.');
+        }
+
+        return $code !== '' ? $code : (string) ($profile['code'] ?? '');
+    }
+
+    /** Profil di armadas[] yang cocok dengan id_armada atau code. */
+    private function armadaProfile(array $data, string $code, ?string $ref): ?array
+    {
+        foreach ($data['armadas'] ?? [] as $profile) {
+            $profileRef = trim((string) ($profile['id_armada'] ?? ''));
+            if (($ref !== null && $profileRef === $ref)
+                || ($code !== '' && mb_strtoupper(trim((string) $profile['code'])) === mb_strtoupper($code))) {
+                return $profile;
+            }
         }
 
         return null;
@@ -798,7 +861,8 @@ class CashPaymentController extends Controller
             'cr_date' => $data['payment_date'],
             // Net signed: ACC cr_type=1 memakai += jadi masuk/keluar ikut net.
             'cr_nominal' => $net,
-            'cr_notes' => $this->operasionalNotes('armada', $customer->customer_notes, $items),
+            // Armada buatan otomatis (dari pengiriman) belum punya No Pol: pakai kodenya.
+            'cr_notes' => $this->operasionalNotes('armada', (string) ($customer->customer_notes ?: $customer->customer_code), $items),
             'cr_type' => 1,
             'cr_aksi' => 2,
             'status' => 1,
@@ -1045,13 +1109,13 @@ class CashPaymentController extends Controller
             return [];
         }
 
-        $profiles = collect($data['armadas'] ?? [])->keyBy(fn ($a) => mb_strtoupper((string) $a['code']));
         $results = [];
 
         foreach ($groups as $group) {
-            $profile = $profiles->get(mb_strtoupper($group['armada_code']));
-            $customer = $profile !== null
-                ? ArmadaUpsert::upsertProfile($profile)
+            $ref = $group['id_armada'] ?? null;
+            $profile = $this->armadaProfile($data, $group['armada_code'], $ref);
+            $customer = $ref !== null || $profile !== null
+                ? ArmadaUpsert::resolve($ref ?? ($profile['id_armada'] ?? null), $group['armada_code'], $profile)
                 : Customer::where('customer_code', $group['armada_code'])->where('status', 1)->firstOrFail();
 
             $proofPath = CustomerReturnCreation::storeProofFromInput($data['photos'][0] ?? null, null, false);
@@ -1118,6 +1182,10 @@ class CashPaymentController extends Controller
             'armada_code' => mb_strtoupper($group['armada_code']),
             'ref_shipment_id' => $group['ref_shipment_id'],
         ];
+        // Kode armada bisa berubah setelah dibuat (kode otomatis); ref PMO tetap.
+        if (($group['id_armada'] ?? null) !== null) {
+            $key['armada_code'] = 'ref:'.$group['id_armada'];
+        }
         if ($withDirection) {
             $key['direction'] = $group['direction'];
         }
@@ -1243,7 +1311,8 @@ class CashPaymentController extends Controller
         string $refPaymentId,
         ?string $armadaCode,
         ?string $staffId,
-        bool $includeLegacyRefs = false
+        bool $includeLegacyRefs = false,
+        ?string $idArmada = null
     ): Collection {
         $armadas = collect();
         $salesRows = collect();
@@ -1257,8 +1326,8 @@ class CashPaymentController extends Controller
         if ($staffId === null) {
             $armadaQuery = CashArmada::whereIn('ref_payment_id', $refs);
 
-            if ($armadaCode !== null) {
-                $customerId = Customer::where('customer_code', '=', $armadaCode)->value('customer_id');
+            if ($armadaCode !== null || $idArmada !== null) {
+                $customerId = ArmadaUpsert::find($idArmada, $armadaCode)?->customer_id;
                 $armadaQuery->where('customer_id', '=', $customerId ?? 0);
             }
 
@@ -1266,7 +1335,7 @@ class CashPaymentController extends Controller
                 ->map(fn ($payment) => ['payment' => $payment, 'type' => self::TYPE_ARMADA]);
         }
 
-        if ($armadaCode === null) {
+        if ($armadaCode === null && $idArmada === null) {
             $salesQuery = CashSales::whereIn('ref_payment_id', $refs);
 
             if ($staffId !== null) {

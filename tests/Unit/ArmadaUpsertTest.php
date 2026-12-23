@@ -56,4 +56,74 @@ class ArmadaUpsertTest extends TestCase
         $this->assertSame($customer->customer_id, $resolved->customer_id);
         $this->assertSame(1, (int) $resolved->fresh()->status);
     }
+
+    public function test_resolve_prefers_id_armada_over_a_different_code(): void
+    {
+        $ref = $this->newRef();
+        $linked = $this->armada('CUS-'.uniqid(), $ref);
+        $sameCodeAsPmo = 'PMO-'.uniqid();
+
+        $resolved = ArmadaUpsert::resolve($ref, $sameCodeAsPmo, ['code' => $sameCodeAsPmo, 'pic' => 'Andi']);
+
+        $this->assertSame($linked->customer_id, $resolved->customer_id);
+        $this->assertSame('Andi', $resolved->fresh()->customer_pic);
+        $this->assertSame(0, Customer::where('customer_code', $sameCodeAsPmo)->count(), 'must not create a duplicate armada');
+    }
+
+    public function test_resolve_falls_back_to_code_and_links_the_ref(): void
+    {
+        $ref = $this->newRef();
+        $byCode = $this->armada('CODE-'.uniqid(), null);
+
+        $resolved = ArmadaUpsert::resolve($ref, $byCode->customer_code);
+
+        $this->assertSame($byCode->customer_id, $resolved->customer_id);
+        $this->assertSame($ref, (string) $byCode->fresh()->ref_armada_id);
+    }
+
+    public function test_resolve_creates_a_linked_armada_when_neither_matches(): void
+    {
+        $ref = $this->newRef();
+        $code = 'NEWREF-'.uniqid();
+
+        $resolved = ArmadaUpsert::resolve($ref, $code);
+
+        $this->assertSame($code, $resolved->customer_code);
+        $this->assertSame($ref, (string) $resolved->ref_armada_id);
+        $this->assertSame(1, Customer::where('ref_armada_id', $ref)->count());
+    }
+
+    public function test_resolve_rejects_a_code_already_linked_to_another_ref(): void
+    {
+        $other = $this->armada('TAKEN-'.uniqid(), $this->newRef());
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        ArmadaUpsert::resolve($this->newRef(), $other->customer_code);
+    }
+
+    public function test_resolve_unknown_ref_without_code_creates_with_generated_code(): void
+    {
+        $ref = $this->newRef();
+
+        $resolved = ArmadaUpsert::resolve($ref, null);
+
+        $this->assertSame($ref, (string) $resolved->ref_armada_id);
+        $this->assertStringStartsWith('CUS', $resolved->customer_code);
+    }
+
+    private function armada(string $code, ?string $ref): Customer
+    {
+        $customer = new Customer();
+        $customer->customer_code = $code;
+        $customer->ref_armada_id = $ref;
+        $customer->status = 1;
+        $customer->save();
+
+        return $customer;
+    }
+
+    private function newRef(): string
+    {
+        return '98'.random_int(10000000000000, 99999999999999);
+    }
 }

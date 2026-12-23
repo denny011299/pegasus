@@ -54,6 +54,8 @@ class CashPaymentCancelDoc extends ApiEndpointDoc
     public function bodyParameters(): array
     {
         return [
+            ['name' => 'id_armada', 'type' => 'string', 'required' => false,
+                'description' => 'Opsional. Menyaring ke satu armada lewat customers.ref_armada_id. Dicari dulu sebelum armada_code.'],
             ['name' => 'armada_code', 'type' => 'string', 'required' => false,
                 'description' => 'Opsional. Menyaring ke satu armada (customers.customer_code). Tanpa filter, semua penerima armada dengan ref ini dibatalkan.'],
             ['name' => 'staff_id', 'type' => 'string atau integer', 'required' => false,

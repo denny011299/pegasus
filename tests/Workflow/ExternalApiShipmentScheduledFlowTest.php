@@ -419,7 +419,7 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $this->assertSame(1, Customer::where('customer_code', $byCode->customer_code)->count());
     }
 
-    public function test_scheduled_rejects_unknown_id_armada_without_creating_customer(): void
+    public function test_scheduled_unknown_id_armada_falls_back_to_code_then_creates_linked(): void
     {
         $headers = $this->externalApiHeaders();
         $refUnitId = random_int(900000, 999999);
@@ -427,21 +427,23 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $fx = $this->createProductFixture($unit);
         $this->createStock($fx['variant'], $unit->unit_id, 100);
         $unknownRef = '99'.random_int(10000000000000, 99999999999999);
-        $before = Customer::count();
+        $code = 'NEWARM-'.uniqid();
 
-        $this->putJson('/api/external/v1/shipments/scheduled', [
+        $response = $this->putJson('/api/external/v1/shipments/scheduled', [
             'ref_shipment_id' => 'SHP-'.uniqid(),
             'scheduled_date' => '2026-07-25',
             'id_armada' => $unknownRef,
-            'armada_code' => 'SHOULD-NOT-CREATE',
+            'armada_code' => $code,
             'items' => [
                 ['sku' => $fx['sku'], 'qty' => 1, 'unit_id' => $refUnitId],
             ],
-        ], $headers)->assertStatus(422)->assertJson(['success' => false, 'error' => ['code' => 'VALIDATION_FAILED']]);
+        ], $headers);
 
-        $this->assertSame($before, Customer::count());
-        $this->assertSame(0, Customer::where('customer_code', 'SHOULD-NOT-CREATE')->count());
-        $this->assertNull(Customer::where('ref_armada_id', $unknownRef)->first());
+        $response->assertStatus(201);
+        $created = Customer::where('customer_code', $code)->firstOrFail();
+        $this->assertSame($unknownRef, (string) $created->ref_armada_id);
+        $so = SalesOrder::findOrFail($response->json('data.shipment_internal_id'));
+        $this->assertSame((string) $created->customer_id, $so->so_customer);
     }
 
     public function test_scheduled_creates_missing_product_variant_and_stock(): void
@@ -886,12 +888,16 @@ class ExternalApiShipmentScheduledFlowTest extends TestCase
         $refUnitId = random_int(900000, 999999);
         $this->createUnit($refUnitId);
         $sku = 'AUTO-'.uniqid();
-        $unknownRef = '99'.random_int(10000000000000, 99999999999999);
+        // Kode sudah tersambung ke armada PMO lain -> resolusi armada ditolak setelah cek item.
+        $taken = $this->createArmada();
+        $taken->ref_armada_id = '95'.random_int(10000000000000, 99999999999999);
+        $taken->save();
 
         $this->putJson('/api/external/v1/shipments/scheduled', [
             'ref_shipment_id' => 'SHP-'.uniqid(),
             'scheduled_date' => '2026-07-25',
-            'id_armada' => $unknownRef,
+            'id_armada' => '99'.random_int(10000000000000, 99999999999999),
+            'armada_code' => $taken->customer_code,
             'items' => [
                 ['sku' => $sku, 'qty' => 1, 'unit_id' => $refUnitId, 'product_name' => 'Hikari'],
             ],

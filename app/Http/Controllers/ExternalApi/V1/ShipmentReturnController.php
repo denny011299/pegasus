@@ -266,10 +266,11 @@ class ShipmentReturnController extends Controller
     {
         $armadaCode = $data['armada_code'] ?? null;
         $armadaProfile = $data['armada'] ?? null;
+        $idArmada = $data['id_armada'] ?? null;
 
-        if ($armadaCode === null && $armadaProfile === null) {
+        if ($armadaCode === null && $armadaProfile === null && $idArmada === null) {
             throw ValidationException::withMessages([
-                'armada_code' => 'armada_code atau armada wajib dikirim salah satu.',
+                'armada_code' => 'id_armada, armada_code, atau armada wajib dikirim salah satu.',
             ]);
         }
 
@@ -281,10 +282,13 @@ class ShipmentReturnController extends Controller
         }
 
         if ($armadaProfile !== null) {
-            return ArmadaUpsert::upsertProfile($armadaProfile);
+            return ArmadaUpsert::upsertProfile($armadaProfile, $idArmada);
         }
 
-        $customer = Customer::where('customer_code', $armadaCode)->where('status', 1)->first();
+        // id_armada dikirim: cari ref -> kode -> buat baru. Tanpa id_armada: kode wajib sudah ada.
+        $customer = $idArmada !== null
+            ? ArmadaUpsert::resolve($idArmada, $armadaCode)
+            : Customer::where('customer_code', $armadaCode)->where('status', 1)->first();
         if ($customer === null) {
             throw ValidationException::withMessages([
                 'armada_code' => 'armada_code tidak ditemukan atau tidak aktif. Kirim body.armada (lihat dokumentasi) untuk membuat/memperbarui armada ini otomatis, tanpa perlu PUT /armada/{code} lebih dulu.',
@@ -307,6 +311,8 @@ class ShipmentReturnController extends Controller
             // supaya galat armada_code-tidak-ditemukan tetap spesifik menyebut armada_code, bukan
             // tercampur pesan generik "salah satu wajib diisi".
             'armada_code' => ['nullable', 'string', 'max:64'],
+            // id armada PMO = customers.ref_armada_id; dicari lebih dulu dari armada_code.
+            'id_armada' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
             'armada' => ['nullable', 'array'],
             'armada.code' => ['required_with:armada', 'string', 'max:64'],
             'armada.pic' => ['nullable', 'string', 'max:255'],
