@@ -414,13 +414,13 @@
         box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
     }
     .pp-status.awaiting_qc {
-        background: #f0f9ff !important;
-        color: #0284c7 !important;
-        border: 1px solid #7dd3fc !important;
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+        border: 1px solid #93c5fd !important;
     }
     .pp-status.awaiting_qc::before {
-        background: #0284c7;
-        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+        background: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
     }
     .pp-status.released {
         background: #eff6ff !important;
@@ -441,13 +441,13 @@
         box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.25);
     }
     .pp-status.inprod {
-        background: #f0f9ff !important;
-        color: #0284c7 !important;
-        border: 1px solid #7dd3fc !important;
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+        border: 1px solid #93c5fd !important;
     }
     .pp-status.inprod::before {
-        background: #0284c7;
-        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+        background: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
     }
     .pp-status.done {
         background: #f0fdf4 !important;

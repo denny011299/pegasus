@@ -178,7 +178,16 @@
         border-radius: 50%;
         display: inline-block;
         flex-shrink: 0;
-        background: #94a3b8;
+        background: currentColor;
+    }
+    #modalWoMaterials tr.wo-mat-log-row .pp-status::before {
+        display: none !important;
+        content: none !important;
+    }
+    #modalWoMaterials tr.wo-mat-log-row .pp-status {
+        gap: 0 !important;
+        padding: 3.5px 12px !important;
+        justify-content: center !important;
     }
     #modalWoMaterials .pp-status.awaiting_ops,
     #modalWoMaterials .pp-status.waiting_ops,
@@ -194,13 +203,13 @@
         box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
     }
     #modalWoMaterials .pp-status.awaiting_qc {
-        background: #f0f9ff !important;
-        color: #0284c7 !important;
-        border: 1px solid #7dd3fc !important;
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+        border: 1px solid #93c5fd !important;
     }
     #modalWoMaterials .pp-status.awaiting_qc::before {
-        background: #0284c7;
-        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+        background: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
     }
     #modalWoMaterials .pp-status.done {
         background: #f0fdf4 !important;

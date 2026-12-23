@@ -404,30 +404,30 @@ function woOpenMatAccRequest(doc) {
 
     $("#wo-mat-meta").html(
         '<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 w-100">' +
-            '<div class="d-flex flex-wrap align-items-center gap-4">' +
+            '<div class="d-flex flex-wrap align-items-center" style="gap: 14px 16px;">' +
                 '<div>' +
-                    '<span class="text-muted small text-uppercase fw-bold d-block" style="font-size: 11px; letter-spacing: 0.5px;">No. STB</span>' +
-                    '<span class="fw-bold text-primary fs-6 font-monospace">' + woEscape(doc.number || "—") + '</span>' +
+                    '<span class="text-muted text-uppercase fw-bold d-block" style="font-size: 10.5px; letter-spacing: 0.45px;">No. STB</span>' +
+                    '<span class="fw-bold text-primary font-monospace" style="font-size: 13.5px;">' + woEscape(doc.number || "—") + '</span>' +
                 '</div>' +
-                '<div class="border-start ps-3 ps-md-4">' +
-                    '<span class="text-muted small text-uppercase fw-bold d-block" style="font-size: 11px; letter-spacing: 0.5px;">PIC Pengambil</span>' +
-                    '<span class="fw-bold text-dark fs-6">' + woEscape(doc.pic || "—") + '</span>' +
+                '<div class="border-start" style="padding-left: 16px;">' +
+                    '<span class="text-muted text-uppercase fw-bold d-block" style="font-size: 10.5px; letter-spacing: 0.45px;">PIC Pengambil</span>' +
+                    '<span class="fw-bold text-dark" style="font-size: 13.5px;">' + woEscape(doc.pic || "—") + '</span>' +
                 '</div>' +
-                '<div class="border-start ps-3 ps-md-4">' +
-                    '<span class="text-muted small text-uppercase fw-bold d-block" style="font-size: 11px; letter-spacing: 0.5px;">Work Order</span>' +
-                    '<span class="fw-bold text-dark fs-6 font-monospace">' + woEscape(doc.wo_number || "—") + '</span>' +
+                '<div class="border-start" style="padding-left: 16px;">' +
+                    '<span class="text-muted text-uppercase fw-bold d-block" style="font-size: 10.5px; letter-spacing: 0.45px;">Work Order</span>' +
+                    '<span class="fw-bold text-dark font-monospace" style="font-size: 13.5px;">' + woEscape(doc.wo_number || "—") + '</span>' +
                 '</div>' +
-                '<div class="border-start ps-3 ps-md-4">' +
-                    '<span class="text-muted small text-uppercase fw-bold d-block" style="font-size: 11px; letter-spacing: 0.5px;">Planning</span>' +
-                    '<span class="fw-bold text-dark fs-6 font-monospace">' + woEscape(doc.pp_number || "—") + '</span>' +
+                '<div class="border-start" style="padding-left: 16px;">' +
+                    '<span class="text-muted text-uppercase fw-bold d-block" style="font-size: 10.5px; letter-spacing: 0.45px;">Planning</span>' +
+                    '<span class="fw-bold text-dark font-monospace" style="font-size: 13.5px;">' + woEscape(doc.pp_number || "—") + '</span>' +
                 '</div>' +
-                '<div class="border-start ps-3 ps-md-4">' +
-                    '<span class="text-muted small text-uppercase fw-bold d-block" style="font-size: 11px; letter-spacing: 0.5px;">Waktu Diajukan</span>' +
-                    '<span class="fw-bold text-dark fs-6" style="font-size: 13px;">' + woEscape(submittedTime) + '</span>' +
+                '<div class="border-start" style="padding-left: 16px;">' +
+                    '<span class="text-muted text-uppercase fw-bold d-block" style="font-size: 10.5px; letter-spacing: 0.45px;">Waktu Diajukan</span>' +
+                    '<span class="fw-bold text-dark" style="font-size: 13px; white-space: nowrap;">' + woEscape(submittedTime) + '</span>' +
                 '</div>' +
             '</div>' +
-            '<div class="d-flex align-items-center gap-2">' +
-                '<span class="text-muted small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Status:</span>' +
+            '<div class="text-md-end ms-md-auto">' +
+                '<span class="text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 10.5px; letter-spacing: 0.45px;">Status</span>' +
                 '<div>' + woMatStatusBadge(doc.stage) + '</div>' +
             '</div>' +
         '</div>'
