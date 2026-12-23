@@ -120,10 +120,16 @@
         var mergeCols = [0, 3, 4, 5, 6];
 
         $(rows).each(function () {
-            $(this).children("td").removeAttr("rowspan").css("display", "");
+            $(this)
+                .removeAttr("data-product-group")
+                .removeClass("is-group-hover")
+                .children("td")
+                .removeAttr("rowspan")
+                .css("display", "");
         });
 
         var i = 0;
+        var groupIdx = 0;
         while (i < data.length) {
             var productId = data[i] && data[i].product_id;
             var span = 1;
@@ -134,6 +140,10 @@
                 data[i + span].product_id == productId
             ) {
                 span++;
+            }
+            groupIdx++;
+            for (var k = 0; k < span; k++) {
+                $(rows[i + k]).attr("data-product-group", groupIdx);
             }
             if (span > 1) {
                 var $first = $(rows[i]);
@@ -150,6 +160,18 @@
             i += span;
         }
     }
+
+    $(document)
+        .on("mouseenter", "#tableProduct tbody tr[data-product-group]", function () {
+            var group = $(this).attr("data-product-group");
+            $("#tableProduct tbody tr.is-group-hover").removeClass("is-group-hover");
+            if (group) {
+                $('#tableProduct tbody tr[data-product-group="' + group + '"]').addClass("is-group-hover");
+            }
+        })
+        .on("mouseleave", "#tableProduct tbody", function () {
+            $("#tableProduct tbody tr.is-group-hover").removeClass("is-group-hover");
+        });
 
     $(document).on("click", ".btn_delete", function () {
         var data = $("#tableProduct").DataTable().row($(this).parents("tr")).data();

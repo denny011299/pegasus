@@ -26,7 +26,25 @@
 
         #tableProduct td[rowspan] {
             vertical-align: middle;
-            background: #fff;
+        }
+
+        /* Unified hover per grup produk (rowspan tidak bolong/terpotong) */
+        #tableProduct.table tbody tr {
+            background-color: #ffffff;
+        }
+        #tableProduct.table tbody tr > td {
+            background-color: #ffffff;
+            transition: background-color 0.14s ease;
+        }
+        #tableProduct.table tbody tr:hover,
+        #tableProduct.table tbody tr:hover > td {
+            background-color: #ffffff !important;
+            --bs-table-accent-bg: transparent !important;
+        }
+        #tableProduct.table tbody tr.is-group-hover,
+        #tableProduct.table tbody tr.is-group-hover > td {
+            background-color: #f3f7ff !important;
+            --bs-table-accent-bg: #f3f7ff !important;
         }
 
         #tableProduct-wrap .dataTables_scrollHead,
@@ -155,5 +173,5 @@
         var public = "{{ asset('') }}";
         window.productPageConfig = @json($productPage);
     </script>
-    <script src="{{ asset('Custom_js/Backoffice/Product/Product.js') }}?v=20261222-merge-product"></script>
+    <script src="{{ asset('Custom_js/Backoffice/Product/Product.js') }}?v={{ filemtime(public_path('Custom_js/Backoffice/Product/Product.js')) }}"></script>
 @endsection
