@@ -1,26 +1,15 @@
 {
-    "generated_at": "2026-12-23T11:02:17+07:00",
-    "commit": "2ad4e2d317538793c851353e91a34b34c65e274c",
+    "generated_at": "2026-12-23T11:42:28+07:00",
+    "commit": "cfed6ae76c768b408e1b3135cca8404cf9a51670",
     "branch": "fase2/main",
     "file_count": 3840,
-    "previous_commit": "2d9921844906f631ad6440ece2738fa8cb0fb5e3",
-    "previous_generated_at": "2026-12-23T00:22:07+07:00",
-    "added": [
-        "app/Support/DevManualSync/ProductReferenceService.php",
-        "public/Custom_js/Dev/ManualSyncProductReferences.js",
-        "resources/views/Backoffice/Integrasi/ManualSyncProductReferences.blade.php",
-        "resources/views/Backoffice/Integrasi/ManualSyncProductStyles.blade.php"
-    ],
+    "previous_commit": "2ad4e2d317538793c851353e91a34b34c65e274c",
+    "previous_generated_at": "2026-12-23T11:02:17+07:00",
+    "added": [],
     "removed": [],
     "changed": [
-        "app/Http/Controllers/ManualSyncController.php",
-        "app/Synchronization/Pmo/PmoClient.php",
-        "public/Custom_js/Backoffice/Reports/Cash.js",
-        "public/Custom_js/Backoffice/Reports/Cash_Operational.js",
-        "resources/views/Backoffice/Integrasi/ManualSyncProduct.blade.php",
-        "resources/views/Backoffice/Reports/Cash.blade.php",
-        "resources/views/layout/partials/sidebar.blade.php",
-        "routes/web.php"
+        "public/Custom_js/Dev/ManualSyncProductReferences.js",
+        "resources/views/Backoffice/Integrasi/ManualSyncProductReferences.blade.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -1418,7 +1407,7 @@
         "public/Custom_js/Dev/ManualSync.js": "662ac552c83ede599ada390b5a9608442894ea51",
         "public/Custom_js/Dev/ManualSyncArmada.js": "55b1ec1fe7ea1067f7537aad2237285e86195531",
         "public/Custom_js/Dev/ManualSyncProduct.js": "3d2e5759150ed0abf993461a9999d830770bb3e9",
-        "public/Custom_js/Dev/ManualSyncProductReferences.js": "8aaefd13423c77e85ed5cd77eeafe494fae2cd1b",
+        "public/Custom_js/Dev/ManualSyncProductReferences.js": "b7a3a0d5ce8f60594efd634692d9bb01ec3ae85a",
         "public/Custom_js/Shared/ai-chat-image.js": "adcee3d21c16f0b4c835a563fe64664d02269580",
         "public/Custom_js/Shared/ai-chat-stream.js": "397dc7362bbee6429a55899743641029f552166b",
         "public/Custom_js/Shared/esign-pad.js": "f420e57611c6853bdd68472407fa03d5bc17cb40",
@@ -3586,7 +3575,7 @@
         "resources/views/Backoffice/Finance/Subcoa.blade.php": "2e1b21cd9948e2d06673c047ce2ddb5836eb7e2a",
         "resources/views/Backoffice/Integrasi/ManualSyncArmada.blade.php": "0e57f476ee2aeb28c3516a225df5440fc2e1f87a",
         "resources/views/Backoffice/Integrasi/ManualSyncProduct.blade.php": "839c8b1e55903840b945677a47013ed060600abd",
-        "resources/views/Backoffice/Integrasi/ManualSyncProductReferences.blade.php": "57e393ec3fea2c38faeba81fb2c0cb7cd6eb655c",
+        "resources/views/Backoffice/Integrasi/ManualSyncProductReferences.blade.php": "3c6f7b750faa6cf3b61c92171fce475d97525ced",
         "resources/views/Backoffice/Integrasi/ManualSyncProductStyles.blade.php": "ac1521ad2846775b07debe3469d23f043df97f34",
         "resources/views/Backoffice/Inventory/CreateStockOpname.blade.php": "a13461d0582914844b716b039bfae6133524ad7b",
         "resources/views/Backoffice/Inventory/CreateStockOpnameSupplies.blade.php": "982007e8dbddb5b045dc05a455af5d20764fc230",
