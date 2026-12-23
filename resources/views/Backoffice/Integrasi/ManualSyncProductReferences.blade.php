@@ -15,16 +15,30 @@
         }
         .reference-kpis .dms-kpi {
             cursor: pointer;
-            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
         }
         .reference-kpis .dms-kpi:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
-            border-color: #cbd5e1;
+            border-color: #94a3b8;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.14);
         }
         .reference-kpis .dms-kpi.is-active {
-            border-color: var(--kpi-accent);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--kpi-accent) 18%, transparent), 0 6px 16px -8px rgba(15, 23, 42, 0.14);
+            border-color: #1d3b8b;
+            background: #f8fbff;
+            box-shadow: 0 4px 12px -6px rgba(29, 59, 139, 0.25);
+        }
+
+        /* Card Header Accent Icon (Pegasus Navy) */
+        .ref-head-ic {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: #1d3b8b;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
         }
 
         /* ═══ Polished Select2 Status Filter ═══ */
@@ -36,7 +50,7 @@
             width: 100% !important;
         }
         .ref-filter-wrap .select2-container--default .select2-selection--single {
-            height: 34px !important;
+            height: 36px !important;
             border: 1px solid #cbd5e1 !important;
             border-radius: 8px !important;
             background-color: #ffffff !important;
@@ -49,34 +63,34 @@
         }
         .ref-filter-wrap .select2-container--default.select2-container--open .select2-selection--single,
         .ref-filter-wrap .select2-container--default.select2-container--focus .select2-selection--single {
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+            border-color: #1d3b8b !important;
+            box-shadow: 0 0 0 3px rgba(29, 59, 139, 0.12) !important;
         }
         .ref-filter-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 32px !important;
+            line-height: 34px !important;
             padding-left: 11px !important;
             padding-right: 28px !important;
-            font-size: 12.5px !important;
+            font-size: 13px !important;
             font-weight: 600 !important;
             color: #1e293b !important;
         }
         .ref-filter-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 32px !important;
+            height: 34px !important;
             right: 6px !important;
         }
         .select2-dropdown.ref-filter-dd {
-            border: 1px solid #e2e8f0 !important;
+            border: 1px solid #cbd5e1 !important;
             border-radius: 10px !important;
-            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.16) !important;
+            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18) !important;
             padding: 5px !important;
             margin-top: 4px;
             background: #ffffff;
             overflow: hidden;
         }
         .select2-dropdown.ref-filter-dd .select2-results__option {
-            padding: 7px 10px !important;
+            padding: 8px 10px !important;
             border-radius: 7px;
-            font-size: 12.5px;
+            font-size: 13px;
             font-weight: 500;
             color: #334155;
             margin-bottom: 2px;
@@ -85,7 +99,7 @@
         .select2-dropdown.ref-filter-dd .select2-results__option:last-child { margin-bottom: 0; }
         .select2-dropdown.ref-filter-dd .select2-results__option--highlighted[aria-selected] {
             background-color: #eff6ff !important;
-            color: #1d4ed8 !important;
+            color: #1d3b8b !important;
         }
         .select2-dropdown.ref-filter-dd .select2-results__option[aria-selected="true"] {
             background-color: #f1f5f9 !important;
@@ -104,149 +118,92 @@
             flex-shrink: 0;
         }
         .ref-opt-dot--all  { background: #94a3b8; }
-        .ref-opt-dot--ok   { background: #10b981; }
+        .ref-opt-dot--ok   { background: #16a34a; }
         .ref-opt-dot--wait { background: #f59e0b; }
-        .ref-opt-dot--off  { background: #ef4444; }
-        .ref-opt-dot--diff { background: #6366f1; }
+        .ref-opt-dot--off  { background: #dc2626; }
+        .ref-opt-dot--diff { background: #2563eb; }
 
-        /* ═══ Lively Professional Mapping Table ═══ */
+        /* ═══ Authentic Pegasus ERP Table ═══ */
+        #product-references .dms-search-wrap { width: 255px; }
+        #product-references .dms-search-wrap input { height: 36px; font-size: 13px; }
+        #product-references .dms-count-chip { height: 36px; font-size: 12.5px; }
         #product-references .dms-map-table table { table-layout: auto; }
         #product-references .reference-table thead th {
-            background: #f3f6fb !important;
-            color: #1e3a5f !important;
-            font-size: 11px !important;
+            background: #eef2f9 !important;
+            color: #1d3b8b !important;
+            font-size: 11.5px !important;
             font-weight: 700 !important;
-            letter-spacing: 0.045em;
-            padding: 11px 14px !important;
-            border-top: 1px solid #e2e8f0 !important;
-            border-bottom: 1px solid #d8e2f0 !important;
-        }
-        #product-references .reference-table thead th.ref-col-ipm-start {
-            border-left: 1px solid #e2e8f0;
+            letter-spacing: 0.04em;
+            padding: 12px 16px !important;
+            border-top: 1px solid #dce4f2 !important;
+            border-bottom: 2px solid #d5e0f2 !important;
         }
         #product-references .reference-table tbody td {
-            padding: 11px 14px !important;
+            padding: 12px 16px !important;
             vertical-align: middle !important;
             white-space: normal;
             overflow-wrap: anywhere;
-            border-bottom: 1px solid #edf2f7 !important;
+            border-bottom: 1px solid #eef2f6 !important;
             background: #ffffff;
-            transition: background-color 0.14s ease, border-color 0.14s ease;
-        }
-        #product-references .reference-table tbody td.ref-col-ipm-start {
-            border-left: 1px solid #f1f5f9;
+            transition: background-color 0.12s ease;
         }
         #product-references .reference-table tbody tr:nth-child(even) td {
-            background: #fbfcfe;
+            background: #f9fbfe;
         }
         #product-references .reference-table tbody tr:hover td {
-            background: #f2f7ff !important;
+            background: #eef4ff !important;
         }
         #product-references .reference-table tbody tr:last-child td {
             border-bottom: 0 !important;
         }
-        /* Subtle Left Status Rail per Row */
-        #product-references .reference-table tbody tr.ref-row--linked td:first-child {
-            box-shadow: inset 3px 0 0 #10b981;
-        }
-        #product-references .reference-table tbody tr.ref-row--empty td:first-child {
-            box-shadow: inset 3px 0 0 #f59e0b;
-        }
-        #product-references .reference-table tbody tr.ref-row--warn td:first-child {
-            box-shadow: inset 3px 0 0 #ef4444;
-        }
-        #product-references .reference-table tbody tr.ref-row--empty td {
-            background: #fffdf7;
-        }
-        #product-references .reference-table tbody tr.ref-row--empty:hover td {
-            background: #fef9ec !important;
-        }
 
-        /* Connector Column (PMO ↔ IPM) */
-        .ref-conn-cell {
-            text-align: center;
-            padding-left: 4px !important;
-            padding-right: 4px !important;
-        }
-        .ref-conn-ic {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-        }
-        .ref-conn-ic--ok {
-            background: #ecfdf5;
-            color: #059669;
-            border: 1px solid #bbf7d0;
-        }
-        .ref-conn-ic--empty {
-            background: #f8fafc;
-            color: #94a3b8;
-            border: 1px dashed #cbd5e1;
-        }
-
-        /* SKU Monospace Chips */
+        /* Crisp SKU Typography (No Cluttered Pills) */
         .ref-sku-stack {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 3px;
+            gap: 2px;
         }
-        .ref-sku-code {
-            display: inline-block;
+        .ref-sku-pmo {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 11.5px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1d3b8b;
+            letter-spacing: 0.015em;
+            line-height: 1.35;
+        }
+        .ref-sku-ipm {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
             font-weight: 600;
             color: #334155;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            padding: 2px 7px;
-            border-radius: 5px;
-            letter-spacing: 0.01em;
+            letter-spacing: 0.015em;
             line-height: 1.35;
-            white-space: nowrap;
         }
-        .ref-sku-code--pmo {
-            background: #f0f6ff;
-            border-color: #dbeafe;
-            color: #1e40af;
+        .ref-sku-ipm--diff {
+            color: #c2410c;
+            font-weight: 700;
         }
-        .ref-sku-code--diff {
-            background: #fffbeb;
-            border-color: #fde68a;
-            color: #b45309;
-        }
-        .ref-sku-note {
-            font-size: 10.5px;
+        .ref-sku-diff-note {
+            font-size: 11px;
             font-weight: 600;
-            color: #d97706;
+            color: #ea580c;
             line-height: 1.2;
         }
 
-        /* Empty Relation Interactive Slot */
-        .ref-empty-slot {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 10px;
-            border-radius: 7px;
-            border: 1px dashed #cbd5e1;
-            background: #ffffff;
+        /* Product & Owner Typography */
+        .ref-prod-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.35;
+            word-break: break-word;
+        }
+        .ref-prod-meta {
+            font-size: 11.5px;
             color: #64748b;
-            font-size: 12px;
-            font-weight: 500;
-            transition: all 0.14s ease;
-        }
-        button.ref-empty-slot {
-            cursor: pointer;
-        }
-        button.ref-empty-slot:hover {
-            border-color: #3b82f6;
-            background: #eff6ff;
-            color: #1d4ed8;
+            margin-top: 2px;
+            line-height: 1.3;
         }
         .ref-empty-dash {
             font-size: 12.5px;
@@ -255,7 +212,7 @@
         .ref-owner-item + .ref-owner-item {
             margin-top: 8px;
             padding-top: 8px;
-            border-top: 1px dashed #e2e8f0;
+            border-top: 1px solid #e2e8f0;
         }
         .ref-meta-warn {
             color: #b45309;
@@ -266,44 +223,41 @@
             font-weight: 600;
         }
 
-        /* Understated, Professional Status Indicator */
+        /* Compact Pegasus ERP Status Badges (Consistent with Kas / Operasional) */
         .ref-status-cell {
             display: inline-flex;
             flex-direction: column;
-            align-items: flex-start;
-            gap: 2px;
-        }
-        .ref-status-main {
-            display: inline-flex;
             align-items: center;
-            gap: 7px;
-            font-size: 12.5px;
+            gap: 4px;
+        }
+        .ref-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 11.5px;
             font-weight: 600;
-            color: #1e293b;
-            line-height: 1.3;
-            white-space: nowrap;
-        }
-        .ref-status-main--wait { color: #92400e; }
-        .ref-status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .ref-status-dot--ok   { background: #10b981; box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.16); }
-        .ref-status-dot--wait { background: #f59e0b; box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.18); }
-        .ref-status-sub {
-            font-size: 11px;
-            font-weight: 500;
-            color: #64748b;
             line-height: 1.2;
-            padding-left: 14px;
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+        .ref-badge--linked {
+            background: #16a34a;
+            color: #ffffff;
+        }
+        .ref-badge--empty {
+            background: #f59e0b;
+            color: #ffffff;
+        }
+        .ref-status-flag {
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.2;
             white-space: nowrap;
         }
-        .ref-status-sub--off  { color: #dc2626; font-weight: 600; }
-        .ref-status-sub--warn { color: #b45309; font-weight: 600; }
+        .ref-status-flag--off  { color: #dc2626; }
+        .ref-status-flag--warn { color: #b45309; }
 
-        /* Centered, Balanced Action Buttons */
+        /* Crisp, Lively Centered Action Buttons */
         .ref-action-stack {
             display: inline-flex;
             flex-direction: column;
@@ -311,25 +265,25 @@
             gap: 5px;
         }
         .ref-btn-link {
-            background: #eff6ff;
-            color: #1d4ed8;
-            border: 1px solid #93c5fd;
+            background: #2563eb;
+            color: #ffffff;
+            border: 1px solid #2563eb;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
         }
         .ref-btn-link:hover {
-            background: #2563eb;
-            border-color: #2563eb;
+            background: #1d4ed8;
+            border-color: #1d4ed8;
             color: #ffffff;
-            box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.45);
         }
         .ref-btn-unlink {
-            background: #ffffff;
-            color: #64748b;
-            border: 1px solid #cbd5e1;
+            background: #fff5f5;
+            color: #dc2626;
+            border: 1px solid #fecaca;
         }
         .ref-btn-unlink:hover {
-            background: #fef2f2;
-            border-color: #fca5a5;
-            color: #dc2626;
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #ffffff;
         }
         #product-references .dms-search-wrap { width: 250px; }
         #product-references .dms-btn:disabled { opacity: .48; cursor: not-allowed; }
@@ -403,7 +357,7 @@
                 <div class="dms-card-head border-bottom-0">
                     <div>
                         <h5 class="dms-card-title">
-                            <span class="dms-step-num"><i class="fe fe-database" style="font-size:12px;"></i></span>
+                            <span class="ref-head-ic"><i class="fe fe-database"></i></span>
                             Produk dari PMO
                         </h5>
                         <div class="dms-note">Bandingkan produk &amp; SKU PMO dengan varian IPM, lalu lepas atau hubungkan relasi.</div>
@@ -430,12 +384,11 @@
                     <table class="table dms-table reference-table">
                         <thead>
                             <tr>
-                                <th style="width:26%;">Produk PMO</th>
-                                <th style="width:12%;">SKU PMO</th>
-                                <th style="width:36px;" class="text-center" aria-label="Relasi"></th>
-                                <th style="width:25%;" class="ref-col-ipm-start">Produk &amp; Varian IPM</th>
-                                <th style="width:12%;">SKU IPM</th>
-                                <th style="width:13%;">Status</th>
+                                <th style="width:27%;">Produk PMO</th>
+                                <th style="width:13%;">SKU PMO</th>
+                                <th style="width:26%;">Produk &amp; Varian IPM</th>
+                                <th style="width:13%;">SKU IPM</th>
+                                <th style="width:11%;" class="text-center">Status</th>
                                 <th style="width:10%;" class="text-center">Aksi</th>
                             </tr>
                         </thead>

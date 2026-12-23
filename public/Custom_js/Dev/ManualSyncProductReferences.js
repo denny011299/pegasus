@@ -57,12 +57,11 @@
         for (var i = 0; i < 6; i++) {
             html += '<tr>' +
                 '<td><div class="dms-skel-stack"><span class="dms-shimmer" style="height:13px;width:78%;"></span><span class="dms-shimmer" style="height:10px;width:46%;"></span></div></td>' +
-                '<td><span class="dms-shimmer" style="height:22px;width:76px;border-radius:5px;"></span></td>' +
-                '<td class="ref-conn-cell"><span class="dms-shimmer mx-auto" style="height:22px;width:22px;border-radius:50%;"></span></td>' +
-                '<td class="ref-col-ipm-start"><div class="dms-skel-stack"><span class="dms-shimmer" style="height:13px;width:74%;"></span><span class="dms-shimmer" style="height:10px;width:44%;"></span></div></td>' +
-                '<td><span class="dms-shimmer" style="height:22px;width:76px;border-radius:5px;"></span></td>' +
-                '<td><div class="dms-skel-stack"><span class="dms-shimmer" style="height:13px;width:82px;"></span><span class="dms-shimmer" style="height:10px;width:58px;"></span></div></td>' +
-                '<td class="text-center"><span class="dms-shimmer mx-auto" style="height:30px;width:88px;border-radius:8px;"></span></td>' +
+                '<td><span class="dms-shimmer" style="height:14px;width:82px;"></span></td>' +
+                '<td><div class="dms-skel-stack"><span class="dms-shimmer" style="height:13px;width:74%;"></span><span class="dms-shimmer" style="height:10px;width:44%;"></span></div></td>' +
+                '<td><span class="dms-shimmer" style="height:14px;width:82px;"></span></td>' +
+                '<td class="text-center"><span class="dms-shimmer mx-auto" style="height:22px;width:82px;border-radius:5px;"></span></td>' +
+                '<td class="text-center"><span class="dms-shimmer mx-auto" style="height:30px;width:86px;border-radius:7px;"></span></td>' +
                 '</tr>';
         }
         return html;
@@ -71,14 +70,13 @@
     function rowHtml(row, index) {
         var pmoSkus = row.skus && row.skus.length
             ? row.skus.map(function (s) {
-                return '<span class="ref-sku-code ref-sku-code--pmo">' + escape(s) + '</span>';
+                return '<span class="ref-sku-pmo">' + escape(s) + '</span>';
             }).join('')
             : '<span class="ref-empty-dash">—</span>';
 
         var ipmParts = [];
         var skuIpmParts = [];
         var actionParts = [];
-        var hasSkuDiff = false;
 
         row.owners.forEach(function (v) {
             var isIpmActive = Number(v.status) === 1 && Number(v.product_status) === 1;
@@ -89,21 +87,20 @@
 
             ipmParts.push(
                 '<div class="ref-owner-item">' +
-                    '<div class="dms-prod-title">' + escape(v.product_name) + '</div>' +
-                    (subMeta.length ? '<div class="dms-prod-sub">' + subMeta.join(' · ') + '</div>' : '') +
+                    '<div class="ref-prod-name">' + escape(v.product_name) + '</div>' +
+                    (subMeta.length ? '<div class="ref-prod-meta">' + subMeta.join(' · ') + '</div>' : '') +
                 '</div>'
             );
 
             var hasSku = !!v.sku;
             var isSame = hasSku && row.skus.length && skuMatch(row, v);
             var isDiff = hasSku && row.skus.length && !isSame;
-            if (isDiff) hasSkuDiff = true;
             skuIpmParts.push(
                 '<div class="ref-owner-item"><div class="ref-sku-stack">' +
                     (hasSku
-                        ? '<span class="ref-sku-code' + (isDiff ? ' ref-sku-code--diff' : '') + '">' + escape(v.sku) + '</span>'
+                        ? '<span class="ref-sku-ipm' + (isDiff ? ' ref-sku-ipm--diff' : '') + '">' + escape(v.sku) + '</span>'
                         : '<span class="ref-empty-dash">—</span>') +
-                    (isDiff ? '<span class="ref-sku-note">Berbeda dari PMO</span>' : '') +
+                    (isDiff ? '<span class="ref-sku-diff-note">Beda SKU</span>' : '') +
                 '</div></div>'
             );
 
@@ -120,8 +117,8 @@
             if (!isProdActive) subMeta.push('<span class="ref-meta-off">IPM nonaktif</span>');
             ipmParts.push(
                 '<div class="ref-owner-item">' +
-                    '<div class="dms-prod-title">' + escape(p.product_name) + '</div>' +
-                    '<div class="dms-prod-sub">' + subMeta.join(' · ') + '</div>' +
+                    '<div class="ref-prod-name">' + escape(p.product_name) + '</div>' +
+                    '<div class="ref-prod-meta">' + subMeta.join(' · ') + '</div>' +
                 '</div>'
             );
             skuIpmParts.push('<div class="ref-owner-item"><span class="ref-empty-dash">—</span></div>');
@@ -132,29 +129,18 @@
         });
 
         var isLinked = linked(row);
-        var ownerHtml = ipmParts.length
-            ? ipmParts.join('')
-            : (row.present
-                ? '<button type="button" class="ref-empty-slot ref-link" data-row="' + index + '"><i class="fe fe-plus-circle"></i> Pilih varian IPM</button>'
-                : '<span class="ref-empty-slot">Belum ada relasi</span>');
+        var ownerHtml = ipmParts.length ? ipmParts.join('') : '<span class="ref-empty-dash">Belum ada relasi</span>';
         var skuIpmHtml = skuIpmParts.length ? skuIpmParts.join('') : '<span class="ref-empty-dash">—</span>';
 
-        var connHtml = isLinked
-            ? '<span class="ref-conn-ic ref-conn-ic--ok" title="Terhubung"><i class="fe fe-arrow-right"></i></span>'
-            : '<span class="ref-conn-ic ref-conn-ic--empty" title="Belum terhubung"><i class="fe fe-minus"></i></span>';
-
-        var pmoSub = !row.present
-            ? '<span class="ref-status-sub ref-status-sub--warn">Luar katalog</span>'
-            : (row.active
-                ? '<span class="ref-status-sub">PMO aktif</span>'
-                : '<span class="ref-status-sub ref-status-sub--off">PMO nonaktif</span>');
+        var pmoFlag = !row.present
+            ? '<span class="ref-status-flag ref-status-flag--warn">Luar katalog</span>'
+            : (!row.active ? '<span class="ref-status-flag ref-status-flag--off">PMO nonaktif</span>' : '');
 
         var statusHtml = '<div class="ref-status-cell">' +
-            '<span class="ref-status-main' + (isLinked ? '' : ' ref-status-main--wait') + '">' +
-                '<span class="ref-status-dot ' + (isLinked ? 'ref-status-dot--ok' : 'ref-status-dot--wait') + '"></span>' +
+            '<span class="ref-badge ' + (isLinked ? 'ref-badge--linked' : 'ref-badge--empty') + '">' +
                 (isLinked ? 'Terhubung' : 'Belum terhubung') +
             '</span>' +
-            pmoSub +
+            pmoFlag +
             '</div>';
 
         var actionHtml = '';
@@ -167,17 +153,12 @@
             actionHtml = '<span class="ref-empty-dash">—</span>';
         }
 
-        var rowCls = !isLinked
-            ? 'ref-row--empty'
-            : ((!row.present || !row.active || hasSkuDiff) ? 'ref-row--warn' : 'ref-row--linked');
-
-        return '<tr class="' + rowCls + '">' +
-            '<td><div class="dms-prod-title">' + escape(row.name) + '</div><div class="dms-prod-sub">ID ' + escape(row.id) + '</div></td>' +
+        return '<tr>' +
+            '<td><div class="ref-prod-name">' + escape(row.name) + '</div><div class="ref-prod-meta">ID ' + escape(row.id) + '</div></td>' +
             '<td><div class="ref-sku-stack">' + pmoSkus + '</div></td>' +
-            '<td class="ref-conn-cell">' + connHtml + '</td>' +
-            '<td class="ref-col-ipm-start">' + ownerHtml + '</td>' +
+            '<td>' + ownerHtml + '</td>' +
             '<td>' + skuIpmHtml + '</td>' +
-            '<td>' + statusHtml + '</td>' +
+            '<td class="text-center">' + statusHtml + '</td>' +
             '<td class="text-center">' + actionHtml + '</td>' +
             '</tr>';
     }
@@ -202,7 +183,7 @@
         var start = page * pageSize;
         $('#reference-body').html(rows.slice(start, start + pageSize).map(function (item) {
             return rowHtml(item.row, item.index);
-        }).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada produk yang sesuai.</td></tr>');
+        }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada produk yang sesuai.</td></tr>');
         $('.ref-kpi-filter').each(function () {
             $(this).toggleClass('is-active', String($(this).data('filter') || '') === String(filter || ''));
         });
@@ -228,7 +209,7 @@
             $('#reference-date').text(data.fetched_at ? 'Katalog PMO: ' + data.fetched_at : 'Belum ada katalog. Ambil ulang dari halaman sinkronisasi.');
         }).fail(function () {
             catalog = null;
-            $('#reference-body').html('<tr><td colspan="7" class="text-center text-muted py-4">Daftar relasi gagal dimuat.</td></tr>');
+            $('#reference-body').html('<tr><td colspan="6" class="text-center text-muted py-4">Daftar relasi gagal dimuat.</td></tr>');
             $('#reference-chip-count').text('—');
             $('#reference-error').text('Daftar relasi gagal dimuat. Coba muat ulang.').removeClass('d-none');
         }).always(function () {
