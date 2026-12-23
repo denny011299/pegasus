@@ -1290,8 +1290,13 @@
                                 </a>
                             </li>
                             <li>
-                                <a class="{{ Request::is('manualSyncProduct*') ? 'active' : '' }}" href="/manualSyncProduct">
+                                <a class="{{ Request::is('manualSyncProduct') ? 'active' : '' }}" href="/manualSyncProduct">
                                     <i class="fe fe-package"></i> <span>Sinkronisasi Manual Produk</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="{{ Request::is('manualSyncProduct/references*') ? 'active' : '' }}" href="{{ route('manualSyncProductReferences') }}">
+                                    <i class="fe fe-link"></i> <span>Relasi Produk PMO–IPM</span>
                                 </a>
                             </li>
                         @endif

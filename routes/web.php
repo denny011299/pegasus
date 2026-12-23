@@ -989,6 +989,8 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/manualSyncArmada/data', [ManualSyncController::class, 'armadaData'])->name('manualSyncArmadaData');
         Route::get('/manualSyncProduct', [ManualSyncController::class, 'productPage'])->name('manualSyncProduct');
         Route::get('/manualSyncProduct/data', [ManualSyncController::class, 'productData'])->name('manualSyncProductData');
+        Route::get('/manualSyncProduct/references', [ManualSyncController::class, 'productReferencesPage'])->name('manualSyncProductReferences');
+        Route::get('/manualSyncProduct/references/data', [ManualSyncController::class, 'productReferencesData'])->name('manualSyncProductReferencesData');
         Route::post('/manualSyncProduct/refresh', [ManualSyncController::class, 'refreshProducts'])->name('manualSyncProductRefresh');
     });
     Route::middleware('check.access:Sinkronisasi|others')->group(function () {
@@ -996,6 +998,7 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::post('/manualSyncArmada/apply', [ManualSyncController::class, 'armadaApply'])->name('manualSyncArmadaApply');
         Route::post('/manualSyncProduct/preview', [ManualSyncController::class, 'productPreview'])->name('manualSyncProductPreview');
         Route::post('/manualSyncProduct/apply', [ManualSyncController::class, 'productApply'])->name('manualSyncProductApply');
+        Route::post('/manualSyncProduct/references/change', [ManualSyncController::class, 'productReferencesChange'])->name('manualSyncProductReferencesChange');
     });
 
     // Platform API Eksternal — halaman administrasi di modul Integrasi.

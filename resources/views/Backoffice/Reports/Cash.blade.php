@@ -277,53 +277,92 @@
             white-space: nowrap;
         }
 
-        .child-wrapper {
-            margin-left: 60px; 
-            max-width: 80%;
+        /* ═══ Compact #tableCash & Detail Child Table (Sejajar dengan Header #tableCash) ═══ */
+        #tableCash.table thead th {
+            padding: 12px 14px !important;
         }
-
-        .child-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 40px;               /* jarak antar kolom */
-            padding: 12px 0px 12px 36px;
-            border-bottom: 1px solid #eee;
-            justify-content: flex-start;
+        #tableCash.table > tbody > tr > td {
+            padding: 12px 14px !important;
         }
-
-        .child-left {
-            flex: 0 0 45%;
-            padding-left: 0.8rem
+        #tableCash.table > tbody > tr.cash-child-row > td,
+        #tableCash.table > tbody > tr > td[colspan="11"] {
+            padding: 0 !important;
+            background: #f8fafc !important;
+            border-bottom: 1px solid #e2e8f0 !important;
         }
-
-        .child-right {
-            flex: 0 0 20%;
-            text-align: right;
-            padding-right: 12rem;
+        .cash-child-wrap {
+            width: 100%;
+            background: #f8fafc;
         }
-
-        .child-left-total {
-            flex: 0 0 45%;
-            padding-left: 0.8rem; /* Samakan dengan child-left agar lurus vertikal */
-            text-align: right;
-            padding-right: 20px; /* Jarak antara tulisan 'Total Akhir' dengan angka */
+        .cash-child-table {
+            width: 100% !important;
+            margin: 0 !important;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background: transparent;
         }
-
-        .left-row {
-            display: flex;
-            gap: 12px;
-            align-items: center;
+        #tableCash.table tbody table.cash-child-table tbody tr {
+            border-bottom: 1px solid #e9eef5 !important;
         }
-
-        .date {
-            flex: 0 0 auto;
+        #tableCash.table tbody table.cash-child-table tbody tr:last-child {
+            border-bottom: 0 !important;
         }
-
-        .notes {
-            flex: 1;
-            max-width: 30rem;
-            white-space: normal;
+        #tableCash.table tbody table.cash-child-table tbody td {
+            padding: 5px 14px !important;
+            vertical-align: middle !important;
+            border-bottom: 0 !important;
+            font-size: 12.5px !important;
+            line-height: 1.35 !important;
+            color: #334155;
+            background: transparent !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-date {
+            white-space: nowrap !important;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+            vertical-align: top !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-note {
+            white-space: normal !important;
             word-break: break-word;
+            overflow-wrap: anywhere;
+            color: #1e293b;
+            vertical-align: top !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-money {
+            text-align: right !important;
+            white-space: nowrap !important;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            vertical-align: top !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-money--in   { color: #16a34a; }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-money--out  { color: #dc2626; }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-money--out1 { color: #d97706; }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-act {
+            text-align: left !important;
+            white-space: nowrap !important;
+            vertical-align: middle !important;
+        }
+        #tableCash.table tbody table.cash-child-table tbody td.cash-ch-act a.btn-action-icon {
+            width: 24px !important;
+            height: 24px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+        }
+        #tableCash.table tbody table.cash-child-table tbody tr.cash-ch-total td {
+            padding: 7px 14px !important;
+            border-top: 1px solid #cbd5e1 !important;
+            background: #f1f5f9 !important;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        #tableCash.table tbody table.cash-child-table tbody tr.cash-ch-total td.cash-ch-note {
+            text-align: right !important;
+            color: #334155;
         }
 
         #tableCash {

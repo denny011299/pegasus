@@ -453,24 +453,55 @@
         }
     }
 
+    var CASH_TYPE_STORAGE_KEY = 'pegasus.operationalCash.cashType';
+    var cashTypeInitFromDeepLink = false;
+
+    function loadSavedCashType() {
+        try {
+            return String(window.localStorage.getItem(CASH_TYPE_STORAGE_KEY) || '').trim();
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function saveCashType(val) {
+        var v = String(val || '').trim();
+        if (!v || !canViewCashType(v)) return;
+        if (!$('#cashType option[value="' + v + '"]').length) return;
+        try {
+            window.localStorage.setItem(CASH_TYPE_STORAGE_KEY, v);
+        } catch (e) { /* ignore */ }
+    }
+
     $(document).ready(function(){
         sanitizeCashTypeOptions();
         if ($("#cashType").is(":disabled")) return;
         var params = new URLSearchParams(window.location.search);
+        var deepLinkType = "";
         if (params.get("ca_id") && $('#cashType option[value="admin"]').length) {
-            $("#cashType").val("admin");
+            deepLinkType = "admin";
         } else if (params.get("cg_id") && $('#cashType option[value="gudang"]').length) {
-            $("#cashType").val("gudang");
+            deepLinkType = "gudang";
         } else if (params.get("cr_id") && $('#cashType option[value="armada"]').length) {
-            $("#cashType").val("armada");
+            deepLinkType = "armada";
         } else if (params.get("cs_id") && $('#cashType option[value="sales"]').length) {
-            $("#cashType").val("sales");
+            deepLinkType = "sales";
+        }
+        if (deepLinkType) {
+            cashTypeInitFromDeepLink = true;
+            $("#cashType").val(deepLinkType);
+        } else {
+            var savedType = loadSavedCashType();
+            if (savedType && canViewCashType(savedType) && $('#cashType option[value="' + savedType + '"]').length) {
+                $("#cashType").val(savedType);
+            }
         }
         captureCashDeepLink();
         if (!$('#cashType').val()) {
             $("#cashType").val($('#cashType option:first').val() || "");
         }
         $('#cashType').trigger('change');
+        cashTypeInitFromDeepLink = false;
     });
 
     $(document).on('change', '#cashType', function () {
@@ -480,6 +511,9 @@
             $(this).val($('#cashType option:first').val() || "");
             type = $(this).val();
             if (!canViewCashType(String(type || ""))) return;
+        }
+        if (!cashTypeInitFromDeepLink) {
+            saveCashType(type);
         }
 
         $('.btnAddCash').toggle(canCreateCashType(String(type || "")));

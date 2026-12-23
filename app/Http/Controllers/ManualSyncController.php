@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\DevManualSync\ArmadaManualService;
 use App\Support\DevManualSync\ProductManualService;
 use App\Support\DevManualSync\ManualProductCatalog;
+use App\Support\DevManualSync\ProductReferenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
@@ -64,6 +65,36 @@ class ManualSyncController extends Controller
     public function productData(ManualProductCatalog $service)
     {
         return response()->json($service->catalog());
+    }
+
+    public function productReferencesPage()
+    {
+        return view('Backoffice.Integrasi.ManualSyncProductReferences');
+    }
+
+    public function productReferencesData(ProductReferenceService $service)
+    {
+        return response()->json($service->catalog());
+    }
+
+    public function productReferencesChange(Request $req, ProductReferenceService $service)
+    {
+        $action = (string) $req->input('action');
+        $pmoId = (string) $req->input('pmo_id');
+        $id = (int) $req->input('id');
+        try {
+            $service->change($action, $pmoId, $id);
+        } catch (\Illuminate\Database\QueryException $e) {
+            Log::warning('manual_sync.product_reference_conflict', ['sql_state' => $e->getCode()]);
+            return response()->json(['status' => -1, 'message' => 'Relasi tidak dapat disimpan. Muat ulang dan coba lagi.'], 409);
+        } catch (RuntimeException $e) {
+            return response()->json(['status' => -1, 'message' => $e->getMessage()], 409);
+        }
+        Log::info('manual_sync.product_reference', [
+            'staff_id' => Session::get('user')->staff_id ?? null,
+            'action' => $action, 'pmo_id' => $pmoId, 'id' => $id,
+        ]);
+        return response()->json(['status' => 1]);
     }
 
     public function refreshProducts(ManualProductCatalog $catalog, ProductManualService $service)

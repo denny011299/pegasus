@@ -112,16 +112,14 @@ class PmoClient
     public function fetchPage(string $endpoint, array $query, int $page, string $itemsKey = 'items'): PmoPage
     {
         if (! $this->isConfigured()) {
-            throw new PmoException(
-                'Alamat server PMO belum dikonfigurasi. Isi PMO_BASE_URL dan PMO_API_KEY pada file .env terlebih dahulu.'
-            );
+            throw $this->failure('PMO-CONFIG', 'Konfigurasi PMO belum lengkap. Hubungi admin.');
         }
 
         $url = $this->url($endpoint);
         $payload = $this->request($url, $page > 1 ? $query + ['page' => $page] : $query);
 
         return new PmoPage(
-            rows: $this->extractRows($payload, $url, $itemsKey),
+            rows: $this->extractRows($payload, $itemsKey),
             meta: $this->extractMeta($payload),
             page: $page,
             totalPages: $this->extractTotalPages($payload),
@@ -144,35 +142,37 @@ class PmoClient
                 ->connectTimeout((int) ($this->config['connect_timeout'] ?? 10))
                 ->withOptions(['verify' => (bool) ($this->config['verify_ssl'] ?? true)])
                 ->get($url, $query);
-        } catch (ConnectionException $e) {
-            throw new PmoException('Tidak bisa menghubungi server PMO ('.$url.'): '.$e->getMessage(), 0, $e);
+        } catch (ConnectionException) {
+            throw $this->failure('PMO-NET-001', 'PMO tidak dapat dihubungi. Coba lagi sebentar.');
+        }
+
+        $status = $response->status();
+        $payload = $response->json();
+        if (! is_array($payload) || $response->failed()) {
+            // PMO kadang mengirim halaman fatal error PHP dengan status HTTP 200.
+            $prefix = substr($response->body(), 0, 2048);
+            if (str_contains($prefix, 'mysqli_sql_exception') && str_contains($prefix, 'mysqli_connect(')) {
+                throw $this->failure('PMO-DB-001', 'PMO gagal terhubung ke database. Coba lagi sebentar.', $status);
+            }
         }
 
         if ($response->failed()) {
-            $detail = $this->responseDetail($response);
-            Log::warning('PMO HTTP gagal', ['url' => $url, 'detail' => $detail]);
-            throw new PmoException(
-                'Server PMO membalas dengan status '.$response->status().' untuk '.$url.'. '.$detail
-            );
+            throw $this->failure('PMO-HTTP-'.$status, 'Permintaan ke PMO gagal. Hubungi admin jika berulang.', $status);
         }
 
-        $payload = $response->json();
         if (! is_array($payload)) {
-            $detail = $this->responseDetail($response);
-            Log::warning('PMO bukan JSON', ['url' => $url, 'detail' => $detail]);
-            throw new PmoException('Respons PMO dari '.$url.' bukan JSON yang valid. '.$detail);
+            throw $this->failure('PMO-JSON-001', 'Respons PMO tidak dapat dibaca. Coba lagi sebentar.', $status);
         }
 
         return $payload;
     }
 
-    private function responseDetail(\Illuminate\Http\Client\Response $response): string
+    private function failure(string $code, string $message, ?int $status = null): PmoException
     {
-        $type = trim((string) $response->header('Content-Type'));
-        $body = trim(preg_replace('/\s+/', ' ', $response->body()) ?? '');
-        $preview = mb_substr($body, 0, 400);
+        // Jangan sertakan URL, isi respons, atau pesan exception dari server.
+        Log::warning('Permintaan PMO gagal', ['code' => $code, 'http_status' => $status]);
 
-        return 'Status '.$response->status().', tipe '.($type !== '' ? $type : '-').', awal isi: '.($preview !== '' ? $preview : '(kosong)');
+        return new PmoException($message.' Kode: '.$code);
     }
 
     /**
@@ -186,12 +186,12 @@ class PmoClient
      *
      * @throws PmoException
      */
-    private function extractRows(array $payload, string $url, string $itemsKey): array
+    private function extractRows(array $payload, string $itemsKey): array
     {
         $items = $payload[$itemsKey] ?? null;
 
         if (! is_array($items) || ! array_is_list($items)) {
-            throw new PmoException('Respons PMO dari '.$url.' tidak memiliki "'.$itemsKey.'" berupa daftar.');
+            throw $this->failure('PMO-DATA-001', 'Format data PMO tidak sesuai. Hubungi admin.');
         }
 
         $rows = [];

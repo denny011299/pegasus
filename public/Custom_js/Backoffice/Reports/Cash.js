@@ -43,26 +43,98 @@
         return $("<div>").text(text == null ? "" : String(text)).html();
     }
 
-    // Baris anakan Kas Besar memakai pola Kas Operasional: tiap detail tampil sendiri.
-    function cashDetailLine(dateValue, notes, amount, typeVal, fallbackOut) {
+    function cashChildColWidths() {
+        var $ths = $('#tableCash thead th');
+        if ($ths.length < 11) {
+            return ['4%', '9%', '32%', '12%', '12%', '12%', '19%'];
+        }
+        var w = [];
+        $ths.each(function () { w.push($(this).outerWidth()); });
+        var sum = w.reduce(function (a, b) { return a + b; }, 0);
+        if (!sum) {
+            return ['4%', '9%', '32%', '12%', '12%', '12%', '19%'];
+        }
+        return [
+            w[0] + 'px',
+            w[1] + 'px',
+            (w[2] + w[3]) + 'px',
+            w[4] + 'px',
+            w[5] + 'px',
+            w[6] + 'px',
+            (w[7] + w[8] + w[9] + w[10]) + 'px',
+        ];
+    }
+
+    function cashChildColgroupHtml() {
+        var cols = cashChildColWidths();
+        return '<colgroup>' + cols.map(function (c) { return '<col style="width:' + c + '">'; }).join('') + '</colgroup>';
+    }
+
+    function syncCashChildWidths() {
+        var cols = cashChildColWidths();
+        $('#tableCash .cash-child-table colgroup').each(function () {
+            $(this).find('col').each(function (idx) {
+                if (cols[idx]) $(this).css('width', cols[idx]);
+            });
+        });
+    }
+
+    function cashChildRowHtml(dateText, noteHtml, colKey, amountHtml, actionHtml) {
+        var masuk = colKey === 'in' ? amountHtml : '';
+        var keluar = colKey === 'out' ? amountHtml : '';
+        var keluar1 = colKey === 'out1' ? amountHtml : '';
+        return '<tr>' +
+            '<td></td>' +
+            '<td class="cash-ch-date">' + (dateText || '') + '</td>' +
+            '<td class="cash-ch-note">' + (noteHtml || '') + '</td>' +
+            '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
+            '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
+            '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
+            '<td class="cash-ch-act">' + (actionHtml || '') + '</td>' +
+            '</tr>';
+    }
+
+    function cashChildTotalRowHtml(total, hasOut, hasOut1) {
+        var absText = formatRupiahMinus(Math.abs(total));
+        var colKey = total >= 0 ? 'in' : (hasOut1 && !hasOut ? 'out1' : 'out');
+        var valHtml = (total >= 0 ? '+ Rp ' : '- Rp ') + absText;
+        var masuk = colKey === 'in' ? valHtml : '';
+        var keluar = colKey === 'out' ? valHtml : '';
+        var keluar1 = colKey === 'out1' ? valHtml : '';
+        return '<tr class="cash-ch-total">' +
+            '<td></td>' +
+            '<td></td>' +
+            '<td class="cash-ch-note">Total Akhir</td>' +
+            '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
+            '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
+            '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
+            '<td></td>' +
+            '</tr>';
+    }
+
+    function cashChildWrapHtml(rowsHtml) {
+        return '<div class="cash-child-wrap"><table class="cash-child-table">' +
+            cashChildColgroupHtml() +
+            '<tbody>' + rowsHtml + '</tbody></table></div>';
+    }
+
+    // Baris anakan Kas Besar: sejajar kolom Masuk / Keluar / Keluar 1 pada #tableCash.
+    function cashDetailLine(dateValue, notes, amount, typeVal, fallbackOut, actionHtml) {
         var n = Math.abs(parseInt(amount, 10) || 0);
         var type = parseInt(typeVal, 10);
         var isOut = type === 2 || type === 3 || (!(type > 0) && !!fallbackOut);
         if (type === 1) isOut = false;
-        var typeName = type === 3 ? "Keluar 1" : (isOut ? "Keluar" : "Masuk");
+        var isOut1 = type === 3;
+        var colKey = isOut1 ? 'out1' : (isOut ? 'out' : 'in');
+        var typeName = isOut1 ? "Keluar 1" : (isOut ? "Keluar" : "Masuk");
         var signed = isOut ? -n : n;
         var dateText = dateValue ? moment(dateValue).format("D MMM YYYY") : "";
+        var noteHtml = '<span class="fw-semibold text-dark me-1">' + typeName + '</span>' + cashNoteHtml(notes);
+        var amountHtml = (isOut ? "- Rp " : "+ Rp ") + formatRupiahMinus(n);
         return {
             signed: signed,
-            html: `
-                <div class="child-item">
-                    <div class="child-left d-flex g-3">
-                        <div class="date me-3">${dateText}</div>
-                        <div class="notes"><span class="fw-bold text-dark me-1">${typeName}</span>${cashNoteHtml(notes)}</div>
-                    </div>
-                    <div class="child-right text-end ${isOut ? "text-danger" : "text-success"}">${isOut ? "-" : "+"} Rp ${formatRupiahMinus(n)}</div>
-                </div>
-            `,
+            colKey: colKey,
+            html: cashChildRowHtml(dateText, noteHtml, colKey, amountHtml, actionHtml || ''),
         };
     }
 
@@ -310,7 +382,9 @@
             `;
         }
         let total = 0;
-        let html = `<div class="px-5">`;
+        let hasOut = false;
+        let hasOut1 = false;
+        let rowsHtml = '';
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
@@ -319,130 +393,95 @@
                     details.forEach(function (line) {
                         var rendered = cashDetailLine(p.cr_date, line.crd_notes, line.crd_nominal, line.crd_type, false);
                         total += rendered.signed;
-                        html += rendered.html;
+                        if (rendered.colKey === 'out') hasOut = true;
+                        if (rendered.colKey === 'out1') hasOut1 = true;
+                        rowsHtml += rendered.html;
                     });
                     return;
                 }
-                total += parseInt(p.cr_nominal);
-                html += `
-                    <div class="child-item">
-                        <div class="child-left d-flex g-3">
-                            <div class="date me-3">${moment(p.cr_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${cashNoteHtml(p.cr_notes)}</div>
-                        </div>
-                        <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.cr_nominal)}</div>
-                    </div>
-                `;
+                var nom = parseInt(p.cr_nominal, 10) || 0;
+                total += nom;
+                rowsHtml += cashChildRowHtml(
+                    moment(p.cr_date).format('D MMM YYYY'),
+                    cashNoteHtml(p.cr_notes),
+                    'in',
+                    '+ Rp ' + formatRupiahMinus(nom),
+                    ''
+                );
             });
         }
 
         if (operasional && operasional.length > 0) {
-
             operasional.forEach((d) => {
+                var buktiBtn = d.cr_img
+                    ? '<a class="btn-action-icon p-1 btn-lihat-bukti-armada" data-img=\'' + d.cr_img + '\' title="Lihat Bukti"><i class="fe fe-eye"></i></a>'
+                    : '';
+
                 // API Keluar 1: tiap baris detail jadi anakan (bukan 1 ringkasan + tombol list).
                 var isApiKeluar1 = parseInt(rowData.cash_type, 10) === 3 && !!(d.ref_payment_id)
                     && Array.isArray(d.detail_armada) && d.detail_armada.length > 0;
                 if (isApiKeluar1) {
-                    d.detail_armada.forEach(function (line) {
+                    d.detail_armada.forEach(function (line, idx) {
                         var n = parseInt(line.crd_nominal, 10) || 0;
                         total -= n;
-                        html += `
-                            <div class="child-item">
-                                <div class="child-left d-flex g-3">
-                                    <div class="date me-3">${moment(d.cr_date).format('D MMM YYYY')}</div>
-                                    <div class="notes">${line.crd_notes || 'Keluar 1'}</div>
-                                </div>
-                                <div class="child-right text-end" style="color:#e8bd10">- Rp ${formatRupiahMinus(n)}</div>
-                            </div>
-                        `;
+                        hasOut1 = true;
+                        rowsHtml += cashChildRowHtml(
+                            moment(d.cr_date).format('D MMM YYYY'),
+                            cashNoteHtml(line.crd_notes || 'Keluar 1'),
+                            'out1',
+                            '- Rp ' + formatRupiahMinus(n),
+                            idx === 0 ? buktiBtn : ''
+                        );
                     });
                     return;
                 }
 
                 var armadaDetails = Array.isArray(d.detail_armada) ? d.detail_armada : [];
                 if (armadaDetails.length > 0) {
-                    armadaDetails.forEach(function (line) {
-                        var rendered = cashDetailLine(d.cr_date, line.crd_notes, line.crd_nominal, line.crd_type, parseInt(d.cr_type, 10) !== 1);
+                    armadaDetails.forEach(function (line, idx) {
+                        var rendered = cashDetailLine(
+                            d.cr_date,
+                            line.crd_notes,
+                            line.crd_nominal,
+                            line.crd_type,
+                            parseInt(d.cr_type, 10) !== 1,
+                            idx === 0 ? buktiBtn : ''
+                        );
                         total += rendered.signed;
-                        html += rendered.html;
+                        if (rendered.colKey === 'out') hasOut = true;
+                        if (rendered.colKey === 'out1') hasOut1 = true;
+                        rowsHtml += rendered.html;
                     });
-                    if (d.cr_img) {
-                        html += `
-                            <div class="child-item">
-                                <div class="child-left"></div>
-                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-armada" data-img='${d.cr_img}'>
-                                    <i class="fe fe-eye"></i>
-                                </a>
-                            </div>
-                        `;
-                    }
                     return;
                 }
 
-                if (d.cr_type == 1) total += parseInt(d.cr_nominal);
-                else if (d.cr_type >= 2) total -= parseInt(d.cr_nominal);
-    
-                var img = JSON.parse(d.cr_img);
-                list_photo = img || null;
-    
-                html += `
-                    <div class="child-item">
-                        <div class="child-left">
-                            <div class="d-flex g-3">
-                                <div class="date me-3">
-                                    ${moment(d.cr_date).format('D MMM YYYY')}
-                                </div>
-                                <div class="notes">
-                                    ${cashNoteHtml(d.cr_notes)}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="child-right text-end" style="color: ${d.cr_type <= 2 ? (d.cr_type == 1 ? '#22cc62' : '#ff0000') : '#e8bd10'}">
-                            ${d.cr_type == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.cr_nominal)}
-                        </div>
-                        <div class="d-flex">
-                            ${d.cr_img ? `
-                            <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-armada" 
-                                data-img='${d.cr_img}'>
-                                <i class="fe fe-eye"></i>
-                            </a>` : ''}
-                        </div>
-                    </div>
-                `;
+                var crType = parseInt(d.cr_type, 10);
+                var nom = parseInt(d.cr_nominal, 10) || 0;
+                if (crType === 1) total += nom;
+                else if (crType >= 2) total -= nom;
+
+                try {
+                    var img = JSON.parse(d.cr_img);
+                    list_photo = img || null;
+                } catch (e) { list_photo = null; }
+
+                var colKey = crType === 1 ? 'in' : (crType === 3 ? 'out1' : 'out');
+                if (colKey === 'out') hasOut = true;
+                if (colKey === 'out1') hasOut1 = true;
+                rowsHtml += cashChildRowHtml(
+                    moment(d.cr_date).format('D MMM YYYY'),
+                    cashNoteHtml(d.cr_notes),
+                    colKey,
+                    (crType === 1 ? '+ Rp ' : '- Rp ') + formatRupiahMinus(nom),
+                    buktiBtn
+                );
             });
         }
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-top">
-                <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
-            </div>
-        `;
-
-        // // Info pengembalian
-        // if (pengembalian) {
-        //     html += `
-        //         <div class="child-item text-success pt-2">
-        //             <div class="child-left-total">
-        //                 Dikembalikan (${moment(pengembalian.created_at).format('D MMM YYYY')})
-        //             </div>
-        //             <div class="child-right text-end">
-        //                 Rp ${formatRupiahMinus(pengembalian.cr_nominal)}
-        //             </div>
-        //         </div>
-        //     `;
-        // } else {
-        //     html += `
-        //         <div class="child-item text-warning pt-2">
-        //             <div class="child-left-total"><em>Belum dikembalikan</em></div>
-        //             <div class="child-right text-end">-</div>
-        //         </div>
-        //     `;
-        // }
-
-        html += `</div>`;
-        return html;
+        rowsHtml += cashChildTotalRowHtml(total, hasOut, hasOut1);
+        return cashChildWrapHtml(rowsHtml);
     }
+
     function formatSales(rowData) {
         let operasional = rowData.sales_operasional;
         let penyerahan = rowData.sales_penyerahan;
@@ -456,7 +495,9 @@
         }
 
         let total = 0;
-        let html = `<div class="px-5">`;
+        let hasOut = false;
+        let hasOut1 = false;
+        let rowsHtml = '';
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
@@ -465,110 +506,95 @@
                     details.forEach(function (line) {
                         var rendered = cashDetailLine(p.cs_date, line.csd_notes, line.csd_nominal, line.csd_type, false);
                         total += rendered.signed;
-                        html += rendered.html;
+                        if (rendered.colKey === 'out') hasOut = true;
+                        if (rendered.colKey === 'out1') hasOut1 = true;
+                        rowsHtml += rendered.html;
                     });
                     return;
                 }
-                total += parseInt(p.cs_nominal);
-                html += `
-                    <div class="child-item">
-                        <div class="child-left d-flex g-3">
-                            <div class="date me-3">${moment(p.cs_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${cashNoteHtml(p.cs_notes)}</div>
-                        </div>
-                        <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.cs_nominal)}</div>
-                    </div>
-                `;
+                var nom = parseInt(p.cs_nominal, 10) || 0;
+                total += nom;
+                rowsHtml += cashChildRowHtml(
+                    moment(p.cs_date).format('D MMM YYYY'),
+                    cashNoteHtml(p.cs_notes),
+                    'in',
+                    '+ Rp ' + formatRupiahMinus(nom),
+                    ''
+                );
             });
         }
 
         if (operasional && operasional.length > 0) {
-
             operasional.forEach((d) => {
+                var buktiBtn = d.cs_img
+                    ? '<a class="btn-action-icon p-1 btn-lihat-bukti-sales" data-img=\'' + d.cs_img + '\' title="Lihat Bukti"><i class="fe fe-eye"></i></a>'
+                    : '';
+
                 // API Keluar 1: tiap baris detail jadi anakan (bukan 1 ringkasan + tombol list).
                 var isApiKeluar1 = parseInt(rowData.cash_type, 10) === 3 && !!(d.ref_payment_id)
                     && Array.isArray(d.detail_armada) && d.detail_armada.length > 0;
                 if (isApiKeluar1) {
-                    d.detail_armada.forEach(function (line) {
+                    d.detail_armada.forEach(function (line, idx) {
                         var n = parseInt(line.csd_nominal, 10) || 0;
                         total -= n;
-                        html += `
-                            <div class="child-item">
-                                <div class="child-left d-flex g-3">
-                                    <div class="date me-3">${moment(d.cs_date).format('D MMM YYYY')}</div>
-                                    <div class="notes">${line.csd_notes || 'Keluar 1'}</div>
-                                </div>
-                                <div class="child-right text-end" style="color:#e8bd10">- Rp ${formatRupiahMinus(n)}</div>
-                            </div>
-                        `;
+                        hasOut1 = true;
+                        rowsHtml += cashChildRowHtml(
+                            moment(d.cs_date).format('D MMM YYYY'),
+                            cashNoteHtml(line.csd_notes || 'Keluar 1'),
+                            'out1',
+                            '- Rp ' + formatRupiahMinus(n),
+                            idx === 0 ? buktiBtn : ''
+                        );
                     });
                     return;
                 }
 
                 var salesDetails = Array.isArray(d.detail_armada) ? d.detail_armada : [];
                 if (salesDetails.length > 0) {
-                    salesDetails.forEach(function (line) {
-                        var rendered = cashDetailLine(d.cs_date, line.csd_notes, line.csd_nominal, line.csd_type, parseInt(d.cs_transaction, 10) !== 1);
+                    salesDetails.forEach(function (line, idx) {
+                        var rendered = cashDetailLine(
+                            d.cs_date,
+                            line.csd_notes,
+                            line.csd_nominal,
+                            line.csd_type,
+                            parseInt(d.cs_transaction, 10) !== 1,
+                            idx === 0 ? buktiBtn : ''
+                        );
                         total += rendered.signed;
-                        html += rendered.html;
+                        if (rendered.colKey === 'out') hasOut = true;
+                        if (rendered.colKey === 'out1') hasOut1 = true;
+                        rowsHtml += rendered.html;
                     });
-                    if (d.cs_img) {
-                        html += `
-                            <div class="child-item">
-                                <div class="child-left"></div>
-                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-sales" data-img='${d.cs_img}'>
-                                    <i class="fe fe-eye"></i>
-                                </a>
-                            </div>
-                        `;
-                    }
                     return;
                 }
 
-                if (d.cs_transaction == 1) total += parseInt(d.cs_nominal);
-                else if (d.cs_transaction >= 2) total -= parseInt(d.cs_nominal);
-    
-                var img = JSON.parse(d.cs_img);
-                list_photo = img || null;
-    
-                html += `
-                    <div class="child-item">
-                        <div class="child-left">
-                            <div class="d-flex g-3">
-                                <div class="date me-3">
-                                    ${moment(d.cs_date).format('D MMM YYYY')}
-                                </div>
-                                <div class="notes">
-                                    ${cashNoteHtml(d.cs_notes)}
-                                </div>
-                            </div>
-                            
-                        </div>
-                        <div class="child-right text-end" style="color : ${d.cs_transaction <= 2 ? (d.cs_transaction == 1 ? '#22cc62' : '#ff0000') : '#e8bd10'}">
-                            ${d.cs_transaction == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.cs_nominal)}
-                        </div>
-                        <div class="d-flex">
-                            ${d.cs_img ? `
-                            <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-sales" 
-                                data-img='${d.cs_img}'>
-                                <i class="fe fe-eye"></i>
-                            </a>` : ''}
-                        </div>
-                    </div>
-                `;
+                var csTx = parseInt(d.cs_transaction, 10);
+                var nom = parseInt(d.cs_nominal, 10) || 0;
+                if (csTx === 1) total += nom;
+                else if (csTx >= 2) total -= nom;
+
+                try {
+                    var img = JSON.parse(d.cs_img);
+                    list_photo = img || null;
+                } catch (e) { list_photo = null; }
+
+                var colKey = csTx === 1 ? 'in' : (csTx === 3 ? 'out1' : 'out');
+                if (colKey === 'out') hasOut = true;
+                if (colKey === 'out1') hasOut1 = true;
+                rowsHtml += cashChildRowHtml(
+                    moment(d.cs_date).format('D MMM YYYY'),
+                    cashNoteHtml(d.cs_notes),
+                    colKey,
+                    (csTx === 1 ? '+ Rp ' : '- Rp ') + formatRupiahMinus(nom),
+                    buktiBtn
+                );
             });
         }
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-top">
-                <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
-            </div>
-        `;
-
-        html += `</div>`;
-        return html;
+        rowsHtml += cashChildTotalRowHtml(total, hasOut, hasOut1);
+        return cashChildWrapHtml(rowsHtml);
     }
+
     function formatAdmin(rowData) {
         let operasional = rowData.admin_operasional;
         let penyerahan = rowData.admin_penyerahan;
@@ -582,7 +608,9 @@
         }
 
         let total = 0;
-        let html = `<div class="px-5">`;
+        let hasOut = false;
+        let hasOut1 = false;
+        let rowsHtml = '';
 
         if (penyerahan && penyerahan.length > 0) {
             penyerahan.forEach((p) => {
@@ -591,84 +619,61 @@
                     details.forEach(function (line) {
                         var rendered = cashDetailLine(p.ca_date, line.cad_notes, line.cad_nominal, 1, false);
                         total += rendered.signed;
-                        html += rendered.html;
+                        rowsHtml += rendered.html;
                     });
                     return;
                 }
-                total += parseInt(p.ca_nominal);
-                html += `
-                    <div class="child-item">
-                        <div class="child-left d-flex g-3">
-                            <div class="date me-3">${moment(p.ca_date).format('D MMM YYYY')}</div>
-                            <div class="notes">${cashNoteHtml(p.ca_notes)}</div>
-                        </div>
-                        <div class="child-right text-end text-success">+ Rp ${formatRupiahMinus(p.ca_nominal)}</div>
-                    </div>
-                `;
+                var nom = parseInt(p.ca_nominal, 10) || 0;
+                total += nom;
+                rowsHtml += cashChildRowHtml(
+                    moment(p.ca_date).format('D MMM YYYY'),
+                    cashNoteHtml(p.ca_notes),
+                    'in',
+                    '+ Rp ' + formatRupiahMinus(nom),
+                    ''
+                );
             });
         }
 
         if (operasional && operasional.length > 0) {
             operasional.forEach((d) => {
+                var buktiBtn = d.ca_img
+                    ? '<a class="btn-action-icon p-1 btn-lihat-bukti-admin" data-img=\'' + d.ca_img + '\' title="Lihat Bukti"><i class="fe fe-eye"></i></a>'
+                    : '';
+
                 var adminDetails = Array.isArray(d.detail_admin) ? d.detail_admin : [];
                 if (adminDetails.length > 0) {
-                    adminDetails.forEach(function (line) {
-                        var rendered = cashDetailLine(d.ca_date, line.cad_notes, line.cad_nominal, 2, true);
+                    adminDetails.forEach(function (line, idx) {
+                        var rendered = cashDetailLine(d.ca_date, line.cad_notes, line.cad_nominal, 2, true, idx === 0 ? buktiBtn : '');
                         total += rendered.signed;
-                        html += rendered.html;
+                        hasOut = true;
+                        rowsHtml += rendered.html;
                     });
-                    if (d.ca_img) {
-                        html += `
-                            <div class="child-item">
-                                <div class="child-left"></div>
-                                <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-admin" data-img='${d.ca_img}'>
-                                    <i class="fe fe-eye"></i>
-                                </a>
-                            </div>
-                        `;
-                    }
                     return;
                 }
 
-                total -= parseInt(d.ca_nominal);
+                var caTx = parseInt(d.ca_transaction, 10);
+                var nom = parseInt(d.ca_nominal, 10) || 0;
+                total -= nom;
+                var colKey = caTx === 1 ? 'in' : (caTx === 3 ? 'out1' : 'out');
+                if (colKey === 'out') hasOut = true;
+                if (colKey === 'out1') hasOut1 = true;
 
-                html += `
-                    <div class="child-item">
-                        <div class="child-left">
-                            <div class="d-flex g-3">
-                                <div class="date me-3">
-                                    ${moment(d.ca_date).format('D MMM YYYY')}
-                                </div>
-                                <div class="notes">
-                                    ${cashNoteHtml(d.ca_notes)}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="child-right text-end" style="color : ${d.ca_transaction <= 2 ? (d.ca_transaction == 1 ? '#22cc62' : '#ff0000') : '#e8bd10'}">
-                            ${d.ca_transaction == 1 ? '+' : '-'} Rp ${formatRupiahMinus(d.ca_nominal)}
-                        </div>
-                        <div class="d-flex">
-                            ${d.ca_img ? `
-                            <a class="me-2 btn-action-icon p-2 btn-lihat-bukti-admin" 
-                                data-img='${d.ca_img}'>
-                                <i class="fe fe-eye"></i>
-                            </a>` : ''}
-                        </div>
-                    </div>
-                `;
+                rowsHtml += cashChildRowHtml(
+                    moment(d.ca_date).format('D MMM YYYY'),
+                    cashNoteHtml(d.ca_notes),
+                    colKey,
+                    (caTx === 1 ? '+ Rp ' : '- Rp ') + formatRupiahMinus(nom),
+                    buktiBtn
+                );
             });
         }
 
-        html += `
-            <div class="child-item fw-semibold pt-3 border-top">
-                <div class="child-left-total">Total Akhir</div>
-                <div class="child-right text-end ${total >= 0 ? 'text-success' : 'text-danger'}">${total >= 0 ? '+' : '-'} Rp ${formatRupiahMinus(Math.abs(total))}</div>
-            </div>
-        `;
-
-        html += `</div>`;
-        return html;
+        rowsHtml += cashChildTotalRowHtml(total, hasOut, hasOut1);
+        return cashChildWrapHtml(rowsHtml);
     }
+
+    $(window).on('resize.cashChild', syncCashChildWidths);
 
     $(document).on('click', '.btn-detail-sales', function () {
         var detail = JSON.parse($(this).attr('data-detail'));
