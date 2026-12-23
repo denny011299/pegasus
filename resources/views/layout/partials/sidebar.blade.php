@@ -1253,7 +1253,10 @@
                         @endif
                     @endif
 
-                    @if ($canShow('Pengguna') || $canShow('Peran & Perizinan'))
+                    @php
+                        $showAuditLog = \App\Support\WarehouseMenuAccess::canViewModule('Audit Log');
+                    @endphp
+                    @if ($canShow('Pengguna') || $canShow('Peran & Perizinan') || $showAuditLog)
                         <li class="menu-title"><span>Manajemen Pengguna</span></li>
                         @if ($canShow('Pengguna'))
                             <li>
@@ -1268,6 +1271,9 @@
                                     href="/role"><i class="fe fe-clipboard"></i> <span>Peran &
                                         Perizinan</span></a>
                             </li>
+                        @endif
+                        @if ($showAuditLog)
+                            <li><a class="{{ Request::is('auditLog') ? 'active' : '' }}" href="{{ route('auditLog') }}"><i class="fe fe-activity"></i> <span>Audit Log</span></a></li>
                         @endif
                     @endif
 

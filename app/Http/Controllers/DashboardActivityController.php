@@ -8,11 +8,47 @@ use Illuminate\Http\Response;
 
 class DashboardActivityController extends Controller
 {
+    public function shareLocation(Request $request): Response
+    {
+        $data = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'accuracy' => 'required|numeric|min:0|max:10000000',
+            'tab' => 'required|uuid',
+        ]);
+        $request->session()->put('_dashboard_activity_location', [
+            'latitude' => round((float) $data['latitude'], 5),
+            'longitude' => round((float) $data['longitude'], 5),
+            'accuracy' => round((float) $data['accuracy']),
+            'tab_id' => $data['tab'],
+            'recorded_at' => now()->timestamp,
+        ]);
+
+        return response()->noContent();
+    }
+
+    public function attachTab(Request $request): Response
+    {
+        $data = $request->validate([
+            'id' => 'required|integer|min:1',
+            'page' => 'required|uuid',
+            'tab' => 'required|uuid',
+        ]);
+        DashboardChangeLog::whereKey($data['id'])
+            ->where('created_by', session('user')->staff_id)
+            ->where('activity_type', 'open')
+            ->where('meta->session_id', session('_dashboard_activity_sid'))
+            ->where('meta->client_token', $data['page'])
+            ->whereNull('meta->tab_id')
+            ->update(['meta->tab_id' => $data['tab']]);
+
+        return response()->noContent();
+    }
+
     /**
      * Tutup baris 'open' terakhir milik staf yang sedang login, ditembak oleh
      * navigator.sendBeacon() dari layout/mainlayout.blade.php saat tab/halaman
-     * benar-benar ditinggalkan (pagehide, atau visibilitychange -> hidden sebagai
-     * fallback mobile Safari yang tidak selalu memanggil pagehide).
+     * ditinggalkan melalui pagehide.
      *
      * Ini sinyal AKTIF, beda dari estimasi pasif di LogDashboardActivity::logOpen()
      * (yang baru menutup baris saat user membuka menu LAIN). Tanpa ini, tab yang

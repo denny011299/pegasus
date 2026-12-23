@@ -83,7 +83,7 @@ class StaffActivityTool implements ToolInterface
 
         $logs = fn () => $this->whereDay($this->db->table('dashboard_change_logs'), 'created_at', $from, $to)
             ->where('created_by', $staffId)
-            ->when(!$withOpen, fn ($q) => $q->where('activity_type', '!=', self::OPEN));
+            ->whereIn('activity_type', $withOpen ? ['change', self::OPEN] : ['change']);
 
         $perMenu = $logs()->selectRaw('module_label, COUNT(*) as n')->groupBy('module_label')->orderByDesc('n')->limit(15)->get()
             ->map(fn ($r) => $r->module_label.': '.$r->n.'x')->all();
@@ -110,7 +110,7 @@ class StaffActivityTool implements ToolInterface
     private function ranking(string $from, string $to, bool $withOpen, int $limit): array
     {
         $rows = $this->whereDay($this->db->table('dashboard_change_logs'), 'created_at', $from, $to)
-            ->when(!$withOpen, fn ($q) => $q->where('activity_type', '!=', self::OPEN))
+            ->whereIn('activity_type', $withOpen ? ['change', self::OPEN] : ['change'])
             ->selectRaw('created_by, COUNT(*) as n, MAX(created_at) as terakhir')
             ->groupBy('created_by')
             ->orderByDesc('n')

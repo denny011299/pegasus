@@ -2942,6 +2942,7 @@ class ReportController extends Controller
             ->get(['pi.pi_id', 'pi.pi_code', 'pi.pi_type', 'pi.tipe_return', 'pi.pi_notes', 'pi.pi_date', 'pi.created_at', 'pi.created_by']);
 
         $masterChangeRows = DB::table('dashboard_change_logs as dcl')
+            ->whereIn('dcl.activity_type', ['open', 'change'])
             ->whereRaw('DATE(dcl.created_at) BETWEEN ? AND ?', [$s, $e])
             ->orderByDesc('dcl.created_at')
             ->limit($limit)

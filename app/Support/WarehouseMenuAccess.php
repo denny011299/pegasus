@@ -106,8 +106,8 @@ class WarehouseMenuAccess
             return true;
         }
 
-        // Safety Stock dll. bukan menu sidebar gudang — akses cukup dari role.
-        if (self::isNonSidebarModule($module)) {
+        // Audit Log is explicitly global. Its view permission grants access across warehouses.
+        if (strcasecmp($module, 'Audit Log') === 0 || self::isNonSidebarModule($module)) {
             return true;
         }
 

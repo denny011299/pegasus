@@ -23,6 +23,8 @@ class UserController extends Controller
         if (count($data) > 0) {
             $user = $data[0];
             Session::put('user', $user);
+            $req->attributes->set('pegasus_login_ok', true);
+            Session::forget(['_dashboard_activity_sid', '_dashboard_activity_location']);
 
             $lastWarehouseId = $user->last_active_warehouse_id ?? null;
             if ($lastWarehouseId) {

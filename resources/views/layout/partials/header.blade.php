@@ -402,8 +402,9 @@
                     </div> --}}
                     <div class="subscription-logout">
                         <ul>
+                            <li><button type="button" class="dropdown-item" id="share-activity-location">Bagikan lokasi (15 menit)</button></li>
                             <li class="pb-0">
-                                <a class="dropdown-item" href="{{ url('login') }}">Log Out</a>
+                                <a class="dropdown-item" href="{{ route('logout') }}">Log Out</a>
                             </li>
                         </ul>
                     </div>

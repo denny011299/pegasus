@@ -93,22 +93,34 @@
                                                 <td class="role-data">{{ $permission['Modules'] }}</td>
                                                 <td>{{ $permission['SubModules'] }}</td>
                                                 <td>
-                                                    <label class="custom_check">
+                                                    @if ($permission['SubModules'] !== 'Audit Log')
+                                                        <label class="custom_check">
                                                         <input type="checkbox" name="invoice" class="checkbox create">
                                                         <span class="checkmark"></span>
                                                     </label>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
                                                 </td>
                                                 <td>
-                                                    <label class="custom_check">
+                                                    @if ($permission['SubModules'] !== 'Audit Log')
+                                                        <label class="custom_check">
                                                         <input type="checkbox" name="invoice" class="checkbox edit">
                                                         <span class="checkmark"></span>
                                                     </label>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
                                                 </td>
                                                 <td>
-                                                    <label class="custom_check">
+                                                    @if ($permission['SubModules'] !== 'Audit Log')
+                                                        <label class="custom_check">
                                                         <input type="checkbox" name="invoice" class="checkbox delete">
                                                         <span class="checkmark"></span>
                                                     </label>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
                                                 </td>
                                                 <td>
                                                     <label class="custom_check">
@@ -127,10 +139,14 @@
                                                     @endif
                                                 </td>
                                                 <td>
-                                                    <label class="custom_check">
+                                                    @if ($permission['SubModules'] !== 'Audit Log')
+                                                        <label class="custom_check">
                                                         <input type="checkbox" name="invoice" class="checkbox others">
                                                         <span class="checkmark"></span>
                                                     </label>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
                                                 </td>
                                                 <td>
                                                     <label class="custom_check">

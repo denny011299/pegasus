@@ -54,6 +54,7 @@
 
     { "Id": 44, "Modules": "Manajemen Pengguna", "SubModules": "Pengguna" },
     { "Id": 45, "Modules": "Manajemen Pengguna", "SubModules": "Peran & Perizinan" },
+    { "Id": 55, "Modules": "Manajemen Pengguna", "SubModules": "Audit Log" },
 
     { "Id": 46, "Modules": "Integrasi", "SubModules": "Sinkronisasi" },
     { "Id": 47, "Modules": "Integrasi", "SubModules": "Status API Eksternal" },

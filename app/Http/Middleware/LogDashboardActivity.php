@@ -14,48 +14,153 @@ class LogDashboardActivity
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $started = hrtime(true);
+        $before = $request->session()->get('user');
+        $warehouse = $request->session()->get('active_warehouse_id');
+        $marker = $before ? $this->sessionMarker($request) : null;
         $response = $next($request);
 
-        if ($this->shouldLogChange($request, $response)) {
-            $this->logChange($request);
-        } elseif ($this->shouldLogOpen($request, $response)) {
-            // GitHub #53: "jam dia buka modul atau menu apapun" — traceability tambahan di
-            // samping log mutasi di atas. Baris 'open' dicatat dengan activity_type terpisah
-            // supaya ReportController::dashboardChangeLogCounts() (KPI "Changelog" = antrean
-            // butuh ACC Direktur) tidak ikut menghitung page-view biasa sebagai item pending.
-            $this->logOpen($request, $response);
+        try {
+            $login = $request->routeIs('loginUser');
+            $logout = $request->routeIs('logout');
+            $user = $logout ? $before : $request->session()->get('user');
+            if ((!$user && !$login) || $request->routeIs('closeDashboardSession', 'attachDashboardTab')) {
+                return $response;
+            }
+
+            $outcome = $this->outcome($request, $response);
+            // Polling rutin tidak menghasilkan aktivitas staf baru.
+            if ($outcome === 'success' && $request->routeIs(
+                'getOpenOpnameStatus', 'opnamePageLock.status', 'opnamePageLock.heartbeat', 'getOpnameLiveStatus'
+            )) {
+                return $response;
+            }
+
+            if ($login && $outcome !== 'success') {
+                $user = null;
+            }
+            $agent = mb_substr(mb_scrub((string) $request->userAgent()), 0, 512);
+            $meta = [
+                'request_id' => (string) Str::uuid(),
+                'session_id' => $logout ? $marker : ($user ? $this->sessionMarker($request) : null),
+                'staff_name' => $user->staff_name ?? null,
+                'role_id' => $user->role_id ?? null,
+                'role_name' => $user->role_name ?? null,
+                'warehouse_id' => $logout ? $warehouse : ($user ? session('active_warehouse_id') : null),
+                'ip_address' => $request->ip(),
+                'user_agent' => $agent,
+                'browser' => match (true) {
+                    str_contains($agent, 'Edg/') => 'Edge',
+                    str_contains($agent, 'OPR/') => 'Opera',
+                    preg_match('/Firefox|FxiOS/', $agent) === 1 => 'Firefox',
+                    preg_match('/Chrome|CriOS/', $agent) === 1 => 'Chrome',
+                    str_contains($agent, 'Safari/') => 'Safari',
+                    default => null,
+                },
+                'device_type' => match (true) {
+                    preg_match('/iPad|Tablet/i', $agent) === 1 => 'tablet',
+                    preg_match('/Mobile|iPhone/i', $agent) === 1 => 'mobile',
+                    str_contains($agent, 'Android') => 'tablet',
+                    preg_match('/Windows|Macintosh|Linux/', $agent) === 1 => 'desktop',
+                    default => null,
+                },
+                'os' => match (true) {
+                    str_contains($agent, 'Windows') => 'Windows',
+                    str_contains($agent, 'Android') => 'Android',
+                    preg_match('/iPhone|iPad/', $agent) === 1 => 'iOS',
+                    str_contains($agent, 'Macintosh') => 'macOS',
+                    str_contains($agent, 'Linux') => 'Linux',
+                    default => null,
+                },
+                'method' => $request->method(),
+                'route' => $request->route()?->getName(),
+                'path' => $request->route()?->uri(),
+                'ajax' => $request->ajax(),
+                'http_status' => $response->getStatusCode(),
+                'outcome' => $outcome,
+                'response_ms' => round((hrtime(true) - $started) / 1e6, 2),
+            ];
+            if (!$login && !$logout && $warehouse !== $meta['warehouse_id']) {
+                $meta['previous_warehouse_id'] = $warehouse;
+            }
+            foreach (['page_id' => 'X-Pegasus-Page', 'tab_id' => 'X-Pegasus-Tab'] as $key => $header) {
+                $id = $request->header($header);
+                if (is_string($id) && Str::isUuid($id)) {
+                    $meta[$key] = $id;
+                }
+            }
+            $location = session('_dashboard_activity_location');
+            if (is_array($location) && isset($meta['tab_id']) && $location['tab_id'] === $meta['tab_id']
+                && now()->timestamp - $location['recorded_at'] <= 900) {
+                $meta['location'] = $location;
+            }
+            foreach ($request->route()?->parameters() ?? [] as $key => $value) {
+                if (is_scalar($value) && preg_match('/^(id|.*_id)$/i', $key) && preg_match('/^-?[0-9]{1,20}$/D', (string) $value)) {
+                    $meta['route_ids'][$key] = (string) $value;
+                }
+            }
+
+            if (!$login && !$logout && $this->shouldLogOpen($request, $response)) {
+                $this->logOpen($request, $response, $meta);
+            } else {
+                $action = match (true) {
+                    $login => 'login',
+                    $logout => 'logout',
+                    default => $this->detectAction($request),
+                };
+                $type = $login || $logout ? 'auth' : 'request';
+                if ($outcome === 'success' && $action && $this->shouldLogChange($request, $response) && $type !== 'auth') {
+                    $type = 'change';
+                }
+                $this->logRequest($request, $meta, $user->staff_id ?? null, $type, $action ?? $request->method());
+            }
+        } catch (\Throwable $error) {
+            // Jangan tulis detail exception SQL yang dapat memuat data staf.
+            logger()->warning('dashboard.activity_write_failed', ['exception' => $error::class]);
         }
 
         return $response;
     }
 
-    private function logChange(Request $request): void
+    private function outcome(Request $request, Response $response): string
     {
-        $action = $this->detectAction($request);
-        if ($action === null) {
-            return;
+        if ($response->getStatusCode() >= 400) {
+            return 'failed';
         }
+        if ($request->routeIs('loginUser')) {
+            return $request->attributes->get('pegasus_login_ok') ? 'success' : 'failed';
+        }
+        if ($response->isRedirection() && !$request->routeIs('logout')) {
+            return session()->has('errors') ? 'failed' : 'redirect';
+        }
+        $body = $response->original ?? null;
+        if (is_array($body) && (($body['success'] ?? null) === false || in_array($body['ok'] ?? null, [false, 0], true))) {
+            return 'failed';
+        }
+        $status = is_array($body) ? ($body['status'] ?? null) : $body;
+        if (in_array($status, [-1, '-1', false, 'failed', 'error'], true)) {
+            return 'failed';
+        }
+        return 'success';
+    }
 
+    private function logRequest(Request $request, array $meta, ?int $staffId, string $type, string $action): void
+    {
         $moduleKey = $this->detectModuleKey($request);
         $moduleLabel = $this->formatModuleLabel($moduleKey);
-        $reference = $this->detectReference($request);
-        $staffId = (int) (session('user')->staff_id ?? 0);
+        $reference = $type === 'auth' ? null : $this->detectReference($request);
 
         DashboardChangeLog::create([
             'module_key' => $moduleKey,
-            'activity_type' => 'change',
+            'activity_type' => $type,
             'module_label' => $moduleLabel,
             'reference' => $reference,
             'what_changed' => ucfirst($action).' pada '.$moduleLabel,
-            'summary' => trim(($reference ? $reference.' · ' : '').'Aksi '.$action),
-            'url' => $this->detectSafeUrl($request),
+            'summary' => ($reference ? $reference.' · ' : '').'Aksi '.$action.' · '.$meta['outcome'],
+            'url' => $type === 'change' ? $this->detectSafeUrl($request) : null,
             'url_label' => 'Buka menu',
             'created_by' => $staffId > 0 ? $staffId : null,
-            'meta' => [
-                'method' => $request->method(),
-                'path' => $request->path(),
-                'action' => $action,
-            ],
+            'meta' => $meta + ['action' => $action],
         ]);
     }
 
@@ -64,7 +169,7 @@ class LogDashboardActivity
      * Ini estimasi pasif (jarak waktu ke request berikutnya), bukan sinyal tab-ditutup yang
      * sesungguhnya — lihat catatan cap 4 jam di bawah.
      */
-    private function logOpen(Request $request, Response $response): void
+    private function logOpen(Request $request, Response $response, array $meta): void
     {
         $staffId = (int) (session('user')->staff_id ?? 0);
         if ($staffId <= 0) {
@@ -74,27 +179,11 @@ class LogDashboardActivity
         $moduleKey = $this->detectModuleKey($request);
         $moduleLabel = $this->formatModuleLabel($moduleKey);
         $now = now();
-        $sessionId = $this->sessionMarker($request);
-
-        // Ditambahkan (2026-08-14), dihapus lagi (2026-08-15): sempat ada debounce 15 menit
-        // per staf+modul di sini supaya klik-klik/refresh cepat tidak jadi baris baru tiap
-        // kali. Ternyata itu menutupi bug yang jauh lebih parah -- `return` dini di sini
-        // melompati juga logika "tutup sesi 'open' sebelumnya" di bawah, bukan cuma logika
-        // insert baris baru. Jadi membuka ulang modul yang SAMA dalam 15 menit (mis. balik ke
-        // Dashboard yang baru saja dibuka) diam-diam gagal menutup modul LAIN yang sedang
-        // terbuka -- persis gejala yang dilaporkan user ("Dashboard nav click still not
-        // ending the previous page session"). Setiap kunjungan sekarang selalu dicatat.
-
-        // Tutup baris 'open' terakhir milik SESI LOGIN ini (modul manapun) yang belum punya
-        // durasi — durasinya = jarak ke pembukaan menu berikutnya ini. Di-scope ke $sessionId
-        // supaya staf yang sama login bersamaan di device/browser lain tidak ikut ditutup
-        // (lihat catatan di DashboardChangeLog::closeOpenSession()). Kalau jaraknya lebih dari
-        // 4 jam, anggap tab lama itu cuma ditinggal (idle/browser ditutup tanpa navigasi lagi)
-        // dan jangan diisi durasi yang menyesatkan. Lihat juga
-        // DashboardActivityController::closeSession() -- sinyal AKTIF (tab ditutup) yang
-        // ditembak lewat navigator.sendBeacon() saat unload, supaya baris 'open' tidak nyangkut
-        // "Sedang dibuka" selamanya kalau user tidak pernah buka menu lain lagi.
-        DashboardChangeLog::closeOpenSession($staffId, $now, 4 * 3600, $sessionId);
+        // Navigasi browser memakai beacon per halaman. Klien lama tanpa Fetch Metadata
+        // tetap mendapat estimasi durasi dari kunjungan berikutnya.
+        if (!$request->headers->has('Sec-Fetch-Dest')) {
+            DashboardChangeLog::closeOpenSession($staffId, $now, 4 * 3600, $meta['session_id']);
+        }
 
         $staffName = session('user')->staff_name ?? '-';
 
@@ -107,7 +196,7 @@ class LogDashboardActivity
         // baris B yang baru berumur 0 detik (durasi jadi 0, bukan durasi A yang sebenarnya).
         $clientToken = (string) Str::uuid();
 
-        DashboardChangeLog::create([
+        $entry = DashboardChangeLog::create([
             'module_key' => $moduleKey,
             'activity_type' => 'open',
             'module_label' => $moduleLabel,
@@ -120,16 +209,11 @@ class LogDashboardActivity
             'url' => url(trim($request->path(), '/')),
             'url_label' => 'Buka menu',
             'created_by' => $staffId,
-            'meta' => [
-                'method' => $request->method(),
-                'path' => $request->path(),
-                'client_token' => $clientToken,
-                'session_id' => $sessionId,
-            ],
+            'meta' => ['client_token' => $clientToken, 'page_id' => $clientToken] + $meta,
             'duration_seconds' => null,
         ]);
 
-        $this->injectClientToken($response, $clientToken);
+        $this->injectClientToken($response, $clientToken, $entry->id, $moduleLabel);
     }
 
     /**
@@ -161,14 +245,14 @@ class LogDashboardActivity
      * str_replace ke penutup </body> yang terakhir supaya window.__dashboardActivityToken
      * selalu ada saat beacon di mainlayout.blade.php butuh dikirim.
      */
-    private function injectClientToken(Response $response, string $token): void
+    private function injectClientToken(Response $response, string $token, int $id, string $label): void
     {
         $content = $response->getContent();
         if ($content === false || !str_contains($content, '</body>')) {
             return;
         }
 
-        $script = '<script>window.__dashboardActivityToken='.json_encode($token).';</script></body>';
+        $script = '<script>window.__dashboardActivityToken='.json_encode($token).';window.__dashboardActivityId='.$id.';window.__dashboardActivityLabel='.json_encode($label, JSON_HEX_TAG).';</script></body>';
         $pos = strrpos($content, '</body>');
         $content = substr_replace($content, $script, $pos, strlen('</body>'));
         $response->setContent($content);
@@ -234,6 +318,10 @@ class LogDashboardActivity
 
     private function detectAction(Request $request): ?string
     {
+        $operation = $request->route('action');
+        if (is_string($operation) && preg_match('/^[a-z_]{1,40}$/D', $operation)) {
+            return $operation;
+        }
         $txt = strtolower($request->path().' '.($request->route()?->getName() ?? ''));
         $map = [
             'insert' => ['insert', 'create', 'store', 'tambah'],
@@ -255,10 +343,10 @@ class LogDashboardActivity
 
     private function detectModuleKey(Request $request): string
     {
-        $path = trim($request->path(), '/');
+        $path = trim($request->route()?->uri() ?? '', '/');
         $seg = $path === '' ? 'dashboard' : explode('/', $path)[0];
         $seg = strtolower(preg_replace('/[^a-z0-9_]+/i', '_', $seg) ?? 'dashboard');
-        return $seg !== '' ? $seg : 'dashboard';
+        return $seg !== '' ? substr($seg, 0, 60) : 'dashboard';
     }
 
     /**
@@ -290,7 +378,9 @@ class LogDashboardActivity
         'production' => 'Produksi',
         'productissues' => 'Retur Produk',
         'returnsupplies' => 'Retur Bahan Mentah',
-        'role' => 'Role / Hak Akses',
+        'role' => 'Peran & Perizinan',
+        'permission' => 'Peran & Perizinan',
+        'auditlog' => 'Audit Log',
         'area' => 'Area',
         'bank' => 'Bank',
         'category' => 'Kategori',
@@ -357,16 +447,17 @@ class LogDashboardActivity
         ];
 
         foreach ($candidates as $key) {
-            $val = trim((string) $request->input($key, ''));
+            $value = $request->input($key);
+            $val = is_scalar($value) ? trim((string) $value) : '';
             if ($val !== '') {
-                return $val;
+                return Str::limit($val, 191, '');
             }
         }
 
         $idCandidates = ['so_id', 'po_id', 'production_id', 'pi_id', 'product_id', 'supplies_id', 'role_id', 'staff_id', 'id'];
         foreach ($idCandidates as $key) {
             $val = $request->input($key);
-            if ($val !== null && $val !== '') {
+            if (is_scalar($val) && preg_match('/^[0-9]{1,20}$/D', (string) $val)) {
                 return strtoupper($key).'#'.$val;
             }
         }

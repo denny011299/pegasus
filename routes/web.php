@@ -84,6 +84,8 @@ Route::middleware(checkLogin::class)->group(function () {
     // Ditembak oleh navigator.sendBeacon() saat tab/halaman ditutup -- lihat
     // DashboardActivityController::closeSession(). Sengaja tidak pakai check.access,
     // sama seperti rute internal lain di grup ini -- cukup checkLogin.
+    Route::post('/shareActivityLocation', [DashboardActivityController::class, 'shareLocation'])->name('shareActivityLocation');
+    Route::post('/attachDashboardTab', [DashboardActivityController::class, 'attachTab'])->name('attachDashboardTab');
     Route::post('/closeDashboardSession', [DashboardActivityController::class, 'closeSession'])->name('closeDashboardSession');
 
     Route::get('/', function () {
@@ -562,6 +564,11 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/stockSupplies', [StockController::class, 'StockSupplies'])->name('stockSupplies');
         Route::get('/getStockSupplies', [StockController::class, 'getStockSupplies'])->name('getStockSupplies');
     });
+
+    Route::get('/auditLog', [\App\Http\Controllers\AuditLogController::class, 'index'])
+        ->middleware('check.access:Audit Log|view')->name('auditLog');
+    Route::get('/getAuditLogs', [\App\Http\Controllers\AuditLogController::class, 'data'])
+        ->middleware('check.access:Audit Log|view')->name('getAuditLogs');
 
     Route::middleware('check.access:Peran & Perizinan|view')->group(function () {
         Route::get('/role', [UserController::class, 'role'])->name('role');

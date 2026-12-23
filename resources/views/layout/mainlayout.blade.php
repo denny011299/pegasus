@@ -532,37 +532,64 @@
     );
   }
 
-  // GitHub #53 follow-up: baris 'open' di dashboard_change_logs sebelumnya HANYA ditutup
-  // secara pasif -- saat staf membuka menu lain (LogDashboardActivity::logOpen()). Kalau tab
-  // ditutup (atau browser ditutup) tanpa navigasi lagi, baris itu nyangkut "Sedang dibuka"
-  // selamanya. navigator.sendBeacon() dipilih karena request biasa (fetch/XHR) BOLEH dibatalkan
-  // browser saat unload, sedangkan sendBeacon dijamin terkirim di background walau tab sudah
-  // ditutup.
-  //
-  // 'pagehide' dipakai, bukan 'beforeunload'/'unload' -- keduanya legacy, mematikan bfcache
-  // (halaman tidak bisa di-cache untuk tombol back/forward), dan sebagian browser mobile tidak
-  // konsisten memanggilnya. 'visibilitychange' -> hidden ditambah sebagai fallback: di Safari
-  // iOS, menutup tab/app-switch kadang hanya memicu ini, bukan pagehide.
+  // Satu ID per tab, satu ID halaman baru untuk tiap navigasi.
   (function () {
-    var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
-    var sent = false;
-    function closeDashboardSession() {
-      if (sent || !navigator.sendBeacon) return;
-      sent = true;
-      var data = new FormData();
-      data.append("_token", csrfToken);
-      // window.__dashboardActivityToken diisi oleh LogDashboardActivity::injectClientToken()
-      // -- mengidentifikasi baris 'open' HALAMAN INI secara spesifik, supaya beacon tidak
-      // salah tutup baris lain yang keburu dibuat navigasi berikutnya (race condition kalau
-      // cuma mengandalkan "baris open terakhir").
-      if (window.__dashboardActivityToken) {
-        data.append("token", window.__dashboardActivityToken);
+    var csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    var tab;
+    try {
+      tab = sessionStorage.getItem('pegasus.activity.tab');
+      if (!tab && window.crypto?.randomUUID) {
+        tab = crypto.randomUUID();
+        sessionStorage.setItem('pegasus.activity.tab', tab);
       }
-      navigator.sendBeacon("{{ url('closeDashboardSession') }}", data);
+    } catch (e) {
+      // Storage dapat diblokir oleh browser.
     }
-    window.addEventListener("pagehide", closeDashboardSession);
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") closeDashboardSession();
+    if (window.jQuery) {
+      $.ajaxPrefilter(function (options, original, xhr) {
+        if (options.crossDomain || !window.__dashboardActivityToken) return;
+        xhr.setRequestHeader('X-Pegasus-Page', window.__dashboardActivityToken);
+        if (tab) xhr.setRequestHeader('X-Pegasus-Tab', tab);
+      });
+    }
+    function send(url, fields) {
+      if (!csrf || !navigator.sendBeacon) return;
+      var data = new FormData();
+      data.append('_token', csrf);
+      Object.keys(fields).forEach(function (key) { data.append(key, fields[key]); });
+      navigator.sendBeacon(url, data);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      if (tab && window.__dashboardActivityLabel) {
+        document.title = window.__dashboardActivityLabel + ' · Tab ' + tab.slice(0, 8).toUpperCase() + ' | Pegasus';
+      }
+      if (tab && window.__dashboardActivityId && window.__dashboardActivityToken) {
+        send("{{ url('attachDashboardTab') }}", {
+          id: window.__dashboardActivityId, page: window.__dashboardActivityToken, tab: tab
+        });
+      }
+    });
+    $(document).on('click', '#share-activity-location', function () {
+      if (!tab || !navigator.geolocation) {
+        alert('Lokasi tidak tersedia di browser ini.');
+        return;
+      }
+      if (!confirm('Bagikan lokasi perangkat untuk dicatat dalam log aktivitas tab ini selama 15 menit?')) return;
+      navigator.geolocation.getCurrentPosition(function (position) {
+        $.post("{{ url('shareActivityLocation') }}", {
+          _token: csrf, tab: tab, latitude: position.coords.latitude,
+          longitude: position.coords.longitude, accuracy: position.coords.accuracy
+        }).done(function () {
+          alert('Lokasi berhasil dibagikan selama 15 menit pada tab ini.');
+        }).fail(function () { alert('Lokasi gagal disimpan.'); });
+      }, function () { alert('Izin lokasi ditolak atau posisi tidak tersedia.'); }, {
+        enableHighAccuracy: false, timeout: 10000, maximumAge: 0
+      });
+    });
+    window.addEventListener('pagehide', function (event) {
+      if (!event.persisted && window.__dashboardActivityToken) {
+        send("{{ url('closeDashboardSession') }}", {token: window.__dashboardActivityToken});
+      }
     });
   })();
 </script>
