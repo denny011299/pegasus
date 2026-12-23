@@ -908,7 +908,7 @@ class ProductionExecution
     /**
      * Saran bahan dari resep (BOM) item WO — agregat per supplies+unit, stok gudang, sisa vs sudah diambil.
      *
-     * @return array{items: list<array>, missing_bom: list<string>}
+     * Includes the Ambil Bahan header so the modal can skip the full WO detail request.
      */
     public static function materialRecipe(int $woId): array
     {
@@ -1107,7 +1107,15 @@ class ProductionExecution
 
         usort($out, fn ($a, $b) => strcmp($a['name'], $b['name']));
 
+        $user = Session::get('user'); // Validated by workOrder() via warehouse().
+        $canIssue = (int) $wo->pic_staff_id === (int) $user->staff_id
+            || in_array((int) $user->role_id, [-1, 4], true);
+
         return [
+            'wo' => $wo->only(['production_work_order_id', 'wo_number', 'production_line']),
+            'pic' => Staff::where('staff_id', $wo->pic_staff_id)->value('staff_name'),
+            'pp' => ProductionPlanning::where('production_planning_id', $wo->production_planning_id)->value('pp_number'),
+            'can_materials' => $canIssue && ! $wo->closed_at && $wo->execution_status === 'inprod',
             'items' => $out,
             'history' => $history,
             'missing_bom' => array_values(array_unique($missingBom)),

@@ -160,6 +160,7 @@
     #modalWoMaterials .pp-status {
         display: inline-flex !important;
         align-items: center !important;
+        justify-content: center !important;
         gap: 6px !important;
         padding: 3.5px 11px !important;
         border-radius: 999px !important;
@@ -177,6 +178,7 @@
         border-radius: 50%;
         display: inline-block;
         flex-shrink: 0;
+        background: #94a3b8;
     }
     #modalWoMaterials .pp-status.awaiting_ops,
     #modalWoMaterials .pp-status.waiting_ops,

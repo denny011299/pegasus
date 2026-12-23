@@ -130,6 +130,10 @@ function woRefreshLists() {
     $(document).trigger("wo:changed");
     if (woTable) woTable.ajax.reload(null, false);
     if (typeof refreshPpJobTable === "function") refreshPpJobTable();
+    if (typeof refreshPpBahanTable === "function") refreshPpBahanTable();
+    if (typeof refreshPpTable === "function") refreshPpTable();
+    if (typeof refreshPpHistoriTable === "function") refreshPpHistoriTable();
+    if (typeof refreshPpStageMiniTables === "function") refreshPpStageMiniTables();
 }
 
 function woFgDoc(d) {
@@ -371,51 +375,18 @@ function woOpenMatTake(id, show, hint) {
             '<span class="spinner-border spinner-border-sm me-2"></span>Memuat resep…</td></tr>'
     );
     if (show !== false) $("#modalWoMaterials").modal("show");
-    if (typeof feather !== "undefined") feather.replace();
-
-    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id))
-        .done(function (d) {
-            if (!woFetchAlive(token)) return;
-            if (show !== false && !$("#modalWoMaterials").hasClass("show")) return;
-            var editable =
-                typeof hasAccessAction === "function"
-                    ? hasAccessAction("Produksi", "edit")
-                    : true;
-            d.can_materials = !!(d.can_materials && editable);
-            woDetail = d;
-
-            var num = (d.wo && d.wo.wo_number) || woNum || "—";
-            $("#wo-mat-title").text("Ambil Bahan — " + num);
-            $("#wo-mat-subtitle").text(
-                [d.pic || "—", d.pp || "", d.wo && d.wo.production_line]
-                    .filter(Boolean)
-                    .join(" · ")
-            );
-            woPaintMatMetaBar("#wo-mat-ambil-meta", {
-                wo_number: num,
-                pic: d.pic,
-                pp: d.pp,
-            });
-
-            $("#wo-mat-save").toggle(!!d.can_materials && !window.woMonitor);
-            woLoadMatRecipe(Number(id), token);
-            if (typeof feather !== "undefined") feather.replace();
-        })
-        .fail(function (xhr) {
-            if (woIsAbort(xhr) || !woFetchAlive(token)) return;
-            $("#modalWoMaterials").modal("hide");
-            woError(xhr);
-        });
+    woLoadMatRecipe(Number(id), token, woNum);
 }
 
 /** Modal ACC 1 request STB — qty bahan yang diambil PIC. */
 function woOpenMatAccRequest(doc) {
     if (!doc || !doc.id) return;
-    woDetail = woDetail || {};
-    woDetail._accDoc = doc;
-    if (doc.wo_id && (!woDetail.wo || !woDetail.wo.production_work_order_id)) {
-        woDetail.wo = { production_work_order_id: Number(doc.wo_id) };
+    woBeginFetch();
+    var woId = Number(doc.wo_id);
+    if (!woDetail || !woDetail.wo || Number(woDetail.wo.production_work_order_id) !== woId) {
+        woDetail = woId ? { wo: { production_work_order_id: woId } } : {};
     }
+    woDetail._accDoc = doc;
     woShowMatMode("acc");
 
     $("#wo-mat-title").text("ACC Bahan — " + (doc.number || "STB"));
@@ -733,13 +704,13 @@ function woLoadMaterials(id, show) {
 
 function woMatHistStatusBadge(st) {
     if (st === "approved") {
-        return '<span class="pp-status" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">Selesai ACC</span>';
+        return '<span class="pp-status done">Selesai ACC</span>';
     }
     if (st === "awaiting_ops") {
-        return '<span class="pp-status" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;">Menunggu Ops</span>';
+        return '<span class="pp-status awaiting_ops">Menunggu Ops</span>';
     }
     if (st === "awaiting_qc") {
-        return '<span class="pp-status" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Menunggu QC</span>';
+        return '<span class="pp-status awaiting_qc">Menunggu QC</span>';
     }
     return (
         '<span class="pp-status" style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;">' +
@@ -749,17 +720,41 @@ function woMatHistStatusBadge(st) {
 }
 
 /** Render baris resep + accordion log per bahan (qty > 0 saja). */
-function woLoadMatRecipe(woId, token) {
-    token = token || woFetch.token;
-    woFetch.xhrRecipe = $.get(
+function woLoadMatRecipe(woId, token, woNum) {
+    woFetch.xhrRecipe = $.getJSON(
         "/productionWorkOrders/" + Number(woId) + "/materialRecipe"
     );
     return woFetch.xhrRecipe.then(
         function (res) {
-            if (!woFetchAlive(token)) return;
-            if (!$("#modalWoMaterials").hasClass("show") && woMatMode === "ambil") {
+            if (!woFetchAlive(token) || woMatMode !== "ambil") return;
+            // Bootstrap may still be animating the backdrop when a fast response arrives.
+            if (!res || !res.wo || Number(res.wo.production_work_order_id) !== woId) {
+                $("#wo-mat-rows").html(
+                    '<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat resep. Muat ulang halaman.</td></tr>'
+                );
                 return;
             }
+            var editable =
+                typeof hasAccessAction === "function"
+                    ? hasAccessAction("Produksi", "edit")
+                    : true;
+            res.can_materials = !!(res.can_materials && editable);
+            woDetail = res;
+
+            var num = (res.wo && res.wo.wo_number) || woNum || "—";
+            $("#wo-mat-title").text("Ambil Bahan — " + num);
+            $("#wo-mat-subtitle").text(
+                [res.pic || "—", res.pp || "", res.wo && res.wo.production_line]
+                    .filter(Boolean)
+                    .join(" · ")
+            );
+            woPaintMatMetaBar("#wo-mat-ambil-meta", {
+                wo_number: num,
+                pic: res.pic,
+                pp: res.pp,
+            });
+
+            $("#wo-mat-save").toggle(!!res.can_materials && !window.woMonitor);
             var rows = (res && res.items) || [];
             var html = "";
             if (!rows.length) {
@@ -902,7 +897,7 @@ function woLoadMatRecipe(woId, token) {
             if (typeof feather !== "undefined") feather.replace();
         },
         function (xhr) {
-            if (woIsAbort(xhr) || !woFetchAlive(token)) return;
+            if (woIsAbort(xhr) || !woFetchAlive(token) || woMatMode !== "ambil") return;
             $("#wo-mat-rows").html(
                 '<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat resep.</td></tr>'
             );
@@ -1546,12 +1541,6 @@ async function woSendExecute(id, action, payload, successMsg, opts) {
                 woOpenMatReturn(woId, true);
             }, 350);
             woRefreshLists();
-            if (typeof refreshPpBahanTable === "function") refreshPpBahanTable();
-            if (typeof refreshPpTable === "function") refreshPpTable();
-            if (typeof refreshPpJobTable === "function") refreshPpJobTable();
-            if (typeof refreshPpHistoriTable === "function") refreshPpHistoriTable();
-            if (typeof refreshPpStageMiniTables === "function")
-                refreshPpStageMiniTables();
             return;
         }
         var matOpen = $("#modalWoMaterials").hasClass("show");
@@ -1576,12 +1565,6 @@ async function woSendExecute(id, action, payload, successMsg, opts) {
             woLoad(woId, false);
         }
         woRefreshLists();
-        if (typeof refreshPpBahanTable === "function") refreshPpBahanTable();
-        if (typeof refreshPpTable === "function") refreshPpTable();
-        if (typeof refreshPpJobTable === "function") refreshPpJobTable();
-        if (typeof refreshPpHistoriTable === "function") refreshPpHistoriTable();
-        if (typeof refreshPpStageMiniTables === "function")
-            refreshPpStageMiniTables();
     } catch (xhr) {
         woError(xhr);
     } finally {
