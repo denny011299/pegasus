@@ -1409,27 +1409,149 @@
     .pp-cmd-bar .select2-container {
         width: 100% !important;
     }
+    .pp-cmd-bar .select2-container--default .select2-selection--single,
+    .pp-cmd-bar .select2-container .select2-selection--single {
+        height: 42px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        position: relative !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single:hover {
+        border-color: #94a3b8 !important;
+        background: #fcfdff !important;
+    }
+    .pp-cmd-bar .select2-container--default.select2-container--open .select2-selection--single,
+    .pp-cmd-bar .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12) !important;
+        background: #ffffff !important;
+    }
     .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__rendered,
     .pp-cmd-bar .select2-container .select2-selection__rendered {
         line-height: 40px !important;
         padding-left: 13px !important;
-        padding-right: 30px !important;
+        padding-right: 54px !important;
         font-size: 13px !important;
         font-weight: 600 !important;
         color: #1e293b !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
     }
     .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__placeholder {
         color: #64748b !important;
         font-weight: 500 !important;
     }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__clear,
+    .pp-cmd-bar .select2-container .select2-selection__clear {
+        position: absolute !important;
+        right: 30px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        float: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 20px !important;
+        height: 20px !important;
+        line-height: 1 !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        color: #94a3b8 !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+        background: transparent !important;
+        transition: background-color 0.14s ease, color 0.14s ease !important;
+    }
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+        background-color: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
     .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__arrow,
     .pp-cmd-bar .select2-container .select2-selection__arrow {
         height: 40px !important;
+        width: 24px !important;
+        right: 6px !important;
+        top: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
-    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__clear,
-    .pp-cmd-bar .select2-container .select2-selection__clear {
-        height: 40px !important;
-        line-height: 40px !important;
+    .pp-cmd-bar .select2-container--default .select2-selection--single .select2-selection__arrow b {
+        position: static !important;
+        display: inline-block !important;
+        width: 6px !important;
+        height: 6px !important;
+        margin: -2px 0 0 0 !important;
+        border: none !important;
+        border-right: 1.5px solid #64748b !important;
+        border-bottom: 1.5px solid #64748b !important;
+        transform: rotate(45deg) !important;
+        transition: transform 0.2s ease, border-color 0.2s ease !important;
+    }
+    .pp-cmd-bar .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+        transform: rotate(-135deg) !important;
+        border-color: #2563eb !important;
+        margin-top: 2px !important;
+    }
+
+    /* Modern Panel for Select2 Staff/WO Dropdowns inside .pp-cmd-bar */
+    .select2-dropdown.pp-cmd-s2-dd {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+        padding: 6px !important;
+        margin-top: 5px !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-search--dropdown {
+        padding: 2px 2px 6px !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-search--dropdown .select2-search__field {
+        height: 36px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        padding: 4px 11px !important;
+        font-size: 13px !important;
+        color: #1e293b !important;
+        background: #f8fafc !important;
+        outline: none !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-search--dropdown .select2-search__field:focus {
+        background: #ffffff !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-results__options {
+        max-height: 240px !important;
+        padding: 0 !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-results__option {
+        padding: 8px 10px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        margin-bottom: 2px !important;
+        transition: background-color 0.12s ease, color 0.12s ease !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-results__option:last-child {
+        margin-bottom: 0 !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-results__option--highlighted[aria-selected] {
+        background-color: #eff6ff !important;
+        color: #1d4ed8 !important;
+    }
+    .select2-dropdown.pp-cmd-s2-dd .select2-results__option[aria-selected="true"] {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 600 !important;
     }
 
     /* Date input dengan soft-blue calendar icon badge */
@@ -2087,7 +2209,6 @@
                                 <div class="pp-filter-dd" data-pp-dd="#pp_filter_status">
                                     <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
                                         <span class="pp-filter-dd-left">
-                                            <i class="fe fe-sliders"></i>
                                             <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
                                             <span class="pp-filter-dd-label">Semua Status</span>
                                         </span>
@@ -2199,7 +2320,6 @@
                                 <div class="pp-filter-dd" data-pp-dd="#pp_job_filter_status">
                                     <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
                                         <span class="pp-filter-dd-left">
-                                            <i class="fe fe-sliders"></i>
                                             <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
                                             <span class="pp-filter-dd-label">Semua (aktif)</span>
                                         </span>
@@ -2299,7 +2419,6 @@
                                 <div class="pp-filter-dd" data-pp-dd="#pp_bahan_filter_stage">
                                     <button type="button" class="pp-filter-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
                                         <span class="pp-filter-dd-left">
-                                            <i class="fe fe-sliders"></i>
                                             <span class="pp-filter-dd-dot" style="background:#64748b;"></span>
                                             <span class="pp-filter-dd-label">Semua Status</span>
                                         </span>
@@ -2893,8 +3012,8 @@
         font-size: 12.5px !important;
     }
     #modalViewPlanning .pp-pic-cell {
-        background-color: #f8fafc !important;
-        border-right: 1px solid #e2e8f0 !important;
+        background-color: #ffffff;
+        border-right: 1px solid #eef2f6 !important;
     }
     @media (min-width: 992px) {
         #modalViewPlanning .table-responsive {
@@ -2927,7 +3046,7 @@
         width: 100%;
         margin-bottom: 0;
     }
-    /* Fix hover di #pp-view-items-table agar halus & tidak merusak sel rowspan */
+    /* Unified hover di #pp-view-items-table (termasuk sel rowspan per grup PIC) */
     #modalViewPlanning #pp-view-items-table {
         --bs-table-hover-bg: transparent !important;
         --bs-table-accent-bg: transparent !important;
@@ -2937,11 +3056,11 @@
         box-shadow: none !important;
         transition: background-color 0.14s ease;
     }
-    #modalViewPlanning #pp-view-items-table > tbody > tr:not(.pp-row-stock-short):hover > td:not([rowspan]) {
-        background-color: #f8fbff !important;
-    }
-    #modalViewPlanning #pp-view-items-table > tbody > tr:not(.pp-row-stock-short):hover > td[rowspan] {
+    #modalViewPlanning #pp-view-items-table > tbody > tr:not(.pp-row-stock-short):hover > td {
         background-color: #ffffff !important;
+    }
+    #modalViewPlanning #pp-view-items-table > tbody > tr.is-pic-group-hover:not(.pp-row-stock-short) > td {
+        background-color: #f3f7ff !important;
     }
     #modalViewPlanning .pp-rel-table > thead > tr > th,
     #modalViewPlanning #pp-view-items-table > thead > tr > th {
@@ -3516,33 +3635,95 @@
         border-color: #059669 !important;
         box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
     }
+    #modalApprovePlanning .table-responsive {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
     #modalApprovePlanning .select2-container {
         width: 100% !important;
     }
     #modalApprovePlanning .select2-container--default .select2-selection--single,
     #modalApprovePlanning .select2-container .select2-selection--single {
-        height: 38px !important;
+        height: 40px !important;
         border: 1px solid #cbd5e1 !important;
-        border-radius: 8px !important;
+        border-radius: 9px !important;
         display: flex !important;
         align-items: center !important;
         background-color: #ffffff !important;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+        cursor: pointer !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+        position: relative !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single:hover,
+    #modalApprovePlanning .select2-container .select2-selection--single:hover {
+        background-color: #ffffff !important;
+        border-color: #34d399 !important;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.10) !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single:hover .select2-selection__arrow b {
+        border-color: #059669 !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single:has(.select2-selection__clear) {
+        border-color: #a7f3d0 !important;
+        background-color: #f9fefb !important;
+    }
+    #modalApprovePlanning .select2-container--default.select2-container--open .select2-selection--single,
+    #modalApprovePlanning .select2-container--default.select2-container--focus .select2-selection--single {
+        background-color: #ffffff !important;
+        border-color: #059669 !important;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
     }
     #modalApprovePlanning .select2-container--default .select2-selection--single .select2-selection__rendered,
     #modalApprovePlanning .select2-container .select2-selection__rendered {
-        line-height: 36px !important;
+        line-height: 38px !important;
         padding-left: 12px !important;
-        padding-right: 28px !important;
+        padding-right: 54px !important;
         font-size: 13px !important;
-        color: #1e293b !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+        display: block !important;
+        width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #64748b !important;
+        font-weight: 400 !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute !important;
+        right: 30px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        float: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 20px !important;
+        height: 20px !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        color: #94a3b8 !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+        line-height: 1 !important;
+        background: transparent !important;
+        transition: background-color 0.15s ease, color 0.15s ease !important;
+    }
+    #modalApprovePlanning .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+        background-color: #fee2e2 !important;
+        color: #dc2626 !important;
     }
     #modalApprovePlanning .select2-container--default .select2-selection--single .select2-selection__arrow,
     #modalApprovePlanning .select2-container .select2-selection__arrow {
         height: 38px !important;
-        width: 26px !important;
+        width: 24px !important;
         top: 0 !important;
-        right: 8px !important;
+        right: 6px !important;
         position: absolute !important;
         display: flex !important;
         align-items: center !important;
@@ -3555,7 +3736,7 @@
         width: 6px !important;
         height: 6px !important;
         padding: 0 !important;
-        margin: 0 !important;
+        margin: -2px 0 0 0 !important;
         border: none !important;
         border-right: 1.5px solid #64748b !important;
         border-bottom: 1.5px solid #64748b !important;
@@ -3571,6 +3752,57 @@
     }
     #modalApprovePlanning .select2-dropdown {
         z-index: 1065 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.20) !important;
+        padding: 6px !important;
+        margin-top: 4px !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+    }
+    #modalApprovePlanning .select2-search--dropdown {
+        padding: 2px 2px 6px !important;
+    }
+    #modalApprovePlanning .select2-search--dropdown .select2-search__field {
+        height: 34px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 7px !important;
+        padding: 4px 10px !important;
+        font-size: 13px !important;
+        color: #1e293b !important;
+        background: #f8fafc !important;
+        outline: none !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+    }
+    #modalApprovePlanning .select2-search--dropdown .select2-search__field:focus {
+        background: #ffffff !important;
+        border-color: #059669 !important;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12) !important;
+    }
+    #modalApprovePlanning .select2-results__options {
+        max-height: 220px !important;
+        padding: 0 !important;
+    }
+    #modalApprovePlanning .select2-results__option {
+        padding: 8px 10px !important;
+        border-radius: 7px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        margin-bottom: 2px !important;
+        transition: background-color 0.12s ease, color 0.12s ease !important;
+    }
+    #modalApprovePlanning .select2-results__option:last-child {
+        margin-bottom: 0 !important;
+    }
+    #modalApprovePlanning .select2-results__option--highlighted[aria-selected] {
+        background-color: #ecfdf5 !important;
+        color: #065f46 !important;
+    }
+    #modalApprovePlanning .select2-results__option[aria-selected="true"] {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 600 !important;
     }
 </style>
 
@@ -3754,6 +3986,10 @@
 
         $(document).on('click', '#pp_filter_clear, #pp_job_filter_clear, #pp_bahan_filter_clear', function () {
             setTimeout(syncAllPpDd, 0);
+        });
+
+        $(document).on('select2:open', '#pp_job_filter_supervisor, #pp_bahan_filter_pic, #pp_bahan_filter_wo, #pp_histori_filter_supervisor', function () {
+            $('.select2-container--open .select2-dropdown').addClass('pp-cmd-s2-dd');
         });
 
         $(function () {

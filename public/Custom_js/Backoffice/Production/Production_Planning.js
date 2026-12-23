@@ -3745,7 +3745,7 @@ function renderPpViewGroupedItems(d) {
     $("#pp-view-items-head").html(
         '<th style="min-width:170px;">PIC / Work Order</th>' +
             '<th style="min-width:180px;">Produk</th>' +
-            '<th class="text-end" style="width:70px;">Qty</th>' +
+            '<th class="text-center" style="width:70px;">Qty</th>' +
             '<th style="width:70px;">Satuan</th>' +
             '<th style="min-width:110px;">Skala</th>' +
             '<th style="min-width:130px;">Armada</th>' +
@@ -3782,7 +3782,7 @@ function renderPpViewGroupedItems(d) {
     });
 
     var body = "";
-    picGroups.forEach(function (group) {
+    picGroups.forEach(function (group, groupIdx) {
         var groupRows = group.items.length;
         var wo = group.wo;
         var hasWo = !!(wo && (wo.print_url || wo.wo_number));
@@ -3795,7 +3795,7 @@ function renderPpViewGroupedItems(d) {
         var picIcon = group.pic_staff_id ? "fe fe-user" : "fe fe-user-x text-muted";
 
         group.items.forEach(function (it, idx) {
-            body += "<tr>";
+            body += '<tr data-pp-pic-group="' + groupIdx + '">';
             if (idx === 0) {
                 body +=
                     '<td rowspan="' +
@@ -3822,7 +3822,7 @@ function renderPpViewGroupedItems(d) {
                     '<div class="small text-muted font-monospace">' +
                     $("<div>").text(it.sku || "").html() +
                     "</div></td>" +
-                '<td class="text-end fw-semibold">' +
+                '<td class="text-center fw-semibold">' +
                     ppFormatNumber(it.qty) +
                     "</td>" +
                     "<td>" +
@@ -3863,6 +3863,19 @@ function renderPpViewGroupedItems(d) {
         body || '<tr><td colspan="8" class="text-center text-muted">Tidak ada item</td></tr>'
     );
 }
+
+$(document)
+    .off("mouseenter.ppViewGroupHover mouseleave.ppViewGroupHover")
+    .on("mouseenter.ppViewGroupHover", "#pp-view-items-body tr[data-pp-pic-group]", function () {
+        var grp = $(this).attr("data-pp-pic-group");
+        $("#pp-view-items-body tr.is-pic-group-hover").removeClass("is-pic-group-hover");
+        if (grp !== undefined && grp !== "") {
+            $('#pp-view-items-body tr[data-pp-pic-group="' + grp + '"]').addClass("is-pic-group-hover");
+        }
+    })
+    .on("mouseleave.ppViewGroupHover", "#pp-view-items-body", function () {
+        $("#pp-view-items-body tr.is-pic-group-hover").removeClass("is-pic-group-hover");
+    });
 
 /** Qty desimal ringan (match formatShortageQty backend). */
 function ppFmtShortageQty(n) {
