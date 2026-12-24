@@ -226,7 +226,10 @@ class CashOperasionalPresenter
         if ((int) $row->status === 1 && ! $isApiKeluar1 && $aksi === 2 && self::can($user, 'others', 'armada')) {
             // GitHub #117/#130: see the same note in adminRow() above.
             $action .= '<a class="me-2 btn-action-icon btn-action-approve p-2 btn_acc" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Terima" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-check"></i></a>';
-            $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';
+            // Pembayaran dari API tidak boleh ditolak di Pegasus; pembatalan hanya dari PMO.
+            if (empty($row->ref_payment_id)) {
+                $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';
+            }
         }
         if ($action === '' && !$hideView) {
             $action = '<span class="text-muted small">—</span>';
@@ -303,7 +306,10 @@ class CashOperasionalPresenter
         if ($showSalesAcc) {
             // GitHub #117/#130: see the same note in adminRow() above.
             $action .= '<a class="me-2 btn-action-icon btn-action-approve p-2 btn_acc" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Terima" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-check"></i></a>';
-            $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';
+            // Pembayaran dari API tidak boleh ditolak di Pegasus; pembatalan hanya dari PMO.
+            if (! $isApiOperasional) {
+                $action .= '<a class="me-2 btn-action-icon btn-action-reject p-2 btn_decline" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tolak" cash_id="' . (int) $row->cash_id . '"><i class="fe fe-x"></i></a>';
+            }
         }
         if ($action === '') {
             $action = '<span class="text-muted small">—</span>';

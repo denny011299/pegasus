@@ -2043,7 +2043,21 @@ class ReportController extends Controller
                 "message" => $this->pengajuanFailureMessage($cr)
             ]);
         }
+        if (! empty($cr->ref_payment_id)) {
+            return response()->json($this->apiDeclineBlocked());
+        }
+
         return (new CashArmada())->declineCashArmada($data);
+    }
+
+    /** Pembayaran dari External API hanya boleh dibatalkan lewat PMO (PUT /payments/cash/{ref}/cancel). */
+    private function apiDeclineBlocked(): array
+    {
+        return [
+            'status' => -2,
+            'header' => 'Gagal Tolak',
+            'message' => 'Pembayaran dari API tidak bisa ditolak di Pegasus. Batalkan dari PMO.',
+        ];
     }
 
     function getCashSales(Request $req)
@@ -2336,6 +2350,10 @@ class ReportController extends Controller
                 "header" => "Gagal ACC",
                 "message" => $this->pengajuanFailureMessage($cs)
             ]);
+        }
+
+        if (! empty($cs->ref_payment_id)) {
+            return response()->json($this->apiDeclineBlocked());
         }
 
         (new CashSales())->declineCashSales($data);
