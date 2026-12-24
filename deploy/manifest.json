@@ -1,20 +1,15 @@
 {
-    "generated_at": "2026-12-24T02:20:59+07:00",
-    "commit": "900744fbf070b32559d1e93d56ea6161d9ef8c9d",
+    "generated_at": "2026-12-24T11:29:35+07:00",
+    "commit": "81b9fc0e73a14b5b0a0f3d52e1d752688152581d",
     "branch": "fase2/main",
     "file_count": 3848,
-    "previous_commit": "8e74d11a34fe7d3fe57ed27f6c24b3092a360bbc",
-    "previous_generated_at": "2026-12-24T01:53:18+07:00",
-    "added": [
-        "app/Services/AiAssistant/Tools/AuditLogTool.php",
-        "app/Services/AiAssistant/Tools/Concerns/ResolvesStaff.php"
-    ],
+    "previous_commit": "900744fbf070b32559d1e93d56ea6161d9ef8c9d",
+    "previous_generated_at": "2026-12-24T02:20:59+07:00",
+    "added": [],
     "removed": [],
     "changed": [
-        "app/Services/AiAssistant/AssistantGuide.php",
-        "app/Services/AiAssistant/ToolRegistry.php",
-        "app/Services/AiAssistant/Tools/StaffActivityTool.php",
-        "config/ai_assistant.php"
+        "app/Http/Controllers/ReportController.php",
+        "app/Support/CashOperasionalPresenter.php"
     ],
     "files": {
         "app/Console/Commands/AiDevDocsCommand.php": "75954fd4c44006a8a567db8552dd64b7fe53640d",
@@ -141,7 +136,7 @@
         "app/Http/Controllers/ProductController.php": "10dd9d9e74e02312dc885fc836f3686cd5f38a3a",
         "app/Http/Controllers/ProductionController.php": "5fb73ef990fda3906c1979bb0500d2eddbdb3ac5",
         "app/Http/Controllers/ProductionExecutionController.php": "a1d13ad9fae1f6d980ffe2b4b0b0c28855855723",
-        "app/Http/Controllers/ReportController.php": "315e768c3f6a500d714172ed09aff3d46b90347d",
+        "app/Http/Controllers/ReportController.php": "5d56d86426e53e4d4b79edf521fbad6a5c068a10",
         "app/Http/Controllers/SettingController.php": "d8136ec412df6f24a741df8c64e0b44f40220279",
         "app/Http/Controllers/StockController.php": "d45995ff26fd674fbe88171004351119275ecf69",
         "app/Http/Controllers/StockTransferController.php": "915eb48931b7aa98496611ca8189ecf3d42768c7",
@@ -296,7 +291,7 @@
         "app/Support/CashBesarDataTable.php": "73c7a98222096f78f537a7b179e3ba4b3607be8e",
         "app/Support/CashBesarPresenter.php": "852ca6cddb67067464504f39a4c7db6434de545d",
         "app/Support/CashOperasionalDataTable.php": "b32a0ccc1d699cd9a6d612dbd2c0e9e21641dfc4",
-        "app/Support/CashOperasionalPresenter.php": "9c6466d83f27ca85dbf816e1a05e3245ffb955f9",
+        "app/Support/CashOperasionalPresenter.php": "a4303f74c069dcebca9a940b2d0492a92f5514ea",
         "app/Support/CashPaymentCancellation.php": "833a1b9e992d86fd93bb4dd1e5b09a0ee18e3288",
         "app/Support/CustomerReturnAccess.php": "016a43a139759834a18713861e8d9caab3c3c784",
         "app/Support/CustomerReturnApproval.php": "c56209d800067b954fc804561c6a963ddafd61cc",
