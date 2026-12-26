@@ -1321,6 +1321,26 @@
             width: 100% !important;
         }
 
+        /* Restore Bootstrap & Select2 .is-invalid / .is-invalids validation highlight */
+        :is(#add_cash_armada, #add_cash_sales) .form-control.is-invalid,
+        :is(#add_cash_armada, #add_cash_sales) .form-select.is-invalid,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single.is-invalids,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple.is-invalids,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single.is-invalid,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple.is-invalid,
+        :is(#add_cash_armada, #add_cash_sales) select.is-invalid + .select2-container--default .select2-selection--single,
+        :is(#add_cash_armada, #add_cash_sales) select.is-invalid + .select2-container--default .select2-selection--multiple,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.is-invalid .select2-selection--single,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.is-invalid .select2-selection--multiple {
+            border-color: #dc2626 !important;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .fix-nominal:has(.form-control.is-invalid) .input-group-text {
+            border-color: #dc2626 !important;
+            color: #dc2626 !important;
+            background-color: #fef2f2 !important;
+        }
+
         /* Modern Dropdown Panel for ALL Select2 inside :is(#add_cash_armada, #add_cash_sales) */
         .select2-dropdown.armada-modal-dd {
             border: 1px solid #e2e8f0 !important;

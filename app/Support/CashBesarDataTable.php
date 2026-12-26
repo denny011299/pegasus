@@ -38,6 +38,25 @@ class CashBesarDataTable
         }
         self::applyDateFilter($base, $data['dates']);
         self::applyStatusFilter($base, $data['status']);
+        $creator = filter_var($data['created_by'] ?? null, FILTER_VALIDATE_INT);
+        if ($creator > 0) {
+            $base->where('created_by', $creator);
+        }
+
+        // Gunakan relasi asli karena cash_tujuan bisa berubah saat edit transaksi.
+        $source = $data['cash_source'] ?? '';
+        $table = match ($source) {
+            'admin' => 'cash_admins',
+            'gudang' => 'cash_gudangs',
+            'armada' => 'cash_armadas',
+            'sales' => 'cash_sales',
+            default => null,
+        };
+        if ($source === 'manual') {
+            $base->where('cash_tujuan', 0);
+        } elseif ($table) {
+            $base->whereIn('cash_id', DB::table($table)->select('cash_id')->where('cash_id', '>', 0));
+        }
 
         $recordsTotal = Cash::where('status', '>=', 1)->where('status', '<', 3)->count();
         $filtered = clone $base;
@@ -50,10 +69,12 @@ class CashBesarDataTable
             ->orderBy('status', 'asc')
             ->orderBy('cash_date', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('cash_id')
             ->skip($dt['start'])
             ->take($dt['length'])
             ->get();
 
+        CashBesarSaldo::attachToPage($rows);
         Cash::enrichCashRows($rows);
         self::attachReturnDocs($rows);
 
@@ -169,12 +190,7 @@ class CashBesarDataTable
                 COALESCE(SUM(CASE WHEN cash_type = 1 THEN cash_nominal ELSE 0 END), 0) as debits,
                 COALESCE(SUM(CASE WHEN cash_type = 2 THEN cash_nominal ELSE 0 END), 0) as credits1,
                 COALESCE(SUM(CASE WHEN cash_type = 3 THEN cash_nominal ELSE 0 END), 0) as credits2,
-                COALESCE(SUM(CASE
-                    WHEN cash_type = 1 THEN cash_nominal
-                    WHEN cash_type = 2 THEN -cash_nominal
-                    WHEN cash_type = 3 AND cash_tujuan != 4 THEN -cash_nominal
-                    ELSE 0
-                END), 0) as sisa,
+                COALESCE(SUM('.CashBesarSaldo::DELTA_SQL.'), 0) as sisa,
                 COALESCE(SUM(CASE WHEN cash_type = 3 AND cash_tujuan = 4 THEN cash_nominal ELSE 0 END), 0) as setor
             ')
             ->first();

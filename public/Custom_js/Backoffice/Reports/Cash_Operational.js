@@ -1909,7 +1909,7 @@
 
         if($('#staff_id_gudang').val()==null||$('#staff_id_gudang').val()=="null"||$('#staff_id_gudang').val()==""){
             valid=-1;
-            $('#row-cash .select2-selection--single').addClass('is-invalids');
+            $('#staff_id_gudang').next('.select2-container').find('.select2-selection--single').addClass('is-invalids');
         }
 
         if(valid==-1){
@@ -2143,7 +2143,7 @@
 
         if($('#customer_id_armada').val()==null||$('#customer_id_armada').val()=="null"||$('#customer_id_armada').val()==""){
             valid=-1;
-            $('#row-cash .select2-selection--single').addClass('is-invalids');
+            $('#customer_id_armada').next('.select2-container').find('.select2-selection--single').addClass('is-invalids');
         }
 
         if (jenis_input == "manajemen_saldo" && ($('#bank_account_armada').val()==null||$('#bank_account_armada').val()=="null"||$('#bank_account_armada').val()=="")){
@@ -2244,7 +2244,7 @@
 
         if($('#cc_id_sales').val()==null||$('#cc_id_sales').val()=="null"||$('#cc_id_sales').val()==""){
             valid=-1;
-            $('#row-product .select2-selection--single').addClass('is-invalids');
+            $('#cc_id_sales').next('.select2-container').find('.select2-selection--single').addClass('is-invalids');
         }
 
         if(valid==-1){
@@ -2389,7 +2389,7 @@
 
         if($('#staff_id_sales').val()==null||$('#staff_id_sales').val()=="null"||$('#staff_id_sales').val()==""){
             valid=-1;
-            $('#row-cash .select2-selection--single').addClass('is-invalids');
+            $('#staff_id_sales').next('.select2-container').find('.select2-selection--single').addClass('is-invalids');
         }
 
         if(($('#bank_account').val()==null||$('#bank_account').val()=="null"||$('#bank_account').val()=="") && jenis_input == "saldo" && $('#aksi_sales').val() == 2){
@@ -2446,12 +2446,6 @@
         //         return false;
         //     }
         // }
-
-        if ($('#jenis_input_sales').val() == "saldo" && String($('#aksi_sales').val()) == "3" && returnDocPayload('#return_docs_sales', 'penagihan_id').length === 0) {
-            notifikasi('error', "Gagal Insert", 'Pilih minimal 1 No. Penagihan');
-            ResetLoadingButton('.btn-save-sales', mode == 1?"Tambah Aktivitas" : "Update Aktivitas");
-            return false;
-        }
 
         param = {
             staff_id:$('#staff_id_sales').val(),

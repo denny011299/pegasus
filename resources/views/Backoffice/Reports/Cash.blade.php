@@ -136,6 +136,10 @@
             border-color: #2563eb !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
         }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #94a3b8 !important;
+            font-weight: 400 !important;
+        }
         .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__rendered {
             line-height: 38px !important;
             padding-left: 12px !important;
@@ -179,6 +183,29 @@
             margin-top: 5px !important;
             background: #ffffff !important;
             overflow: hidden !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown {
+            padding: 2px 2px 6px !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown .select2-search__field {
+            height: 34px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            padding: 4px 11px !important;
+            font-size: 12.5px !important;
+            color: #1e293b !important;
+            background: #f8fafc !important;
+            outline: none !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown .select2-search__field:focus {
+            background: #ffffff !important;
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__options {
+            max-height: 230px !important;
+            padding: 0 !important;
         }
         .select2-dropdown.cash-status-dd .select2-results__option {
             padding: 8px 11px !important;
@@ -225,6 +252,71 @@
         .cash-st-dot--all  { background: #94a3b8; }
         .cash-st-dot--wait { background: #f59e0b; }
         .cash-st-dot--done { background: #10b981; }
+        .cash-opt-ic {
+            font-size: 13.5px;
+            flex-shrink: 0;
+            color: #64748b;
+        }
+        .cash-opt-ic--manual { color: #2563eb; }
+        .cash-opt-ic--admin  { color: #0284c7; }
+        .cash-opt-ic--gudang { color: #6366f1; }
+        .cash-opt-ic--armada { color: #059669; }
+        .cash-opt-ic--sales  { color: #d97706; }
+        .cash-person-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .cash-person-wrap .select2-container,
+        .cash-person-wrap .select2-container--open {
+            position: relative;
+            z-index: 1 !important;
+        }
+        .cash-person-ic {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 13.5px;
+            pointer-events: none;
+            z-index: 10 !important;
+            transition: color 0.16s ease;
+        }
+        .cash-person-wrap:focus-within .cash-person-ic {
+            color: #2563eb;
+        }
+        .cash-person-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-left: 33px !important;
+            padding-right: 46px !important;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #94a3b8 !important;
+            font-weight: 400 !important;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute !important;
+            right: 26px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            float: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            line-height: 1 !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #94a3b8 !important;
+            font-size: 14px !important;
+            background: transparent !important;
+            transition: background-color 0.14s ease, color 0.14s ease !important;
+        }
+        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+            background-color: #fee2e2 !important;
+            color: #dc2626 !important;
+        }
 
         /* ═══ Unified Table Shell + Toolbar (Selaras Kas Operasional) ═══ */
         .cash-table-shell {
@@ -400,7 +492,7 @@
             border-bottom: 1px solid #f1f5f9 !important;
         }
         #tableCash.table > tbody > tr.cash-child-row > td,
-        #tableCash.table > tbody > tr > td[colspan="11"]:not(.dataTables_empty) {
+        #tableCash.table > tbody > tr > td[colspan="13"]:not(.dataTables_empty) {
             padding: 0 !important;
             background: #f8fafc !important;
             border-bottom: 1px solid #e2e8f0 !important;
@@ -631,20 +723,46 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
-                        <div class="col-12 col-sm-6">
+                        <div class="col-12 col-sm-6 col-xl-3">
                             <label class="form-label" for="filter_date_range">Rentang Tanggal</label>
                             <div class="cash-date-wrap">
                                 <i class="fe fe-calendar cash-date-icon" aria-hidden="true"></i>
                                 <input type="text" id="filter_date_range" class="form-control" placeholder="Pilih rentang tanggal" autocomplete="off" readonly>
                             </div>
                         </div>
-                        <div class="col-12 col-sm-6">
+                        <div class="col-12 col-sm-6 col-xl-3">
                             <label class="form-label" for="filter_status">Status</label>
                             <select class="form-select" id="filter_status">
                                 <option value="">Semua Status</option>
                                 <option value="1">Menunggu Konfirmasi</option>
                                 <option value="2">Diterima</option>
                             </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label" for="filter_cash_creator">Dibuat Oleh</label>
+                            <div class="cash-person-wrap">
+                                <i class="fe fe-user cash-person-ic" aria-hidden="true"></i>
+                                <select class="form-select" id="filter_cash_creator">
+                                    <option value=""></option>
+                                    @foreach ($cashCreators as $id => $name)
+                                        <option value="{{ $id }}">{{ $name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label" for="filter_cash_source">Sumber Kas</label>
+                            <div class="cash-person-wrap">
+                                <i class="fe fe-layers cash-person-ic" aria-hidden="true"></i>
+                                <select class="form-select" id="filter_cash_source">
+                                    <option value=""></option>
+                                    <option value="manual">Kas Besar (Manual)</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="gudang">Gudang</option>
+                                    <option value="armada">Armada</option>
+                                    <option value="sales">Sales</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -668,12 +786,13 @@
                                 </div>
                                 <div class="table-responsive position-relative dt-pending" id="tableCash-wrap">
                                 <div class="dt-skeleton" aria-hidden="true">
-                                    <div class="dt-skeleton-head" style="grid-template-columns: 3% 8% 11% 14% 12% 10% 10% 10% 7% 7% 7% 5%;">
+                                    <div class="dt-skeleton-head" style="grid-template-columns: 3% 8% 11% 12% 10% 9% 9% 9% 9% 7% 7% 7% 5%;">
                                         <span style="width:30%"></span>
                                         <span style="width:60%"></span>
                                         <span style="width:50%"></span>
                                         <span style="width:70%"></span>
                                         <span style="width:70%"></span>
+                                        <span style="width:50%"></span>
                                         <span style="width:50%"></span>
                                         <span style="width:50%"></span>
                                         <span style="width:50%"></span>
@@ -684,12 +803,13 @@
                                     </div>
                                     <div class="dt-skeleton-body">
                                         @for ($i = 0; $i < 6; $i++)
-                                            <div class="dt-skeleton-row" style="grid-template-columns: 3% 8% 11% 14% 12% 10% 10% 10% 7% 7% 7% 5%;">
+                                            <div class="dt-skeleton-row" style="grid-template-columns: 3% 8% 11% 12% 10% 9% 9% 9% 9% 7% 7% 7% 5%;">
                                                 <span class="skel-text" style="width:30%"></span>
                                                 <span class="skel-text" style="width:70%"></span>
                                                 <span class="skel-badge" style="width:70%;justify-self:center"></span>
                                                 <span class="skel-text" style="width:85%"></span>
                                                 <span class="skel-text" style="width:80%"></span>
+                                                <span class="skel-text" style="width:70%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:70%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:70%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:70%;justify-self:end"></span>
@@ -712,6 +832,7 @@
                                             <th style="width: 10%" class="text-end">Masuk</th>
                                             <th style="width: 12%" class="text-end">Keluar</th>
                                             <th style="width: 12%" class="text-end">Keluar 1</th>
+                                            <th style="width: 11%" class="text-end">Sisa</th>
                                             <th>Dibuat Oleh</th>
                                             <th>Diapprove/Ditolak Oleh</th>
                                             <th>Diperbarui Pada</th>
@@ -727,12 +848,14 @@
                                             <td class="debits text-success"></td>
                                             <td class="credits1 text-danger"></td>
                                             <td class="credits2 text-danger"></td>
+                                            <td></td>
                                             <td colspan="3"></td>
                                             <td class="cash-foot-sticky"></td>
                                         </tr>
                                         <tr>
                                             <td colspan="7" class="fw-bold text-end">Sisa Kas : </td>
                                             <td class="fw-bold text-end sisa">Rp 0</td>
+                                            <td></td>
                                             <td class="fw-bold text-end">Total Setoran : </td>
                                             <td class="fw-bold text-end setor pe-4">Rp 0</td>
                                             <td></td>

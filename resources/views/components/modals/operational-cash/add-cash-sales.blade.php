@@ -57,7 +57,7 @@
                   </div>
                   <div class="col-12 pengembalian_docs" style="display:none">
                     <div class="input-block mb-0" id="row-penagihan-pengembalian">
-                      <label>No. Penagihan<span class="text-danger">*</span></label>
+                      <label>No. Penagihan</label>
                       <select class="form-select" id="return_docs_sales" multiple></select>
                     </div>
                   </div>

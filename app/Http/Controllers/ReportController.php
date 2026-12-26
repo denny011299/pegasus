@@ -585,7 +585,10 @@ class ReportController extends Controller
 
     // Report Cash
     public function Cash(){
-        return view('Backoffice.Reports.Cash');
+        $cashCreators = Staff::whereIn('staff_id', Cash::select('created_by')->whereIn('status', [1, 2]))
+            ->orderBy('staff_name')->pluck('staff_name', 'staff_id');
+
+        return view('Backoffice.Reports.Cash', compact('cashCreators'));
     }
 
     function getCash(Request $req){
@@ -631,52 +634,71 @@ class ReportController extends Controller
         return 'Pengajuan sudah diterima/ditolak oleh ' . $staffName;
     }
 
+    /** Lock the operational entry before its linked cash row for both ACC and Tolak. */
+    private function decideCash(Request $request, string $model, bool $accept)
+    {
+        return DB::transaction(function () use ($request, $model, $accept) {
+            $key = (new $model())->getKeyName();
+            $byCash = $model !== Cash::class && $request->input($key) === null;
+            $field = $byCash ? 'cash_id' : $key;
+            $id = filter_var($request->input($field), FILTER_VALIDATE_INT);
+            $entry = $id > 0 ? $model::where($field, $id)->lockForUpdate()->first() : null;
+            $cash = $byCash && $entry ? Cash::lockForUpdate()->find($id) : null;
+            if (! $entry || (int) $entry->status !== 1 || ($byCash && (int) $cash?->status !== 1)) {
+                return response()->json([
+                    'status' => -2,
+                    'header' => $accept ? 'Gagal ACC' : 'Gagal Tolak',
+                    'message' => $this->pengajuanFailureMessage(
+                        $entry && (int) $entry->status === 1 ? $cash : $entry
+                    ),
+                ]);
+            }
+
+            if (! $accept && ($entry instanceof CashArmada || $entry instanceof CashSales)
+                && ! empty($entry->ref_payment_id)) {
+                return response()->json($this->apiDeclineBlocked());
+            }
+
+            if ($accept && $entry instanceof CashArmada) {
+                $customer = Customer::lockForUpdate()->findOrFail($entry->customer_id);
+                if ($entry->cr_type == 1) {
+                    $customer->customer_saldo += $entry->cr_nominal;
+                } elseif ($entry->cr_type >= 2) {
+                    $customer->customer_saldo -= $entry->cr_nominal;
+                }
+                throw_unless($customer->save(), \RuntimeException::class, 'Gagal menyimpan perubahan kas.');
+            }
+            if ($accept && $entry instanceof CashSales) {
+                $sales = Staff::lockForUpdate()->findOrFail($entry->staff_id);
+                $credit = ($entry->cs_type == 1 && $entry->cs_aksi == 1)
+                    || ($entry->cs_type == 2 && $entry->cs_transaction == 1);
+                $sales->staff_saldo += $credit ? $entry->cs_nominal : -$entry->cs_nominal;
+                throw_unless($sales->save(), \RuntimeException::class, 'Gagal menyimpan perubahan kas.');
+            }
+
+            $status = $accept ? 2 : 3;
+            $actor = session('user')->staff_id ?? null;
+            if ($cash) {
+                $cash->status = $status;
+                $cash->acc_by = $actor;
+                throw_unless($cash->save(), \RuntimeException::class, 'Gagal menyimpan perubahan kas.');
+            }
+            $entry->status = $status;
+            $entry->acc_by = $actor;
+            throw_unless($entry->save(), \RuntimeException::class, 'Gagal menyimpan perubahan kas.');
+
+            return $entry instanceof CashSales || $entry instanceof Cash ? 1 : null;
+        });
+    }
+
     function acceptCashBesar(Request $req)
     {
-        $data = $req->all();
-        $cash = Cash::find($data['cash_id'] ?? null);
-        if (! $cash || (int) $cash->status !== 1) {
-            return response()->json([
-                'status' => -2,
-                'header' => 'Gagal ACC',
-                'message' => $this->pengajuanFailureMessage($cash),
-            ]);
-        }
-
-        // GitHub #130: was `Session::get('user')` — this file never `use`s the Session facade
-        // (everywhere else uses the session() helper, see below), so this crashed 500 with
-        // "Class App\Http\Controllers\Session not found" on every successful ACC/Tolak via the
-        // Kas Besar page, not just the deleted-record case above.
-        $uid = session('user')->staff_id ?? null;
-        $cash->status = 2;
-        $cash->acc_by = $uid;
-        $cash->save();
-
-        return 1;
+        return $this->decideCash($req, Cash::class, true);
     }
 
     function declineCashBesar(Request $req)
     {
-        $data = $req->all();
-        $cash = Cash::find($data['cash_id'] ?? null);
-        if (! $cash || (int) $cash->status !== 1) {
-            return response()->json([
-                'status' => -2,
-                'header' => 'Gagal Tolak',
-                'message' => $this->pengajuanFailureMessage($cash),
-            ]);
-        }
-
-        // GitHub #130: was `Session::get('user')` — this file never `use`s the Session facade
-        // (everywhere else uses the session() helper, see below), so this crashed 500 with
-        // "Class App\Http\Controllers\Session not found" on every successful ACC/Tolak via the
-        // Kas Besar page, not just the deleted-record case above.
-        $uid = session('user')->staff_id ?? null;
-        $cash->status = 3;
-        $cash->acc_by = $uid;
-        $cash->save();
-
-        return 1;
+        return $this->decideCash($req, Cash::class, false);
     }
 
     function insertCash(Request $req){
@@ -1263,44 +1285,12 @@ class ReportController extends Controller
 
     function acceptCashAdmin(Request $req)
     {
-        $data = $req->all();
-        if (isset($data['ca_id'])) {
-            $q = CashAdmin::find($data['ca_id']);
-        } else {
-            $q = CashAdmin::where('cash_id', $data['cash_id'])->first();
-        }
-        // GitHub #130 (item 33): kalau pengajuan/pengembaliannya sudah dihapus (mis. staff
-        // yang mengajukan menghapusnya sendiri sebelum sempat di-ACC), $q null dan
-        // `$q->status` dulu crash 500 — muncul di UI sebagai error generik tanpa
-        // penjelasan. Sekarang ditangani + pesannya membedakan "sudah dihapus" dari "sudah
-        // diterima/ditolak orang lain" (lihat pengajuanFailureMessage()).
-        if (!$q || $q->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($q)
-            ]);
-        }
-        return (new CashAdmin())->acceptCashAdmin($data);
+        return $this->decideCash($req, CashAdmin::class, true);
     }
 
     function declineCashAdmin(Request $req)
     {
-        $data = $req->all();
-        if (isset($data['ca_id'])) {
-            $q = CashAdmin::find($data['ca_id']);
-        } else {
-            $q = CashAdmin::where('cash_id', $data['cash_id'])->first();
-        }
-        // GitHub #130 (item 33): lihat catatan yang sama di acceptCashAdmin() di atas.
-        if (!$q || $q->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($q)
-            ]);
-        }
-        return (new CashAdmin())->declineCashAdmin($data);
+        return $this->decideCash($req, CashAdmin::class, false);
     }
 
     function getCashGudang(Request $req)
@@ -1651,7 +1641,9 @@ class ReportController extends Controller
                 $cg = CashGudang::where('cash_id', $data['cash_id'])->lockForUpdate()->first();
             }
 
-            if (!$cg || $cg->status != 1) {
+            $linkedCash = ! isset($data['cg_id']) && $cg
+                ? Cash::lockForUpdate()->find($data['cash_id']) : null;
+            if (!$cg || $cg->status != 1 || (! isset($data['cg_id']) && (int) $linkedCash?->status !== 1)) {
                 DB::rollBack();
                 return response()->json([
                     "status" => -2,
@@ -1687,7 +1679,7 @@ class ReportController extends Controller
                 }
 
                 foreach ($cgd as $value) {
-                    $customer = Customer::find($value['customer_id']);
+                    $customer = Customer::lockForUpdate()->findOrFail($value['customer_id']);
                     $customer->customer_saldo += $value['cgd_nominal'];
                     $customer->save();
                 }
@@ -1704,23 +1696,7 @@ class ReportController extends Controller
 
     function declineCashGudang(Request $req)
     {
-        $data = $req->all();
-        if (isset($data['cg_id'])){
-            $cg = CashGudang::find($data['cg_id']);
-        } else {
-            $cg = CashGudang::where('cash_id', $data["cash_id"])->first();
-        }
-        // GitHub #130 (item 34): sama seperti acceptCashAdmin/declineCashAdmin — $cg bisa
-        // null kalau pengajuannya sudah dihapus, jangan crash 500; pesannya juga sekarang
-        // membedakan "sudah dihapus" dari "sudah diterima/ditolak orang lain".
-        if (!$cg || $cg->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($cg)
-            ]);
-        }
-        return (new CashGudang())->declineCashGudang($data);
+        return $this->decideCash($req, CashGudang::class, false);
     }
 
     function getCashArmada(Request $req)
@@ -2032,62 +2008,12 @@ class ReportController extends Controller
 
     function acceptCashArmada(Request $req)
     {
-        $data = $req->all();
-
-        if (isset($data['cr_id'])){
-            $cr = CashArmada::find($data['cr_id']);
-        } else {
-            $cr = CashArmada::where('cash_id', $data["cash_id"])->first();
-        }
-        // Pengecekan ACC — GitHub #130: sama seperti Kas Admin/Gudang, $cr bisa null kalau
-        // pengajuannya sudah dihapus; pesannya membedakan "sudah dihapus" dari "sudah
-        // diterima/ditolak orang lain".
-        if (!$cr || $cr->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($cr)
-            ]);
-        }
-
-        $customer = Customer::find($cr['customer_id']);
-        if ($cr->cr_type == 1){
-            $customer->customer_saldo += $cr['cr_nominal'];
-        } else if ($cr->cr_type >= 2) {
-            $customer->customer_saldo -= $cr['cr_nominal'];
-        }
-        // if ($customer->customer_saldo < 0){
-        //     return response()->json([
-        //         "status" => 0,
-        //         "header" => "Gagal Konfirmasi",
-        //         "message" => "Saldo armada " . $customer->customer_notes . " tidak mencukupi"
-        //     ]);
-        // }
-        $customer->save();
-        return (new CashArmada())->acceptCashArmada($data);
+        return $this->decideCash($req, CashArmada::class, true);
     }
 
     function declineCashArmada(Request $req)
     {
-        $data = $req->all();
-        if (isset($data['cr_id'])){
-            $cr = CashArmada::find($data['cr_id']);
-        } else {
-            $cr = CashArmada::where('cash_id', $data["cash_id"])->first();
-        }
-        // Pengecekan Acc — GitHub #130: lihat catatan yang sama di acceptCashArmada() di atas.
-        if (!$cr || $cr->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($cr)
-            ]);
-        }
-        if (! empty($cr->ref_payment_id)) {
-            return response()->json($this->apiDeclineBlocked());
-        }
-
-        return (new CashArmada())->declineCashArmada($data);
+        return $this->decideCash($req, CashArmada::class, false);
     }
 
     /** Pembayaran dari External API hanya boleh dibatalkan lewat PMO (PUT /payments/cash/{ref}/cancel). */
@@ -2372,69 +2298,12 @@ class ReportController extends Controller
 
     function acceptCashSales(Request $req)
     {
-        $data = $req->all();
-
-        if (isset($data['cs_id'])){
-            $cs = CashSales::find($data['cs_id']);
-        } else {
-            $cs = CashSales::where('cash_id', $data["cash_id"])->first();
-        }
-        // Pengecekan acc — GitHub #130: sama seperti Kas Admin/Gudang/Armada, $cs bisa null
-        // kalau pengajuannya sudah dihapus; pesannya membedakan "sudah dihapus" dari "sudah
-        // diterima/ditolak orang lain".
-        if (!$cs || $cs->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($cs)
-            ]);
-        }
-
-        $sales = Staff::find($cs['staff_id']);
-        if ($cs->cs_type == 1 && $cs->cs_aksi == 1){
-            $sales->staff_saldo += $cs['cs_nominal'];
-        } else if ($cs->cs_type == 2 && $cs->cs_transaction == 1) {
-            $sales->staff_saldo += $cs['cs_nominal'];
-        }else {
-            $sales->staff_saldo -= $cs['cs_nominal'];
-        }
-        // if ($sales->staff_saldo < 0){
-        //     return response()->json([
-        //         "status" => 0,
-        //         "header" => "Gagal Konfirmasi",
-        //         "message" => "Saldo sales " . $sales->staff_name . " tidak mencukupi"
-        //     ]);
-        // }
-        $sales->save();
-        (new CashSales())->acceptCashSales($data);
-
-        return 1;
+        return $this->decideCash($req, CashSales::class, true);
     }
 
     function declineCashSales(Request $req)
     {
-        $data = $req->all();
-        if (isset($data['cs_id'])){
-            $cs = CashSales::find($data['cs_id']);
-        } else {
-            $cs = CashSales::where('cash_id', $data["cash_id"])->first();
-        }
-        // Pengecekan acc — GitHub #130: lihat catatan yang sama di acceptCashSales() di atas.
-        if (!$cs || $cs->status != 1) {
-            return response()->json([
-                "status" => -2,
-                "header" => "Gagal ACC",
-                "message" => $this->pengajuanFailureMessage($cs)
-            ]);
-        }
-
-        if (! empty($cs->ref_payment_id)) {
-            return response()->json($this->apiDeclineBlocked());
-        }
-
-        (new CashSales())->declineCashSales($data);
-
-        return 1;
+        return $this->decideCash($req, CashSales::class, false);
     }
     
     function reportBahanBaku(){

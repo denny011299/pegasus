@@ -56,6 +56,7 @@
             '122px',
             '122px',
             '122px',
+            '110px',
             '44px',
             'auto',
             aksiW + 'px',
@@ -88,6 +89,7 @@
             '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
+            '<td></td>' +
             '<td class="cash-ch-act">' + (actionHtml || '') + '</td>' +
             '<td></td>' +
             '<td class="cash-ch-sticky-pad"></td>' +
@@ -109,6 +111,7 @@
             '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
+            '<td></td>' +
             '<td></td>' +
             '<td></td>' +
             '<td class="cash-ch-sticky-pad"></td>' +
@@ -190,6 +193,8 @@
         return {
             dates: dates,
             status: $('#filter_status').val() || '',
+            created_by: $('#filter_cash_creator').val() || '',
+            cash_source: $('#filter_cash_source').val() || '',
         };
     }
 
@@ -320,6 +325,18 @@
                 { data: "debit_text", className: "text-end", width: "10%"},
                 { data: "credit_text1", className: "text-end", width: "12%"},
                 { data: "credit_text2", className: "text-end", width: "12%"},
+                {
+                    data: "cash_saldo",
+                    className: "text-end",
+                    width: "11%",
+                    defaultContent: "",
+                    render: function (saldo, _type, row) {
+                        if (parseInt(row.status, 10) !== 2 || saldo === null || saldo === undefined || saldo === "") {
+                            return "";
+                        }
+                        return "Rp " + formatRupiahMinus(saldo);
+                    },
+                },
                 { data: "created_by_name", defaultContent: "-" , render: function(data) { return typeof renderCreatedByName === "function" ? renderCreatedByName(data) : data; } },
                 { data: "acc_by_name", defaultContent: "-" },
                 { data: "updated_at_text", defaultContent: "-" },
@@ -1064,15 +1081,34 @@
     $(function () {
         initCashDateRangePicker();
         initCashStatusFilter();
+        if (typeof $.fn.select2 === 'function') {
+            $('#filter_cash_creator').select2({
+                width: '100%',
+                placeholder: 'Pilih Pembuat',
+                allowClear: true,
+                dropdownCssClass: 'cash-status-dd',
+            });
+            $('#filter_cash_source').select2({
+                width: '100%',
+                placeholder: 'Pilih Sumber',
+                allowClear: true,
+                minimumResultsForSearch: Infinity,
+                dropdownCssClass: 'cash-status-dd',
+            });
+            $(document).on('select2:open', '#filter_cash_creator', function () {
+                $('.select2-container--open .select2-search__field').attr('placeholder', 'Cari pembuat...');
+            });
+        }
     });
 
-    $(document).on('change', '#filter_status', function () {
+    $(document).on('change', '#filter_status, #filter_cash_creator, #filter_cash_source', function () {
         refreshCash();
     });
     $(document).on('click', '.btn-clear', function(){
         dates = null;
         $('#filter_date_range').val('');
         $('#filter_status').val('').trigger('change.select2');
+        $('#filter_cash_creator, #filter_cash_source').val(null).trigger('change.select2');
         refreshCash();
     })
 

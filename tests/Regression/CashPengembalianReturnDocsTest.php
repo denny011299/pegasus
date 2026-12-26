@@ -2,6 +2,7 @@
 
 namespace Tests\Regression;
 
+use App\Models\Cash;
 use App\Models\CashArmada;
 use App\Models\CashPengembalianRef;
 use App\Models\CashSales;
@@ -73,11 +74,12 @@ class CashPengembalianReturnDocsTest extends TestCase
         $this->assertSame([], CashPengembalianRef::usedMap('armada'));
     }
 
-    public function test_sales_pengembalian_requires_penagihan(): void
+    public function test_sales_pengembalian_penagihan_is_optional(): void
     {
         $this->actingAsSuperAdminStaff();
         $this->fakePmoReturnDocs();
         $staff = Staff::where('status', 1)->firstOrFail();
+        $notes = 'Tanpa penagihan '.uniqid();
 
         $this->post('/insertCashSales', [
             'staff_id' => $staff->staff_id,
@@ -85,9 +87,44 @@ class CashPengembalianReturnDocsTest extends TestCase
             'oc_transaksi' => 'saldo',
             'photo' => '',
             'cs_aksi' => '3',
-            'cs_notes' => 'Tanpa penagihan',
+            'cs_notes' => $notes,
             'cs_nominal' => 10000,
-        ])->assertJson(['status' => -1]);
+        ])->assertStatus(200);
+
+        $cs = CashSales::orderByDesc('cs_id')->firstOrFail();
+        $this->assertSame(3, (int) $cs->cs_aksi);
+        $this->assertDatabaseMissing('cash_pengembalian_refs', [
+            'owner_type' => 'sales',
+            'owner_id' => $cs->cs_id,
+        ]);
+
+        $cashList = $this->getJson('/getCash?'.http_build_query([
+            'draw' => 1,
+            'start' => 0,
+            'length' => 10,
+            'search' => ['value' => $notes],
+        ]));
+        $cashList->assertOk();
+        $cashRow = collect($cashList->json('data'))->firstWhere('cash_id', (int) $cs->cash_id);
+        $this->assertNotNull($cashRow);
+        $this->assertSame([], $cashRow['return_docs'] ?? null);
+
+        // Kas Besar ACC sales mengirim cash_id, sama seperti tombol Terima di /cash.
+        $this->post('/acceptCashSales', ['cash_id' => $cs->cash_id])->assertStatus(200);
+        $this->assertSame(2, (int) CashSales::find($cs->cs_id)->status);
+        $this->assertSame(2, (int) Cash::find($cs->cash_id)->status);
+
+        $cashList = $this->getJson('/getCash?'.http_build_query([
+            'draw' => 1,
+            'start' => 0,
+            'length' => 10,
+            'search' => ['value' => $notes],
+        ]));
+        $cashList->assertOk();
+        $cashRow = collect($cashList->json('data'))->firstWhere('cash_id', (int) $cs->cash_id);
+        $this->assertNotNull($cashRow);
+        $this->assertSame([], $cashRow['return_docs'] ?? null);
+        $this->assertNotNull($cashRow['cash_saldo'] ?? null);
 
         $this->post('/insertCashSales', [
             'staff_id' => $staff->staff_id,
@@ -101,7 +138,6 @@ class CashPengembalianReturnDocsTest extends TestCase
         ])->assertStatus(200);
 
         $cs = CashSales::orderByDesc('cs_id')->firstOrFail();
-        $this->assertSame(3, (int) $cs->cs_aksi);
         $this->assertTrue(empty($cs->ref_payment_id));
         $this->assertDatabaseHas('cash_pengembalian_refs', [
             'owner_type' => 'sales',

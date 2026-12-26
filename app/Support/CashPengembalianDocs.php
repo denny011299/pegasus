@@ -103,8 +103,11 @@ class CashPengembalianDocs
      */
     private static function reject(array $docs, string $ownerType, string $filter, ?int $exceptId, string $emptyMsg, string $filterMsg): ?array
     {
+        // Penagihan sales opsional. Pengiriman armada tetap wajib.
         if ($docs === []) {
-            return ['status' => -1, 'header' => 'Gagal Insert', 'message' => $emptyMsg];
+            return $ownerType === 'sales'
+                ? null
+                : ['status' => -1, 'header' => 'Gagal Insert', 'message' => $emptyMsg];
         }
         if ($filter === '') {
             return ['status' => -1, 'header' => 'Gagal Insert', 'message' => $filterMsg];
@@ -146,6 +149,10 @@ class CashPengembalianDocs
      */
     public static function withIds(array $docs, string $ownerType, string $filter): array
     {
+        if ($docs === []) {
+            return [];
+        }
+
         try {
             $rows = $ownerType === 'sales' ? self::salesRows($filter) : self::armadaRows($filter);
         } catch (PmoException) {
