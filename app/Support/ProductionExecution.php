@@ -60,10 +60,18 @@ class ProductionExecution
         return $wh;
     }
 
-    public static function workOrder(int $id, bool $lock = false): ProductionWorkOrder
+    public static function workOrder(int $id, bool $lock = false, bool $withLabels = false): ProductionWorkOrder
     {
         $wh = self::warehouse();
         $query = ProductionWorkOrder::where('production_work_order_id', $id)->where('warehouse_id', $wh)->where('status', 1);
+        if ($withLabels) {
+            $query->addSelect([
+                'pic_label' => Staff::select('staff_name')
+                    ->whereColumn('staff_id', 'production_work_orders.pic_staff_id')->limit(1),
+                'planning_label' => ProductionPlanning::select('pp_number')
+                    ->whereColumn('production_planning_id', 'production_work_orders.production_planning_id')->limit(1),
+            ]);
+        }
         if ($lock) $query->lockForUpdate();
         $wo = $query->first();
         if (! $wo) throw new RuntimeException('Work Order tidak ditemukan di gudang aktif.');
@@ -681,6 +689,10 @@ class ProductionExecution
             }
         }
 
+        if ($balance === []) {
+            return [];
+        }
+
         // Saran dipakai & kembalikan: hasil FG aktual × resep BOM (satuan bahan = satuan di BOM).
         $used = self::materialUsageFromOutput($woId);
         $out = [];
@@ -912,21 +924,31 @@ class ProductionExecution
      */
     public static function materialRecipe(int $woId): array
     {
-        $wo = self::workOrder($woId);
+        $wo = self::workOrder($woId, withLabels: true);
         $whId = (int) $wo->warehouse_id;
-        $planItems = ProductionPlanningItem::where('production_work_order_id', $woId)->where('status', 1)->get();
+        $planItems = ProductionPlanningItem::where('production_work_order_id', $woId)->where('status', 1)
+            ->get(['product_variant_id', 'product_name', 'qty', 'unit_id']);
         $needs = [];
         $missingBom = [];
 
         // Batch BOM + detail — 2 query, bukan 2× per item WO.
         $pvIds = $planItems->pluck('product_variant_id')->map(fn ($v) => (int) $v)->unique()->filter()->values()->all();
         $bomsByPv = $pvIds
-            ? Bom::where('status', 1)->whereIn('product_id', $pvIds)->get()->keyBy(fn ($b) => (int) $b->product_id)
+            ? Bom::where('status', 1)->whereIn('product_id', $pvIds)->get(['bom_id', 'product_id', 'unit_id', 'bom_qty'])->keyBy(fn ($b) => (int) $b->product_id)
             : collect();
         $bomIds = $bomsByPv->pluck('bom_id')->map(fn ($v) => (int) $v)->unique()->filter()->values()->all();
         $detailsByBom = $bomIds
-            ? BomDetail::whereIn('bom_id', $bomIds)->where('status', 1)->get()->groupBy('bom_id')
+            ? BomDetail::whereIn('bom_id', $bomIds)->where('status', 1)->get(['bom_id', 'supplies_id', 'unit_id', 'bom_detail_qty'])->groupBy('bom_id')
             : collect();
+
+        $conversionIds = [];
+        foreach ($planItems as $item) {
+            $bom = $bomsByPv->get((int) $item->product_variant_id);
+            if ($bom && (int) $item->unit_id !== (int) $bom->unit_id) {
+                $conversionIds[] = (int) $item->product_variant_id;
+            }
+        }
+        ProductUnitStock::preloadRelations($conversionIds);
 
         foreach ($planItems as $item) {
             $pvId = (int) $item->product_variant_id;
@@ -1051,7 +1073,7 @@ class ProductionExecution
             ? Supplies::whereIn('supplies_id', $supplyIds)->get()->keyBy('supplies_id')
             : collect();
         $unitsById = $unitIds
-            ? Unit::whereIn('unit_id', $unitIds)->get()->keyBy('unit_id')
+            ? Unit::whereIn('unit_id', $unitIds)->get(['unit_id', 'unit_name', 'unit_short_name'])->keyBy('unit_id')
             : collect();
 
         // Satu agregat stok bahan non-trading (bukan SUM per baris).
@@ -1065,6 +1087,7 @@ class ProductionExecution
             $stockRows = SuppliesStock::withoutGlobalScope('active_warehouse')
                 ->where('warehouse_id', $whId)
                 ->whereIn('supplies_id', $nonTradingIds)
+                ->whereIn('unit_id', $unitIds)
                 ->where('status', 1)
                 ->selectRaw('supplies_id, unit_id, SUM(ss_stock) as qty')
                 ->groupBy('supplies_id', 'unit_id')
@@ -1113,8 +1136,8 @@ class ProductionExecution
 
         return [
             'wo' => $wo->only(['production_work_order_id', 'wo_number', 'production_line']),
-            'pic' => Staff::where('staff_id', $wo->pic_staff_id)->value('staff_name'),
-            'pp' => ProductionPlanning::where('production_planning_id', $wo->production_planning_id)->value('pp_number'),
+            'pic' => $wo->pic_label,
+            'pp' => $wo->planning_label,
             'can_materials' => $canIssue && ! $wo->closed_at && $wo->execution_status === 'inprod',
             'items' => $out,
             'history' => $history,

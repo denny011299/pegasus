@@ -137,7 +137,46 @@ class ProductionExecutionController extends Controller
     public function detail(int $id)
     {
         try {
-            $wo = ProductionExecution::workOrder($id);
+            $wo = ProductionExecution::workOrder($id, withLabels: true);
+            $user = Session::get('user');
+            $picName = $wo->pic_label;
+            $ppNumber = $wo->planning_label;
+            unset($wo->pic_label, $wo->planning_label);
+            $isPicOrElevated = ((int) $wo->pic_staff_id === (int) $user->staff_id)
+                || in_array((int) $user->role_id, [-1, 4], true);
+            $view = request()->query('view');
+            $meta = ['wo' => $wo, 'pic' => $picName, 'pp' => $ppNumber];
+            if ($view === 'return') {
+                return response()->json($meta + [
+                    'can_return_materials' => $isPicOrElevated && ! $wo->closed_at && (bool) $wo->production_completed_at,
+                    'material_balance' => ProductionExecution::materialBalance($id),
+                ]);
+            }
+
+            $documents = ProductionExecutionDocument::where('production_work_order_id', $id);
+            if ($view === 'execution') {
+                $documents->where('type', 'warehouse');
+            } elseif ($view === 'approval') {
+                $documents->whereIn('type', ['material_issue', 'material_return'])
+                    ->whereIn('document_status', ['awaiting_ops', 'awaiting_qc']);
+            }
+            $docs = $documents->orderBy('id')->get()->map(function ($doc) {
+                $out = $doc->toArray();
+                $out['signers'] = collect($doc->signatures)->map(fn ($s) => ['name' => $s['name'], 'staff_id' => $s['staff_id']])->all();
+                unset($out['signatures']);
+
+                return $out;
+            });
+            $meta['documents'] = $docs;
+            // Only a warehouse form needs approval controls in the execution modal.
+            if ($view !== 'execution' || $docs->isNotEmpty()) {
+                $meta['can_ops'] = ProductionExecution::isOps((int) $wo->warehouse_id);
+                $meta['can_qc'] = ProductionExecution::isQc((int) $wo->warehouse_id);
+            }
+            if ($view === 'approval') {
+                return response()->json($meta);
+            }
+
             $items = ProductionPlanningItem::where('production_work_order_id', $id)->where('status', 1)->get();
             $totals = ProductionExecution::totals($id);
 
@@ -151,6 +190,7 @@ class ProductionExecutionController extends Controller
                 ? Product::whereIn('product_id', $productIds)->get()->keyBy('product_id')
                 : collect();
 
+            ProductUnitStock::preloadRelations($variantIds);
             $unitIdSet = [];
             foreach ($items as $item) {
                 $unitIdSet[(int) $item->unit_id] = true;
@@ -226,41 +266,25 @@ class ProductionExecutionController extends Controller
                 ];
             });
 
-            $user = ProductionExecution::actor();
-            $picName = Staff::where('staff_id', $wo->pic_staff_id)->value('staff_name');
-            $ppNumber = ProductionPlanning::where('production_planning_id', $wo->production_planning_id)
-                ->value('pp_number');
-            $docs = ProductionExecutionDocument::where('production_work_order_id', $id)->orderBy('id')->get()->map(function ($doc) {
-                $out = $doc->toArray();
-                $out['signers'] = collect($doc->signatures)->map(fn ($s) => ['name' => $s['name'], 'staff_id' => $s['staff_id']])->all();
-                unset($out['signatures']);
-
-                return $out;
-            });
-            $isPicOrElevated = ((int) $wo->pic_staff_id === (int) $user->staff_id)
-                || in_array((int) $user->role_id, [-1, 4], true);
             $materialsReady = ProductionExecution::materialsReadyForReport($id);
 
-            return response()->json([
-                'wo' => $wo,
-                'pic' => $picName,
-                'pp' => $ppNumber,
-                'items' => $rows,
-                'documents' => $docs,
+            $meta['items'] = $rows;
+            $meta['materials_ready'] = $materialsReady;
+            $meta['can_report'] = $isPicOrElevated && ! $wo->closed_at;
+            if ($view === 'execution') {
+                return response()->json($meta);
+            }
+
+            return response()->json($meta + [
                 'history' => DB::table('production_execution_events as e')
                     ->leftJoin('staffs as s', 's.staff_id', '=', 'e.staff_id')
                     ->where('production_work_order_id', $id)
                     ->orderByDesc('e.id')
                     ->get(['e.action', 'e.occurred_at', 's.staff_name']),
                 'material_balance' => ProductionExecution::materialBalance($id),
-                'materials_ready' => $materialsReady,
-                // Permission isi hasil; tombol aktif hanya jika materials_ready (FE + assert backend).
-                'can_report' => $isPicOrElevated && ! $wo->closed_at,
                 'can_materials' => $isPicOrElevated && ! $wo->closed_at && ($wo->execution_status === 'inprod'),
                 // Serah terima / kembalikan sisa setelah target produksi tercapai.
                 'can_return_materials' => $isPicOrElevated && ! $wo->closed_at && (bool) $wo->production_completed_at,
-                'can_ops' => ProductionExecution::isOps((int) $wo->warehouse_id),
-                'can_qc' => ProductionExecution::isQc((int) $wo->warehouse_id),
             ]);
         } catch (\RuntimeException $e) {
             return response()->json(['status' => -1, 'message' => $e->getMessage()], 403);

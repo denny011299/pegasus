@@ -318,6 +318,33 @@ class ProductionExecutionTest extends TestCase
         $this->assertSame('Aini', $first('histori', 4)['pic_name']);
     }
 
+    public function test_work_order_modal_payloads_match_full_detail(): void
+    {
+        config(['features.production_planning' => true]);
+        \App\Models\Warehouse::whereKey(1)->update(['sidebar_menus' => '["Production Planning"]']);
+        [$wo, $item, $variant, $pp] = $this->fixture();
+        $url = '/productionWorkOrders/'.$wo->production_work_order_id;
+        $full = $this->getJson($url)->assertOk()->assertJsonStructure(['history', 'material_balance'])->json();
+        $this->assertSame($pp->pp_number, $full['pp']);
+        $this->getJson($url.'?view=execution')->assertOk()
+            ->assertJsonPath('items', $full['items'])
+            ->assertJsonPath('materials_ready', $full['materials_ready'])
+            ->assertJsonMissingPath('material_balance')->assertJsonMissingPath('history');
+        $this->getJson($url.'?view=return')->assertOk()
+            ->assertJsonPath('material_balance', $full['material_balance'])
+            ->assertJsonPath('can_return_materials', $full['can_return_materials'])
+            ->assertJsonMissingPath('items');
+        $this->getJson($url.'?view=approval')->assertOk()
+            ->assertJsonPath('can_ops', $full['can_ops'])->assertJsonPath('can_qc', $full['can_qc'])
+            ->assertJsonPath('documents', []);
+        $this->getJson($url.'/materialRecipe')->assertOk()
+            ->assertJsonPath('pic', $full['pic'])->assertJsonPath('pp', $full['pp']);
+        $this->withActiveWarehouse(2);
+        foreach (['execution', 'return', 'approval'] as $view) {
+            $this->getJson($url.'?view='.$view)->assertForbidden();
+        }
+    }
+
     public function test_listing_and_monitor_routes(): void
     {
         config(['features.production_planning' => true]);

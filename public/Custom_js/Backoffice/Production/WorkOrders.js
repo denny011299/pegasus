@@ -36,11 +36,17 @@ function woIsAbort(xhr) {
     return !!(xhr && (xhr.statusText === "abort" || xhr.readyState === 0));
 }
 
+// Bootstrap adds .show after the backdrop transition. A fast response can arrive earlier.
+function woModalActive(selector) {
+    var $modal = $(selector);
+    return $modal.hasClass("show") || !!$modal.data("woOpening");
+}
+
 function woAnyModalOpen() {
     return (
-        $("#modalWoExecution").hasClass("show") ||
-        $("#modalWoFgAcc").hasClass("show") ||
-        $("#modalWoMaterials").hasClass("show")
+        woModalActive("#modalWoExecution") ||
+        woModalActive("#modalWoFgAcc") ||
+        woModalActive("#modalWoMaterials")
     );
 }
 
@@ -273,10 +279,10 @@ function woOpenMatReturn(id, show, hint) {
     if (show !== false) $("#modalWoMaterials").modal("show");
     if (typeof feather !== "undefined") feather.replace();
 
-    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id))
+    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id), { view: "return" })
         .done(function (d) {
             if (!woFetchAlive(token)) return;
-            if (show !== false && !$("#modalWoMaterials").hasClass("show")) return;
+            if (show !== false && !woModalActive("#modalWoMaterials")) return;
             woDetail = d;
             if (!d.can_return_materials && !window.woMonitor) {
                 $("#modalWoMaterials").modal("hide");
@@ -657,12 +663,12 @@ function woShowMaterialApproval(d, doc) {
 /** Refresh ACC modal setelah ACC Ops/QC (bukan Ambil Bahan). */
 function woLoadMaterials(id, show) {
     var token = woBeginFetch();
-    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id))
+    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id), { view: "approval" })
         .done(function (d) {
             if (!woFetchAlive(token)) return;
             if (
                 show !== false &&
-                !$("#modalWoMaterials").hasClass("show") &&
+                !woModalActive("#modalWoMaterials") &&
                 woMatMode === "acc"
             ) {
                 return;
@@ -677,7 +683,7 @@ function woLoadMaterials(id, show) {
                 );
             });
             if (!docs.length) {
-                if ($("#modalWoMaterials").hasClass("show") && woMatMode === "acc") {
+                if (woModalActive("#modalWoMaterials") && woMatMode === "acc") {
                     $("#modalWoMaterials").modal("hide");
                 }
                 if (typeof refreshPpBahanTable === "function") refreshPpBahanTable();
@@ -691,7 +697,7 @@ function woLoadMaterials(id, show) {
                 docs[docs.length - 1];
             if (
                 show !== false ||
-                ($("#modalWoMaterials").hasClass("show") && woMatMode === "acc")
+                (woModalActive("#modalWoMaterials") && woMatMode === "acc")
             ) {
                 woShowMaterialApproval(d, doc);
             }
@@ -1091,8 +1097,8 @@ function woShowFgAcc(d, show) {
     if (show !== false) {
         // Jangan buka lagi kalau user sudah tutup / ganti modal
         if (
-            !$("#modalWoFgAcc").hasClass("show") &&
-            !$("#modalWoExecution").hasClass("show")
+            !woModalActive("#modalWoFgAcc") &&
+            !woModalActive("#modalWoExecution")
         ) {
             return;
         }
@@ -1183,8 +1189,8 @@ function woShowExecution(d, show) {
     }
     if (show !== false) {
         if (
-            !$("#modalWoExecution").hasClass("show") &&
-            !$("#modalWoFgAcc").hasClass("show")
+            !woModalActive("#modalWoExecution") &&
+            !woModalActive("#modalWoFgAcc")
         ) {
             return;
         }
@@ -1201,7 +1207,11 @@ $(function () {
     // Tutup modal WO → batalkan AJAX yang masih jalan (cegah modal muncul lagi)
     $(
         "#modalWoExecution, #modalWoFgAcc, #modalWoMaterials"
-    ).on("hidden.bs.modal.woFetch", function () {
+    ).on("show.bs.modal.woFetch", function () {
+        $(this).data("woOpening", true);
+    }).on("shown.bs.modal.woFetch hide.bs.modal.woFetch", function () {
+        $(this).removeData("woOpening");
+    }).on("hidden.bs.modal.woFetch", function () {
         setTimeout(function () {
             if (!woAnyModalOpen()) {
                 woAbortFetches();
@@ -1296,8 +1306,8 @@ $(function () {
         var woLiveReload = function () {
             if (
                 document.hidden ||
-                $("#modalWoExecution").hasClass("show") ||
-                $("#modalWoFgAcc").hasClass("show") ||
+                woModalActive("#modalWoExecution") ||
+                woModalActive("#modalWoFgAcc") ||
                 !woTable
             ) {
                 return;
@@ -1353,7 +1363,7 @@ function woLoad(id, show, mode) {
         }
     }
 
-    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id))
+    woFetch.xhrDetail = $.get("/productionWorkOrders/" + Number(id), { view: "execution" })
         .done(function (d) {
             if (!woFetchAlive(token)) return;
             // Tutup modal saat fetch jalan → jangan buka lagi / ganti isi
@@ -1362,8 +1372,18 @@ function woLoad(id, show, mode) {
             d.can_report = d.can_report && editable;
             woDetail = d;
             var isFg = !!(d.wo.production_completed_at || woFgDoc(d));
+            var $source = $(isFg ? "#modalWoExecution" : "#modalWoFgAcc");
+            if (show !== false && $source.data("woOpening")) {
+                // Bootstrap ignores hide() during the opening transition.
+                $source.one("shown.bs.modal.woSwitch", function () {
+                    if (!woFetchAlive(token)) return;
+                    if (isFg) woShowFgAcc(d, true);
+                    else woShowExecution(d, true);
+                });
+                return;
+            }
             if (isFg) {
-                if (show !== false && !$("#modalWoFgAcc").hasClass("show") && mode === "fg") {
+                if (show !== false && !woModalActive("#modalWoFgAcc") && mode === "fg") {
                     return;
                 }
                 $("#modalWoExecution").modal("hide");
@@ -1371,7 +1391,7 @@ function woLoad(id, show, mode) {
             } else {
                 if (
                     show !== false &&
-                    !$("#modalWoExecution").hasClass("show") &&
+                    !woModalActive("#modalWoExecution") &&
                     mode !== "fg"
                 ) {
                     return;

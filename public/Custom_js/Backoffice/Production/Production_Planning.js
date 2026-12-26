@@ -3142,23 +3142,24 @@ $(document).ready(function () {
     });
 });
 
+var ppSkalaPending = null;
 function ensurePpSkalaOptions(done) {
     if (PP_SKALA_OPTIONS.length) {
         if (typeof done === "function") done(PP_SKALA_OPTIONS);
         return;
     }
-    $.ajax({
-        url: "/getProductionSkala",
-        method: "get",
-        success: function (e) {
-            PP_SKALA_OPTIONS = Array.isArray(e) ? e : e.original || [];
-            if (typeof done === "function") done(PP_SKALA_OPTIONS);
-        },
-        error: function () {
-            PP_SKALA_OPTIONS = [];
-            if (typeof done === "function") done([]);
-        },
-    });
+    if (!ppSkalaPending) {
+        ppSkalaPending = $.get("/getProductionSkala")
+            .done(function (e) {
+                PP_SKALA_OPTIONS = Array.isArray(e) ? e : (e && e.original) || [];
+            })
+            .always(function () {
+                ppSkalaPending = null;
+            });
+    }
+    if (typeof done === "function") {
+        ppSkalaPending.always(function () { done(PP_SKALA_OPTIONS); });
+    }
 }
 
 var _ppViewDetailXhr = null;
@@ -4126,6 +4127,7 @@ function ppLoadDraftReleaseStockCheck(ppId) {
 function openPpApproveModal(id) {
     if (!id) return;
     ppApprovePlanningId = id;
+    ensurePpSkalaOptions();
     $.ajax({
         url: "/getProductionPlanningDetail",
         method: "get",
@@ -4272,108 +4274,109 @@ function submitPpApprove($btn) {
 function openPpWorkOrderModal(id) {
     if (!id) return;
     ppWorkOrderPlanningId = id;
-    ensurePpSkalaOptions(function (skalas) {
-        $.ajax({
-            url: "/getProductionPlanningDetail",
-            method: "get",
-            data: { production_planning_id: id },
-            success: function (d) {
-                if ((d.status || d.pp_status) !== "released") {
-                    notifikasi("error", "Tidak bisa Work Order", "Hanya status Released yang bisa masuk Work Order");
-                    return;
-                }
-                $("#pp-wo-code").text(
-                    d.spkp_number
-                        ? d.spkp_number + " · " + (d.pp_number || d.code || "")
-                        : d.pp_number || d.code || "—"
-                );
-                var skalaOpts = '<option value="">Pilih skala...</option>';
-                skalas.forEach(function (m) {
-                    skalaOpts +=
-                        '<option value="' +
-                        m.production_skala_id +
-                        '">' +
-                        $("<div>").text(ppSkalaOptionLabel(m)).html() +
-                        "</option>";
-                });
-                var body = "";
+    var skalaReady = $.Deferred();
+    ensurePpSkalaOptions(function (options) { skalaReady.resolve(options); });
+    var detail = $.get("/getProductionPlanningDetail", { production_planning_id: id });
+    $.when(skalaReady, detail)
+        .done(function (skalas, response) {
+            if (id !== ppWorkOrderPlanningId) return;
+            var d = response[0];
+            if ((d.status || d.pp_status) !== "released") {
+                notifikasi("error", "Tidak bisa Work Order", "Hanya status Released yang bisa masuk Work Order");
+                return;
+            }
+            $("#pp-wo-code").text(
+                d.spkp_number
+                    ? d.spkp_number + " · " + (d.pp_number || d.code || "")
+                    : d.pp_number || d.code || "—"
+            );
+            var skalaOpts = '<option value="">Pilih skala...</option>';
+            skalas.forEach(function (m) {
+                skalaOpts +=
+                    '<option value="' +
+                    m.production_skala_id +
+                    '">' +
+                    $("<div>").text(ppSkalaOptionLabel(m)).html() +
+                    "</option>";
+            });
+            var body = "";
+            (d.items || []).forEach(function (it, idx) {
+                body +=
+                    '<tr data-ppi-id="' +
+                    it.ppi_id +
+                    '">' +
+                    "<td>" +
+                    $("<div>").text(it.product || it.product_name || "—").html() +
+                    '<div class="small text-muted font-monospace">' +
+                    $("<div>").text(it.sku || "").html() +
+                    "</div></td>" +
+                    '<td class="text-end">' +
+                    ppFormatNumber(it.qty) +
+                    "</td>" +
+                    "<td>" +
+                    $("<div>").text(it.unit || "—").html() +
+                    "</td>" +
+                    '<td><select class="form-select form-select-sm pp-wo-skala" id="pp_wo_skala_' +
+                    idx +
+                    '" style="width:100%;">' +
+                    skalaOpts +
+                    "</select></td>" +
+                    '<td><select class="form-select form-select-sm pp-wo-pic" id="pp_wo_pic_' +
+                    idx +
+                    '" style="width:100%;"><option value=""></option></select></td>' +
+                    '<td><select class="form-select form-select-sm pp-wo-armada" id="pp_wo_armada_' +
+                    idx +
+                    '" style="width:100%;"><option value=""></option></select></td>' +
+                    "</tr>";
+            });
+            $("#pp-wo-items-body").html(
+                body || '<tr><td colspan="6" class="text-center text-muted">Tidak ada item</td></tr>'
+            );
+            $("#modalWorkOrderPlanning").modal("show");
+            setTimeout(function () {
+                if (id !== ppWorkOrderPlanningId) return;
+                var $parent = $("#modalWorkOrderPlanning");
                 (d.items || []).forEach(function (it, idx) {
-                    body +=
-                        '<tr data-ppi-id="' +
-                        it.ppi_id +
-                        '">' +
-                        "<td>" +
-                        $("<div>").text(it.product || it.product_name || "—").html() +
-                        '<div class="small text-muted font-monospace">' +
-                        $("<div>").text(it.sku || "").html() +
-                        "</div></td>" +
-                        '<td class="text-end">' +
-                        ppFormatNumber(it.qty) +
-                        "</td>" +
-                        "<td>" +
-                        $("<div>").text(it.unit || "—").html() +
-                        "</td>" +
-                        '<td><select class="form-select form-select-sm pp-wo-skala" id="pp_wo_skala_' +
-                        idx +
-                        '" style="width:100%;">' +
-                        skalaOpts +
-                        "</select></td>" +
-                        '<td><select class="form-select form-select-sm pp-wo-pic" id="pp_wo_pic_' +
-                        idx +
-                        '" style="width:100%;"><option value=""></option></select></td>' +
-                        '<td><select class="form-select form-select-sm pp-wo-armada" id="pp_wo_armada_' +
-                        idx +
-                        '" style="width:100%;"><option value=""></option></select></td>' +
-                        "</tr>";
-                });
-                $("#pp-wo-items-body").html(
-                    body || '<tr><td colspan="6" class="text-center text-muted">Tidak ada item</td></tr>'
-                );
-                $("#modalWorkOrderPlanning").modal("show");
-                setTimeout(function () {
-                    var $parent = $("#modalWorkOrderPlanning");
-                    (d.items || []).forEach(function (it, idx) {
-                        var $skala = $("#pp_wo_skala_" + idx);
-                        if ($skala.length && typeof $skala.select2 === "function") {
-                            if ($skala.hasClass("select2-hidden-accessible")) {
-                                $skala.select2("destroy");
-                            }
-                            $skala.select2({
-                                width: "100%",
-                                dropdownParent: $parent,
-                                placeholder: "Pilih skala...",
-                                allowClear: true,
-                            });
+                    var $skala = $("#pp_wo_skala_" + idx);
+                    if ($skala.length && typeof $skala.select2 === "function") {
+                        if ($skala.hasClass("select2-hidden-accessible")) {
+                            $skala.select2("destroy");
                         }
-                        $skala.val(it.production_skala_id).trigger("change");
-                        if (typeof autocompleteStaff === "function") {
-                            autocompleteStaff("#pp_wo_pic_" + idx, $parent);
-                            if (it.pic_staff_id) {
-                                $("#pp_wo_pic_" + idx)
-                                    .append(
-                                        new Option(
-                                            it.pic_name || "PIC #" + it.pic_staff_id,
-                                            it.pic_staff_id,
-                                            true,
-                                            true
-                                        )
+                        $skala.select2({
+                            width: "100%",
+                            dropdownParent: $parent,
+                            placeholder: "Pilih skala...",
+                            allowClear: true,
+                        });
+                    }
+                    $skala.val(it.production_skala_id).trigger("change");
+                    if (typeof autocompleteStaff === "function") {
+                        autocompleteStaff("#pp_wo_pic_" + idx, $parent);
+                        if (it.pic_staff_id) {
+                            $("#pp_wo_pic_" + idx)
+                                .append(
+                                    new Option(
+                                        it.pic_name || "PIC #" + it.pic_staff_id,
+                                        it.pic_staff_id,
+                                        true,
+                                        true
                                     )
-                                    .trigger("change");
-                            }
+                                )
+                                .trigger("change");
                         }
-                        if (typeof autocompleteCustomer === "function") {
-                            autocompleteCustomer("#pp_wo_armada_" + idx, $parent);
-                            if(it.armada_customer_id) $("#pp_wo_armada_"+idx).append(new Option(it.armada_label||it.armada_name||("Armada #"+it.armada_customer_id),it.armada_customer_id,true,true)).trigger("change");
-                        }
-                    });
-                }, 200);
-            },
-            error: function (err) {
-                if (typeof handlePermissionError === "function" && handlePermissionError(err)) return;
-                notifikasi("error", "Gagal", "Tidak bisa load detail untuk Work Order");
-            },
+                    }
+                    if (typeof autocompleteCustomer === "function") {
+                        autocompleteCustomer("#pp_wo_armada_" + idx, $parent);
+                        if(it.armada_customer_id) $("#pp_wo_armada_"+idx).append(new Option(it.armada_label||it.armada_name||("Armada #"+it.armada_customer_id),it.armada_customer_id,true,true)).trigger("change");
+                    }
+                });
+            }, 200);
+        })
+        .fail(function (err) {
+            if (id !== ppWorkOrderPlanningId) return;
+            if (typeof handlePermissionError === "function" && handlePermissionError(err)) return;
+            notifikasi("error", "Gagal", "Tidak bisa load detail untuk Work Order");
         });
-    });
 }
 
 /** Terbitkan WO. items diisi dari modal konfirmasi; kosong = BE pakai data Release. */

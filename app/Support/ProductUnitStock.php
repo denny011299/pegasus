@@ -486,20 +486,29 @@ class ProductUnitStock
         ));
     }
 
+    /** Load active conversion ladders once for a whole WO, including variants without relations. */
+    public static function preloadRelations(array $variantIds): void
+    {
+        $missing = array_diff(array_unique($variantIds), array_keys(self::$relationsCache));
+        if (! $missing) {
+            return;
+        }
+
+        $groups = ProductRelation::where('status', 1)
+            ->whereIn('product_variant_id', $missing)
+            ->get([
+                'pr_id', 'product_variant_id', 'pr_unit_id_1', 'pr_unit_value_1',
+                'pr_unit_id_2', 'pr_unit_value_2',
+            ])->groupBy('product_variant_id');
+        foreach ($missing as $id) {
+            self::$relationsCache[$id] = $groups->get($id) ?? collect();
+        }
+    }
+
     protected static function relations(int $productVariantId): Collection
     {
         if (! isset(self::$relationsCache[$productVariantId])) {
-            self::$relationsCache[$productVariantId] = ProductRelation::query()
-                ->where('status', 1)
-                ->where('product_variant_id', $productVariantId)
-                ->get([
-                    'pr_id',
-                    'product_variant_id',
-                    'pr_unit_id_1',
-                    'pr_unit_value_1',
-                    'pr_unit_id_2',
-                    'pr_unit_value_2',
-                ]);
+            self::preloadRelations([$productVariantId]);
         }
 
         return self::$relationsCache[$productVariantId];
