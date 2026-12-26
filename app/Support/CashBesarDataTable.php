@@ -3,9 +3,13 @@
 namespace App\Support;
 
 use App\Models\Cash;
+use App\Models\CashArmada;
+use App\Models\CashPengembalianRef;
+use App\Models\CashSales;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
 class CashBesarDataTable
@@ -51,6 +55,7 @@ class CashBesarDataTable
             ->get();
 
         Cash::enrichCashRows($rows);
+        self::attachReturnDocs($rows);
 
         return [
             'draw' => $dt['draw'],
@@ -103,7 +108,57 @@ class CashBesarDataTable
         }
 
         $like = '%' . $search . '%';
-        $query->where('cash_description', 'like', $like);
+        $query->where(function ($q) use ($like) {
+            $q->where('cash_description', 'like', $like);
+            if (! Schema::hasTable('cash_pengembalian_refs')) {
+                return;
+            }
+            $q->orWhereExists(function ($sq) use ($like) {
+                    $sq->select(DB::raw(1))
+                        ->from('cash_armadas')
+                        ->join('cash_pengembalian_refs', function ($join) {
+                            $join->on('cash_pengembalian_refs.owner_id', '=', 'cash_armadas.cr_id')
+                                ->where('cash_pengembalian_refs.owner_type', '=', 'armada');
+                        })
+                        ->whereColumn('cash_armadas.cash_id', 'cashes.cash_id')
+                        ->where('cash_pengembalian_refs.ref_no', 'like', $like);
+                })
+                ->orWhereExists(function ($sq) use ($like) {
+                    $sq->select(DB::raw(1))
+                        ->from('cash_sales')
+                        ->join('cash_pengembalian_refs', function ($join) {
+                            $join->on('cash_pengembalian_refs.owner_id', '=', 'cash_sales.cs_id')
+                                ->where('cash_pengembalian_refs.owner_type', '=', 'sales');
+                        })
+                        ->whereColumn('cash_sales.cash_id', 'cashes.cash_id')
+                        ->where('cash_pengembalian_refs.ref_no', 'like', $like);
+                });
+        });
+    }
+
+    /** Ref pengembalian manual: No. Pengiriman armada atau No. Penagihan sales. */
+    private static function attachReturnDocs($rows): void
+    {
+        $cashIds = $rows->pluck('cash_id')->map(fn ($id) => (int) $id)->all();
+        $byCash = [];
+
+        if ($cashIds !== [] && CashPengembalianRef::ready()) {
+            $armada = CashArmada::whereIn('cash_id', $cashIds)->where('cr_aksi', 1)->get(['cr_id', 'cash_id']);
+            $sales = CashSales::whereIn('cash_id', $cashIds)->where('cs_aksi', 3)->get(['cs_id', 'cash_id']);
+            $armadaDocs = CashPengembalianRef::docsByOwner('armada', $armada->pluck('cr_id')->all());
+            $salesDocs = CashPengembalianRef::docsByOwner('sales', $sales->pluck('cs_id')->all());
+
+            foreach ($armada as $row) {
+                $byCash[(int) $row->cash_id] = $armadaDocs[(int) $row->cr_id] ?? [];
+            }
+            foreach ($sales as $row) {
+                $byCash[(int) $row->cash_id] = $salesDocs[(int) $row->cs_id] ?? [];
+            }
+        }
+
+        foreach ($rows as $row) {
+            $row->return_docs = $byCash[(int) $row->cash_id] ?? [];
+        }
     }
 
     /** @return array{debits:int,credits1:int,credits2:int,sisa:int,setor:int} */

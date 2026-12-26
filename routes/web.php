@@ -115,6 +115,8 @@ Route::middleware(checkLogin::class)->group(function () {
     Route::post('/searchProductVariantByScan', [AutocompleteController::class, 'searchProductVariantByScan'])->name('searchProductVariantByScan');
     Route::post('/autocompleteCustomer', [AutocompleteController::class, 'autocompleteCustomer'])->name('autocompleteCustomer');
     Route::post('/autocompletePengirimanPmo', [AutocompleteController::class, 'autocompletePengirimanPmo'])->name('autocompletePengirimanPmo');
+    Route::post('/autocompletePengirimanPengembalian', [AutocompleteController::class, 'autocompletePengirimanPengembalian'])->name('autocompletePengirimanPengembalian');
+    Route::post('/autocompletePenagihanPengembalian', [AutocompleteController::class, 'autocompletePenagihanPengembalian'])->name('autocompletePenagihanPengembalian');
     Route::post('/autocompleteSupplier', [AutocompleteController::class, 'autocompleteSupplier'])->name('autocompleteSupplier');
     Route::post('/autocompleteStaff', [AutocompleteController::class, 'autocompleteStaff'])->name('autocompleteStaff');
     Route::post('/autocompleteStaffSales', [AutocompleteController::class, 'autocompleteStaffSales'])->name('autocompleteStaffSales');

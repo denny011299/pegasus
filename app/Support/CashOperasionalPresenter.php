@@ -245,7 +245,8 @@ class CashOperasionalPresenter
             'ref_payment_id' => $row->ref_payment_id ?? null,
             'ref_payment_number' => $row->ref_payment_number ?? null,
             'ref_shipment_id' => $row->ref_shipment_id ?? null,
-            'ref_shipment_no_doc' => $row->ref_shipment_no_doc ?? null,
+            'ref_shipment_no_doc' => self::returnDocText($row) ?: ($row->ref_shipment_no_doc ?? null),
+            'return_docs' => $row->return_docs ?? [],
             'ref_direction' => isset($row->ref_direction) ? (int) $row->ref_direction : null,
             'cr_type' => (int) ($row->cr_type ?? 0),
             'cr_aksi' => (int) ($row->cr_aksi ?? 0),
@@ -324,6 +325,8 @@ class CashOperasionalPresenter
             'cs_notes' => $row->cs_notes ?? '',
             'ref_payment_id' => $row->ref_payment_id ?? null,
             'ref_payment_number' => $row->ref_payment_number ?? null,
+            'ref_shipment_no_doc' => self::returnDocText($row),
+            'return_docs' => $row->return_docs ?? [],
             'ref_direction' => isset($row->ref_direction) ? (int) $row->ref_direction : null,
             'cs_type' => (int) ($row->cs_type ?? 0),
             'cs_transaction' => (int) ($row->cs_transaction ?? 0),
@@ -347,6 +350,23 @@ class CashOperasionalPresenter
      * @param  array<string, mixed>  $fields
      * @return array<string, mixed>
      */
+    private static function returnDocText(object $row): ?string
+    {
+        $docs = $row->return_docs ?? [];
+        if (! is_array($docs) || $docs === []) {
+            return null;
+        }
+        $nos = [];
+        foreach ($docs as $doc) {
+            $no = trim((string) (is_array($doc) ? ($doc['no'] ?? '') : ''));
+            if ($no !== '') {
+                $nos[] = $no;
+            }
+        }
+
+        return $nos === [] ? null : implode(', ', $nos);
+    }
+
     private static function baseRow(object $row, array $fields): array
     {
         $detail = $row->detail ?? null;

@@ -167,6 +167,34 @@ class PmoApi
         );
     }
 
+    /**
+     * Ambil No. Penagihan sales dari PMO (/getPenagihanNo).
+     * Baris berupa {penagihan_id, penagihan_no, status, sales_id}.
+     * $statuses: diarsipkan, berjalan, sudah totalan. Kosong = default PMO (berjalan).
+     * $salesId = oms_sales.id (staffs.external_ref_id).
+     *
+     * @param  array<int, string>  $statuses
+     *
+     * @throws PmoException
+     */
+    public static function getPenagihanNo(array $statuses = [], ?string $salesId = null): PmoResponse
+    {
+        $query = [];
+        if ($statuses !== []) {
+            $query['status'] = implode(',', $statuses);
+        }
+        $sales = trim((string) ($salesId ?? ''));
+        if ($sales !== '') {
+            $query['sales_id'] = $sales;
+        }
+
+        return static::client()->fetchCollection(
+            PmoEndpoints::resolve('penagihan_no'),
+            $query,
+            PmoEndpoints::itemsKey('penagihan_no'),
+        );
+    }
+
     private static function client(): PmoClient
     {
         return app(PmoClient::class);

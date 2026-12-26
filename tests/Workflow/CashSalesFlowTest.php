@@ -6,6 +6,7 @@ use App\Models\Cash;
 use App\Models\CashSales;
 use App\Models\Staff;
 use Tests\Support\ActingAsStaff;
+use Tests\Support\FakesPmoReturnDocs;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
 class CashSalesFlowTest extends TestCase
 {
     use ActingAsStaff;
+    use FakesPmoReturnDocs;
 
     private function pickStaff(): Staff
     {
@@ -146,7 +148,7 @@ class CashSalesFlowTest extends TestCase
 
     private function insertSaldoCashSales(Staff $staff, string $csAksi, int $csNominal): int
     {
-        $response = $this->post('/insertCashSales', [
+        $payload = [
             'staff_id' => $staff->staff_id,
             'bank_id' => 0,
             'oc_transaksi' => 'saldo',
@@ -154,7 +156,12 @@ class CashSalesFlowTest extends TestCase
             'cs_aksi' => $csAksi,
             'cs_notes' => 'Workflow test saldo entry',
             'cs_nominal' => $csNominal,
-        ]);
+        ];
+        if ($csAksi === '3') {
+            $this->fakePmoReturnDocs();
+            $payload['return_docs'] = $this->salesReturnDocsJson($staff);
+        }
+        $response = $this->post('/insertCashSales', $payload);
         $response->assertStatus(200);
 
         return (int) CashSales::orderByDesc('cs_id')->value('cs_id');

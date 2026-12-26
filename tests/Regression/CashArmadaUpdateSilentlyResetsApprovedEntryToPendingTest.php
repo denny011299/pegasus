@@ -6,6 +6,7 @@ use App\Models\Cash;
 use App\Models\CashArmada;
 use App\Models\Customer;
 use Tests\Support\ActingAsStaff;
+use Tests\Support\FakesPmoReturnDocs;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\TestCase;
 class CashArmadaUpdateSilentlyResetsApprovedEntryToPendingTest extends TestCase
 {
     use ActingAsStaff;
+    use FakesPmoReturnDocs;
 
     public function test_updating_an_approved_saldo_entry_is_now_cleanly_rejected_instead_of_resetting_to_pending(): void
     {
@@ -40,12 +42,14 @@ class CashArmadaUpdateSilentlyResetsApprovedEntryToPendingTest extends TestCase
         $customer->save();
         $nominal = 300000;
 
+        $this->fakePmoReturnDocs();
         $this->post('/insertCashArmada', [
             'customer_id' => $customer->customer_id,
             'oc_transaksi' => 'saldo',
             'photo' => '',
             'cr_notes' => 'Regression test saldo entry',
             'cr_nominal' => $nominal,
+            'return_docs' => $this->armadaReturnDocsJson($customer),
         ])->assertStatus(200);
 
         $cr = CashArmada::orderByDesc('cr_id')->firstOrFail();

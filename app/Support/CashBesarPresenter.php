@@ -95,6 +95,7 @@ class CashBesarPresenter
             'person_id' => (int) ($row->person_id ?? 0),
             'cash_date' => $row->cash_date,
             'cash_description' => $row->cash_description ?? '',
+            'return_docs' => $row->return_docs ?? [],
             'cash_nominal' => $nominal,
             'cash_type' => $cashType,
             'cash_tujuan' => (int) ($row->cash_tujuan ?? 0),

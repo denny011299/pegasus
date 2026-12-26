@@ -9,6 +9,7 @@ use App\Models\CashArmada;
 use App\Models\CashArmadaDetail;
 use App\Models\CashGudang;
 use App\Models\CashGudangDetail;
+use App\Models\CashPengembalianRef;
 use App\Models\CashSales;
 use App\Models\CashSalesDetail;
 use App\Models\Customer;
@@ -153,7 +154,14 @@ class CashOperasionalDataTable
             $likeShp = '%' . $refShipment . '%';
             $base->where(function ($q) use ($likeShp) {
                 $q->where('ref_shipment_no_doc', 'like', $likeShp)
-                    ->orWhere('ref_shipment_id', 'like', $likeShp);
+                    ->orWhere('ref_shipment_id', 'like', $likeShp)
+                    ->orWhereExists(function ($sq) use ($likeShp) {
+                        $sq->select(DB::raw(1))
+                            ->from('cash_pengembalian_refs')
+                            ->whereColumn('cash_pengembalian_refs.owner_id', 'cash_armadas.cr_id')
+                            ->where('cash_pengembalian_refs.owner_type', 'armada')
+                            ->where('cash_pengembalian_refs.ref_no', 'like', $likeShp);
+                    });
             });
         }
         self::applyDateFilter($base, 'cr_date', $data['dates']);
@@ -350,6 +358,13 @@ class CashOperasionalDataTable
                 ->orWhere('ref_shipment_id', 'like', $like)
                 ->orWhereExists(function ($sq) use ($like) {
                     $sq->select(DB::raw(1))
+                        ->from('cash_pengembalian_refs')
+                        ->whereColumn('cash_pengembalian_refs.owner_id', 'cash_armadas.cr_id')
+                        ->where('cash_pengembalian_refs.owner_type', 'armada')
+                        ->where('cash_pengembalian_refs.ref_no', 'like', $like);
+                })
+                ->orWhereExists(function ($sq) use ($like) {
+                    $sq->select(DB::raw(1))
                         ->from('customers')
                         ->whereColumn('customers.customer_id', 'cash_armadas.customer_id')
                         ->where('customers.customer_notes', 'like', $like);
@@ -368,6 +383,13 @@ class CashOperasionalDataTable
             $q->where('cs_notes', 'like', $like)
                 // GitHub #216: Ref. Pembayaran (PB/…) bisa dicari.
                 ->orWhere('ref_payment_number', 'like', $like)
+                ->orWhereExists(function ($sq) use ($like) {
+                    $sq->select(DB::raw(1))
+                        ->from('cash_pengembalian_refs')
+                        ->whereColumn('cash_pengembalian_refs.owner_id', 'cash_sales.cs_id')
+                        ->where('cash_pengembalian_refs.owner_type', 'sales')
+                        ->where('cash_pengembalian_refs.ref_no', 'like', $like);
+                })
                 ->orWhereExists(function ($sq) use ($like) {
                     $sq->select(DB::raw(1))
                         ->from('staffs')
@@ -579,6 +601,7 @@ class CashOperasionalDataTable
                 ->orderBy('crd_id', 'asc') // urutan insert = urutan payload API / form
                 ->get()
                 ->groupBy('cr_id');
+        $returnDocs = CashPengembalianRef::docsByOwner('armada', $crIds);
 
         foreach ($rows as $value) {
             $customer = $customers->get((int) $value->customer_id);
@@ -599,6 +622,7 @@ class CashOperasionalDataTable
             if ($detail && $detail->count() > 0) {
                 $value->detail = $detail->values();
             }
+            $value->return_docs = $returnDocs[(int) $value->cr_id] ?? [];
         }
     }
 
@@ -630,6 +654,7 @@ class CashOperasionalDataTable
                 ->orderBy('csd_id', 'asc')
                 ->get()
                 ->groupBy('cs_id');
+        $returnDocs = CashPengembalianRef::docsByOwner('sales', $csIds);
 
         foreach ($rows as $value) {
             $sales = $staffRows->get((int) $value->staff_id);
@@ -651,6 +676,7 @@ class CashOperasionalDataTable
             if ($detail && $detail->count() > 0) {
                 $value->detail = $detail->values();
             }
+            $value->return_docs = $returnDocs[(int) $value->cs_id] ?? [];
         }
     }
 }

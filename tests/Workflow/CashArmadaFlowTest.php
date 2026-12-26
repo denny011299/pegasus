@@ -6,6 +6,7 @@ use App\Models\Cash;
 use App\Models\CashArmada;
 use App\Models\Customer;
 use Tests\Support\ActingAsStaff;
+use Tests\Support\FakesPmoReturnDocs;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
 class CashArmadaFlowTest extends TestCase
 {
     use ActingAsStaff;
+    use FakesPmoReturnDocs;
 
     private function pickCustomer(): Customer
     {
@@ -147,12 +149,14 @@ class CashArmadaFlowTest extends TestCase
 
     private function insertSaldoCashArmada(Customer $customer, int $crNominal): int
     {
+        $this->fakePmoReturnDocs();
         $response = $this->post('/insertCashArmada', [
             'customer_id' => $customer->customer_id,
             'oc_transaksi' => 'saldo',
             'photo' => '',
             'cr_notes' => 'Workflow test saldo entry',
             'cr_nominal' => $crNominal,
+            'return_docs' => $this->armadaReturnDocsJson($customer),
         ]);
         $response->assertStatus(200);
 

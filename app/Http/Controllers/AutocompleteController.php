@@ -7,6 +7,7 @@ use App\Models\Bank;
 use App\Models\Bom;
 use App\Models\CashCategory;
 use App\Models\CashGudangDetail;
+use App\Models\CashPengembalianRef;
 use App\Models\Category;
 use App\Models\Cities;
 use App\Models\Customer;
@@ -24,6 +25,7 @@ use App\Models\Unit;
 use App\Models\Variant;
 use App\Models\Warehouse;
 use App\Models\WarehouseType;
+use App\Support\CashPengembalianDocs;
 use App\Synchronization\Pmo\PmoApi;
 use App\Synchronization\Pmo\PmoException;
 use Illuminate\Http\Request;
@@ -514,6 +516,93 @@ class AutocompleteController extends Controller
         }
 
         return response()->json(["data" => $data]);
+    }
+
+    /**
+     * No. Pengiriman untuk pengembalian dana armada. Status pending/success.
+     * Disembunyikan bila sudah dipakai pengembalian yang menunggu atau sudah ACC.
+     */
+    public function autocompletePengirimanPengembalian(Request $req)
+    {
+        $keyword = mb_strtolower(trim((string) ($req->keyword ?? '')));
+        $customer = ! empty($req->customer_id)
+            ? Customer::where('customer_id', (int) $req->customer_id)->first(['ref_armada_id', 'customer_code'])
+            : null;
+        $armadaFilter = CashPengembalianDocs::armadaFilter($customer);
+        if ($armadaFilter === '') {
+            return response()->json(['data' => []]);
+        }
+
+        try {
+            $rows = CashPengembalianDocs::armadaRows($armadaFilter);
+        } catch (PmoException $e) {
+            return response()->json(['data' => [], 'message' => $e->getMessage()]);
+        }
+
+        $except = (int) ($req->cr_id ?? 0) ?: null;
+        $used = CashPengembalianRef::usedMap('armada', $except);
+        $data = [];
+        foreach ($rows as $r) {
+            $no = (string) ($r['pengiriman_no'] ?? '');
+            $id = (string) ($r['pengiriman_id'] ?? '');
+            if ($no === '' || ($keyword !== '' && ! str_contains(mb_strtolower($no), $keyword))) {
+                continue;
+            }
+            if (isset($used[$no]) || ($id !== '' && isset($used[$id]))) {
+                continue;
+            }
+            $data[] = [
+                'id' => $no,
+                'text' => $no,
+                'pengiriman_id' => $id,
+                'status' => $r['status'] ?? null,
+            ];
+        }
+
+        return response()->json(['data' => $data]);
+    }
+
+    /**
+     * No. Penagihan untuk pengembalian dana sales. Status sudah totalan, filter sales PMO.
+     */
+    public function autocompletePenagihanPengembalian(Request $req)
+    {
+        $keyword = mb_strtolower(trim((string) ($req->keyword ?? '')));
+        $staff = ! empty($req->staff_id)
+            ? Staff::where('staff_id', (int) $req->staff_id)->first(['external_ref_id'])
+            : null;
+        $salesFilter = CashPengembalianDocs::salesFilter($staff);
+        if ($salesFilter === '') {
+            return response()->json(['data' => []]);
+        }
+
+        try {
+            $rows = CashPengembalianDocs::salesRows($salesFilter);
+        } catch (PmoException $e) {
+            return response()->json(['data' => [], 'message' => $e->getMessage()]);
+        }
+
+        $except = (int) ($req->cs_id ?? 0) ?: null;
+        $used = CashPengembalianRef::usedMap('sales', $except);
+        $data = [];
+        foreach ($rows as $r) {
+            $no = (string) ($r['penagihan_no'] ?? '');
+            $id = (string) ($r['penagihan_id'] ?? '');
+            if ($no === '' || ($keyword !== '' && ! str_contains(mb_strtolower($no), $keyword))) {
+                continue;
+            }
+            if (isset($used[$no]) || ($id !== '' && isset($used[$id]))) {
+                continue;
+            }
+            $data[] = [
+                'id' => $no,
+                'text' => $no,
+                'penagihan_id' => $id,
+                'status' => $r['status'] ?? null,
+            ];
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function autocompleteSupplier(Request $req)

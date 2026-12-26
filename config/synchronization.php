@@ -53,6 +53,7 @@ return [
         'units' => '/getUnits',
         // Daftar No. Pengiriman (denny011299/PMO#32) — dipakai dropdown Keterangan Kas Gudang.
         'pengiriman_no' => '/getPengirimanNo',
+        'penagihan_no' => '/getPenagihanNo',
     ],
 
     /*
@@ -70,6 +71,7 @@ return [
         'armada' => 'data',
         'units' => 'data',
         'pengiriman_no' => 'data',
+        'penagihan_no' => 'data',
     ],
 
     /*

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Bank;
 use App\Models\Cash;
+use App\Models\CashPengembalianRef;
 use App\Support\CashBesarDataTable;
 use App\Support\CashOperasionalDataTable;
+use App\Support\CashPengembalianDocs;
 use App\Models\CashAdmin;
 use App\Models\CashAdminDetail;
 use App\Models\CashArmada;
@@ -1756,6 +1758,14 @@ class ReportController extends Controller
 
         $total = 0;
         $customer = Customer::find($data['customer_id']);
+        $returnDocs = [];
+        if (($data['oc_transaksi'] ?? null) == 'saldo') {
+            $returnDocs = CashPengembalianDocs::parse($data['return_docs'] ?? null);
+            $reject = CashPengembalianDocs::rejectArmada($returnDocs, CashPengembalianDocs::armadaFilter($customer));
+            if ($reject) {
+                return response()->json($reject);
+            }
+        }
         if ($data['oc_transaksi'] == "operasional"){
             $item = json_decode($data['items'], true);
     
@@ -1861,6 +1871,12 @@ class ReportController extends Controller
                 $value['cr_id'] = $cr_id;
                 (new CashArmadaDetail())->insertCashArmadaDetail($value);
             }
+        } elseif (($data['oc_transaksi'] ?? null) == 'saldo') {
+            CashPengembalianRef::replace('armada', (int) $cr_id, CashPengembalianDocs::withIds(
+                $returnDocs,
+                'armada',
+                CashPengembalianDocs::armadaFilter($customer)
+            ));
         }
     }
 
@@ -1908,6 +1924,21 @@ class ReportController extends Controller
             $data['bank_id'] = 0;
         }
 
+        $returnDocs = [];
+        if (($data['oc_transaksi'] ?? null) == 'saldo') {
+            $returnDocs = CashPengembalianDocs::parse($data['return_docs'] ?? null);
+            $armada = Customer::find($data['customer_id']);
+            $reject = CashPengembalianDocs::rejectArmada(
+                $returnDocs,
+                CashPengembalianDocs::armadaFilter($armada),
+                (int) $data['cr_id']
+            );
+            if ($reject) {
+                $reject['header'] = 'Gagal Update';
+                return response()->json($reject);
+            }
+        }
+
         if ($data['oc_transaksi'] == "saldo") {
             $data['cr_aksi'] = 1;
             $data['bank_id'] = 0;
@@ -1919,6 +1950,15 @@ class ReportController extends Controller
             $data['cr_aksi'] = 2;
         }
         $cr_id = (new CashArmada())->updateCashArmada($data);
+
+        if (($data['oc_transaksi'] ?? null) == 'saldo') {
+            $armada = Customer::find($data['customer_id']);
+            CashPengembalianRef::replace('armada', (int) $cr_id, CashPengembalianDocs::withIds(
+                $returnDocs,
+                'armada',
+                CashPengembalianDocs::armadaFilter($armada)
+            ));
+        }
 
         if ($data['oc_transaksi'] == "saldo"){
             $notes = $data['cr_notes'] . " dari armada " . $customer;
@@ -2101,6 +2141,14 @@ class ReportController extends Controller
 
         $total = 0;
         $sales = Staff::find($data['staff_id']);
+        $returnDocs = [];
+        if (($data['oc_transaksi'] ?? null) == 'saldo' && (string) ($data['cs_aksi'] ?? '') === '3') {
+            $returnDocs = CashPengembalianDocs::parse($data['return_docs'] ?? null);
+            $reject = CashPengembalianDocs::rejectSales($returnDocs, CashPengembalianDocs::salesFilter($sales));
+            if ($reject) {
+                return response()->json($reject);
+            }
+        }
         if ($data['oc_transaksi'] == "operasional"){
             $item = json_decode($data['items'], true);
     
@@ -2208,6 +2256,12 @@ class ReportController extends Controller
                 $value['cs_id'] = $cs_id;
                 (new CashSalesDetail())->insertCashSalesDetail($value);
             }
+        } elseif (($data['oc_transaksi'] ?? null) == 'saldo' && (string) ($data['cs_aksi'] ?? '') === '3') {
+            CashPengembalianRef::replace('sales', (int) $cs_id, CashPengembalianDocs::withIds(
+                $returnDocs,
+                'sales',
+                CashPengembalianDocs::salesFilter($sales)
+            ));
         }
     }
 
@@ -2243,6 +2297,20 @@ class ReportController extends Controller
 
         $id = [];
         $sales = Staff::find($data['staff_id']);
+        $returnDocs = [];
+        // Update saldo sales menimpa cs_aksi jadi 1; dokumen dicek dari baris yang tersimpan.
+        if ($existing && (int) $existing->cs_aksi === 3) {
+            $returnDocs = CashPengembalianDocs::parse($data['return_docs'] ?? null);
+            $reject = CashPengembalianDocs::rejectSales(
+                $returnDocs,
+                CashPengembalianDocs::salesFilter($sales),
+                (int) $existing->cs_id
+            );
+            if ($reject) {
+                $reject['header'] = 'Gagal Update';
+                return response()->json($reject);
+            }
+        }
 
         if ($data['oc_transaksi'] == "operasional"){
             $total = 0;
@@ -2259,6 +2327,14 @@ class ReportController extends Controller
         if ($data['oc_transaksi'] == "saldo") $data['cs_aksi'] = 1;
         else if ($data['oc_transaksi'] == "operasional") $data['cs_aksi'] = 2;
         $cs_id = (new CashSales())->updateCashSales($data);
+
+        if ($existing && (int) $existing->cs_aksi === 3) {
+            CashPengembalianRef::replace('sales', (int) $cs_id, CashPengembalianDocs::withIds(
+                $returnDocs,
+                'sales',
+                CashPengembalianDocs::salesFilter($sales)
+            ));
+        }
 
         if ($data['oc_transaksi'] == "saldo"){
             $notes = $data['cs_notes'] . " dari sales " . $sales->staff_name;
