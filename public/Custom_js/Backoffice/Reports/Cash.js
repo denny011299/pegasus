@@ -45,15 +45,18 @@
 
     function cashChildColWidths() {
         var $aksiTh = $('#tableCash thead th:last-child');
-        var aksiW = $aksiTh.length ? Math.max(96, Math.round($aksiTh.outerWidth())) : 112;
+        var aksiW = $aksiTh.length ? Math.round($aksiTh.outerWidth()) : 76;
+        var $refTh = $('#tableCash thead th').eq(4);
+        var refW = $refTh.length ? Math.round($refTh.outerWidth()) : 120;
         return [
             '72px',
             '104px',
             '310px',
+            refW + 'px',
             '122px',
             '122px',
             '122px',
-            '48px',
+            '44px',
             'auto',
             aksiW + 'px',
         ];
@@ -81,6 +84,7 @@
             '<td></td>' +
             '<td class="cash-ch-date">' + (dateText || '') + '</td>' +
             '<td class="cash-ch-note">' + (noteHtml || '') + '</td>' +
+            '<td></td>' +
             '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
@@ -101,6 +105,7 @@
             '<td></td>' +
             '<td></td>' +
             '<td class="cash-ch-note">Total Akhir</td>' +
+            '<td></td>' +
             '<td class="cash-ch-money cash-ch-money--in">' + masuk + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out">' + keluar + '</td>' +
             '<td class="cash-ch-money cash-ch-money--out1">' + keluar1 + '</td>' +
@@ -294,8 +299,25 @@
                 cashControlColumn(),
                 { data: "date", width: "9%"},
                 { data: "status_text", className: "text-center", width: "14%"},
-                { data: "cash_description", width: "18%"},
-                { data: "debit_text", className: "text-end", width: "12%"},
+                { data: "cash_description", width: "14%"},
+                {
+                    data: "return_docs",
+                    width: "12%",
+                    className: "col-cash-ref-stack",
+                    defaultContent: "-",
+                    render: function (docs) {
+                        var nos = [];
+                        (Array.isArray(docs) ? docs : []).forEach(function (doc) {
+                            var no = String((doc && doc.no) || "").trim();
+                            if (no) nos.push(no);
+                        });
+                        if (!nos.length) return '<span class="text-muted">-</span>';
+                        return nos.map(function (no) {
+                            return "<div>" + cashNoteHtml(no) + "</div>";
+                        }).join("");
+                    },
+                },
+                { data: "debit_text", className: "text-end", width: "10%"},
                 { data: "credit_text1", className: "text-end", width: "12%"},
                 { data: "credit_text2", className: "text-end", width: "12%"},
                 { data: "created_by_name", defaultContent: "-" , render: function(data) { return typeof renderCreatedByName === "function" ? renderCreatedByName(data) : data; } },
@@ -366,6 +388,7 @@
         }
         tr.addClass('shown');
         $icon.removeClass('fe-plus-circle').addClass('fe-minus-circle');
+        syncCashChildWidths();
     });
 
     function formatArmada(rowData) {

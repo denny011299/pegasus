@@ -6,95 +6,242 @@
         .daterangepicker {
             z-index: 1060 !important;
         }
-        /* ═══ Filter Bar (Rapi & Sejajar Desktop / Mobile) ═══ */
+        /* ═══ Filter Card — Opsi 1 (Proporsi Persis Referensi List Produk) ═══ */
         .cash-filter-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+            background: #ffffff !important;
+            margin-bottom: 18px !important;
+            overflow: visible !important;
         }
-
-        .cash-filter-card .card-body {
-            padding: 16px 20px;
+        .cash-filter-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 20px !important;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            border-radius: 12px 12px 0 0;
         }
-
-        .cash-filter-card .form-label {
-            font-size: 12px;
+        .cash-filter-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
             font-weight: 600;
-            color: #475569;
-            margin-bottom: 6px;
-            display: block;
+            color: #0f172a;
+            margin: 0;
+        }
+        .cash-filter-title-ic {
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .cash-filter-card .card-body {
+            padding: 16px 20px 20px !important;
+        }
+        .op-filter-scope .form-label {
+            display: block !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            color: #475569 !important;
+            margin-bottom: 7px !important;
+            line-height: 1.3 !important;
         }
 
-        .cash-filter-card .form-select,
-        .cash-filter-card .form-control {
-            height: 42px;
-            font-size: 13px;
-            border-color: #cbd5e1;
-            border-radius: 8px;
-        }
-
-        .cash-filter-card #cashType {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            padding-right: 32px;
-        }
-
-        .cash-filter-card .form-select:focus,
-        .cash-filter-card .form-control:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        }
-
-        .cash-filter-card .select2-container {
-            width: 100% !important;
-        }
-        .cash-filter-card .select2-container--default .select2-selection--single {
-            height: 42px !important;
-            border: 1px solid #cbd5e1 !important;
+        /* Shared modern 40px controls matching reference */
+        .op-filter-scope .form-select,
+        .op-filter-scope .form-control {
+            height: 40px !important;
+            min-height: 40px !important;
+            max-height: 40px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+            border: 1px solid #e2e8f0 !important;
             border-radius: 8px !important;
             background-color: #ffffff !important;
-            display: flex;
-            align-items: center;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: none !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
         }
-        .cash-filter-card .select2-container--default .select2-selection--single:hover {
-            border-color: #94a3b8 !important;
+        .op-filter-scope .form-control:hover {
+            border-color: #cbd5e1 !important;
         }
-        .cash-filter-card .select2-container--default.select2-container--open .select2-selection--single,
-        .cash-filter-card .select2-container--default.select2-container--focus .select2-selection--single {
+        .op-filter-scope .form-control:focus {
+            border-color: #2563eb !important;
+            background-color: #ffffff !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+            outline: none !important;
+        }
+        .op-filter-scope .select2-container {
+            width: 100% !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single,
+        .op-filter-scope .select2-container .select2-selection--single {
+            height: 40px !important;
+            min-height: 40px !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 8px !important;
+            background-color: #ffffff !important;
+            box-shadow: none !important;
+            display: flex !important;
+            align-items: center !important;
+            position: relative !important;
+            padding: 0 !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single:hover {
+            border-color: #cbd5e1 !important;
+        }
+        .op-filter-scope .select2-container--default.select2-container--open .select2-selection--single,
+        .op-filter-scope .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #2563eb !important;
+            background-color: #ffffff !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 38px !important;
+            padding-left: 12px !important;
+            padding-right: 44px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+            width: 100% !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #94a3b8 !important;
+            font-weight: 400 !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute !important;
+            right: 26px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            float: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            line-height: 1 !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #94a3b8 !important;
+            font-size: 14px !important;
+            background: transparent !important;
+            transition: background-color 0.14s ease, color 0.14s ease !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+            background-color: #fee2e2 !important;
+            color: #dc2626 !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 38px !important;
+            width: 24px !important;
+            right: 6px !important;
+            top: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .op-filter-scope .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            position: static !important;
+            display: inline-block !important;
+            width: 6px !important;
+            height: 6px !important;
+            margin: -2px 0 0 0 !important;
+            border: none !important;
+            border-right: 1.5px solid #64748b !important;
+            border-bottom: 1.5px solid #64748b !important;
+            transform: rotate(45deg) !important;
+            transition: transform 0.2s ease, border-color 0.2s ease !important;
+        }
+        .op-filter-scope .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+            transform: rotate(-135deg) !important;
+            border-color: #2563eb !important;
+            margin-top: 2px !important;
+        }
+        .select2-dropdown.cash-status-dd {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+            padding: 6px !important;
+            margin-top: 5px !important;
+            background: #ffffff !important;
+            overflow: hidden !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown {
+            padding: 2px 2px 6px !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown .select2-search__field {
+            height: 34px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            padding: 4px 11px !important;
+            font-size: 12.5px !important;
+            color: #1e293b !important;
+            background: #f8fafc !important;
+            outline: none !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-search--dropdown .select2-search__field:focus {
+            background: #ffffff !important;
             border-color: #2563eb !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
         }
-        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 40px !important;
-            padding-left: 12px !important;
-            padding-right: 32px !important;
-            font-size: 13px;
-            font-weight: 500;
-            color: #1e293b;
-        }
-        .cash-filter-card .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 40px !important;
-            right: 8px !important;
-        }
-        .select2-dropdown.cash-status-dd {
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 10px !important;
-            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18) !important;
-            padding: 5px !important;
-            margin-top: 4px;
-            overflow: hidden;
+        .select2-dropdown.cash-status-dd .select2-results__options {
+            max-height: 230px !important;
+            padding: 0 !important;
         }
         .select2-dropdown.cash-status-dd .select2-results__option {
-            padding: 8px 10px !important;
-            border-radius: 7px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #334155;
-            margin-bottom: 2px;
+            padding: 8px 11px !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #334155 !important;
+            margin-bottom: 2px !important;
+            position: relative !important;
+            transition: background-color 0.12s ease, color 0.12s ease !important;
         }
-        .select2-dropdown.cash-status-dd .select2-results__option:last-child { margin-bottom: 0; }
+        .op-person-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .op-person-wrap .select2-container,
+        .op-person-wrap .select2-container--open {
+            position: relative;
+            z-index: 1 !important;
+        }
+        .op-person-ic {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 13.5px;
+            pointer-events: none;
+            z-index: 10 !important;
+            transition: color 0.16s ease;
+        }
+        .op-person-wrap:focus-within .op-person-ic {
+            color: #2563eb;
+        }
+        .op-person-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-left: 33px !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option:last-child { margin-bottom: 0 !important; }
         .select2-dropdown.cash-status-dd .select2-results__option--highlighted[aria-selected] {
             background-color: #eff6ff !important;
             color: #1d4ed8 !important;
@@ -102,7 +249,18 @@
         .select2-dropdown.cash-status-dd .select2-results__option[aria-selected="true"] {
             background-color: #f1f5f9 !important;
             color: #0f172a !important;
-            font-weight: 600;
+            font-weight: 600 !important;
+            padding-right: 28px !important;
+        }
+        .select2-dropdown.cash-status-dd .select2-results__option[aria-selected="true"]::after {
+            content: "✓";
+            position: absolute;
+            right: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: 700;
+            color: #2563eb;
         }
         .cash-st-opt {
             display: inline-flex;
@@ -128,36 +286,75 @@
         .cash-type-ic--armada { color: #059669; }
         .cash-type-ic--sales  { color: #d97706; }
 
-        /* Precision Filter Grid: Tipe Kas lega (tidak kepotong), Clear ringkas */
+        /* Adaptive Filter Grid + Header Reset Button (Proporsi Referensi) */
         .cash-filter-grid {
-            display: grid;
-            grid-template-columns: minmax(220px, 1.35fr) minmax(185px, 1.1fr) minmax(185px, 1.1fr) minmax(175px, 1fr) auto;
-            gap: 12px;
-            align-items: end;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
         }
-        .cash-filter-item { min-width: 0; }
-        .cash-filter-card .btn-clear {
-            height: 42px;
-            padding: 0 16px;
+        .cash-filter-item {
+            flex: 1 1 190px;
+            min-width: 0;
+        }
+        .cash-filter-item--type {
+            flex: 1.25 1 225px;
+        }
+        .cash-filter-date-badge {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            white-space: nowrap;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 2;
         }
-        @media (max-width: 1120px) {
-            .cash-filter-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-            .cash-filter-clear { grid-column: 1 / -1; }
-            .cash-filter-clear .btn-clear { width: 100%; }
+        .op-filter-scope .cash-date-wrap #filter_date_range {
+            padding-left: 34px !important;
+        }
+        .cash-filter-header .btn-clear {
+            height: 34px !important;
+            padding: 0 13px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            border-radius: 8px !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #ffffff !important;
+            color: #475569 !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            white-space: nowrap !important;
+            box-shadow: none !important;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+        }
+        .cash-filter-header .btn-clear:hover {
+            background: #eff6ff !important;
+            border-color: #93c5fd !important;
+            color: #1d4ed8 !important;
+        }
+        .cash-filter-header .btn-clear i {
+            font-size: 12.5px;
+            transition: transform 0.2s ease;
+        }
+        .cash-filter-header .btn-clear:hover i {
+            transform: rotate(-45deg);
         }
         @media (max-width: 640px) {
-            .cash-filter-grid {
-                grid-template-columns: 1fr;
+            .cash-filter-header {
+                padding: 10px 14px !important;
+            }
+            .cash-filter-card .card-body {
+                padding: 12px 14px 14px !important;
+            }
+            .cash-filter-item,
+            .cash-filter-item--type {
+                flex: 1 1 100%;
             }
         }
 
@@ -413,6 +610,16 @@
             font-variant-numeric: tabular-nums;
         }
 
+        #tableCash tbody td.col-cash-ref-stack {
+            white-space: normal !important;
+            line-height: 1.35;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #tableCash tbody td.col-cash-ref-stack div + div {
+            margin-top: 2px;
+        }
+
         #tableCash td.d-flex a {
             display: inline-flex !important;
             align-items: center;
@@ -451,11 +658,7 @@
 
         #tableCash-wrap[data-cash-type="sales"] .dt-skeleton-head,
         #tableCash-wrap[data-cash-type="sales"] .dt-skeleton-row {
-            grid-template-columns: 3% 9% 9% 11% 20% 11% 10% 10% 7% 7% 3%;
-        }
-
-        #tableCash-wrap[data-cash-type="sales"] .skel-col-ref-ship {
-            display: none !important;
+            grid-template-columns: 3% 8% 9% 10% 17% 10% 10% 9% 9% 6% 6% 3%;
         }
 
         #tableCash-wrap[data-cash-type="admin"] .dt-skeleton-head,
@@ -809,6 +1012,388 @@
             text-align: right;
         }
 
+        /* ═══ Modal Tambah Aktivitas Armada — Layout Modern & Semua Dropdown Rapi ═══ */
+        :is(#add_cash_armada, #add_cash_sales) .armada-modal-content {
+            border: none !important;
+            border-radius: 16px !important;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.24) !important;
+            overflow: visible !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-modal-header {
+            padding: 18px 24px 15px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
+            background: #ffffff;
+            border-radius: 16px 16px 0 0;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-modal-head-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-modal-ic {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .modal-title {
+            font-size: 16.5px !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            letter-spacing: -0.01em;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-modal-body {
+            padding: 20px 24px 22px !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .modal-footer {
+            padding: 14px 24px !important;
+            background: #f8fafc !important;
+            border-top: 1px solid #eef2f7 !important;
+            border-radius: 0 0 16px 16px;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .input-block label,
+        :is(#add_cash_armada, #add_cash_sales) .form-label {
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            color: #475569 !important;
+            margin-bottom: 6px !important;
+            display: block;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-primary-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-col-date {
+            flex: 0.9 1 170px;
+            min-width: 0;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-col-fleet {
+            flex: 1 1 200px;
+            min-width: 0;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .armada-col-docs {
+            flex: 1.35 1 235px;
+            min-width: 0;
+        }
+        @media (max-width: 767.98px) {
+            :is(#add_cash_armada, #add_cash_sales) .armada-col-date,
+            :is(#add_cash_armada, #add_cash_sales) .armada-col-fleet,
+            :is(#add_cash_armada, #add_cash_sales) .armada-col-docs {
+                flex: 1 1 100%;
+            }
+        }
+
+        /* Inputs & Input Group inside :is(#add_cash_armada, #add_cash_sales) */
+        :is(#add_cash_armada, #add_cash_sales) .form-control,
+        :is(#add_cash_armada, #add_cash_sales) .form-select {
+            height: 40px !important;
+            min-height: 40px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 9px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #0f172a !important;
+            background-color: #ffffff !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .form-control:hover,
+        :is(#add_cash_armada, #add_cash_sales) .form-select:hover {
+            border-color: #94a3b8 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .form-control:focus,
+        :is(#add_cash_armada, #add_cash_sales) .form-select:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+            outline: none !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .form-select:disabled,
+        :is(#add_cash_armada, #add_cash_sales) .form-control:disabled {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .fix-nominal .input-group-text {
+            height: 40px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-right: none !important;
+            border-radius: 9px 0 0 9px !important;
+            background: #f8fafc !important;
+            color: #475569 !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            padding: 0 12px !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .fix-nominal .form-control {
+            border-radius: 0 9px 9px 0 !important;
+        }
+
+        /* Select2 Single & Multiple inside :is(#add_cash_armada, #add_cash_sales) */
+        :is(#add_cash_armada, #add_cash_sales) .select2-container {
+            width: 100% !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single {
+            height: 40px !important;
+            min-height: 40px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 9px !important;
+            background-color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            position: relative !important;
+            padding: 0 !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single:hover {
+            border-color: #94a3b8 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--open .select2-selection--single,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 38px !important;
+            padding-left: 12px !important;
+            padding-right: 44px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #0f172a !important;
+            width: 100% !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #94a3b8 !important;
+            font-weight: 400 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute !important;
+            right: 28px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            float: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            line-height: 1 !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #94a3b8 !important;
+            font-size: 14px !important;
+            background: transparent !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+            background-color: #fee2e2 !important;
+            color: #dc2626 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 38px !important;
+            width: 26px !important;
+            right: 6px !important;
+            top: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            position: static !important;
+            display: inline-block !important;
+            width: 6px !important;
+            height: 6px !important;
+            margin: -2px 0 0 0 !important;
+            border: none !important;
+            border-right: 1.5px solid #64748b !important;
+            border-bottom: 1.5px solid #64748b !important;
+            transform: rotate(45deg) !important;
+            transition: transform 0.2s ease, border-color 0.2s ease !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+            transform: rotate(-135deg) !important;
+            border-color: #2563eb !important;
+            margin-top: 2px !important;
+        }
+
+        /* Select2 Multiple (No. Pengiriman — 1 baris penuh, chip rapi berjejer) */
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple {
+            min-height: 40px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 9px !important;
+            background-color: #ffffff !important;
+            padding: 5px 32px 5px 10px !important;
+            position: relative !important;
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            gap: 5px !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__clear {
+            position: absolute !important;
+            right: 8px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 20px !important;
+            height: 20px !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #94a3b8 !important;
+            font-size: 15px !important;
+            line-height: 1 !important;
+            background: transparent !important;
+            border: none !important;
+            transition: background-color 0.14s ease, color 0.14s ease !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__clear:hover {
+            background-color: #fee2e2 !important;
+            color: #dc2626 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple:hover {
+            border-color: #94a3b8 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--open .select2-selection--multiple,
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            gap: 4px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background: #eff6ff !important;
+            border: 1px solid #bfdbfe !important;
+            color: #1d4ed8 !important;
+            border-radius: 6px !important;
+            padding: 2px 8px !important;
+            margin: 0 !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: #2563eb !important;
+            margin: 0 !important;
+            font-weight: 700 !important;
+            border-right: none !important;
+            padding: 0 !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+            color: #dc2626 !important;
+            background: transparent !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-search--inline {
+            margin: 0 !important;
+            flex: 1 1 110px !important;
+        }
+        :is(#add_cash_armada, #add_cash_sales) .select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+            margin: 0 !important;
+            padding: 2px 2px !important;
+            height: 28px !important;
+            font-size: 13px !important;
+            color: #0f172a !important;
+            width: 100% !important;
+        }
+
+        /* Modern Dropdown Panel for ALL Select2 inside :is(#add_cash_armada, #add_cash_sales) */
+        .select2-dropdown.armada-modal-dd {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+            padding: 6px !important;
+            margin-top: 5px !important;
+            background: #ffffff !important;
+            overflow: hidden !important;
+            z-index: 1065 !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-search--dropdown {
+            padding: 2px 2px 6px !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-search--dropdown .select2-search__field {
+            height: 34px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            padding: 4px 11px !important;
+            font-size: 12.5px !important;
+            color: #1e293b !important;
+            background: #f8fafc !important;
+            outline: none !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-search--dropdown .select2-search__field:focus {
+            background: #ffffff !important;
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__options {
+            max-height: 220px !important;
+            padding: 0 !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__option {
+            padding: 8px 11px !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #334155 !important;
+            margin-bottom: 2px !important;
+            position: relative !important;
+            transition: background-color 0.12s ease, color 0.12s ease !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__option:last-child {
+            margin-bottom: 0 !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__option--highlighted[aria-selected],
+        .select2-dropdown.armada-modal-dd .select2-results__option--highlighted {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__option[aria-selected="true"] {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: 600 !important;
+            padding-right: 28px !important;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__option[aria-selected="true"]::after {
+            content: "✓";
+            position: absolute;
+            right: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+        .select2-dropdown.armada-modal-dd .select2-results__message {
+            color: #94a3b8 !important;
+            font-size: 12.5px !important;
+            padding: 8px 10px !important;
+        }
+
     </style>
 @endsection
 @section('content')
@@ -842,11 +1427,21 @@
             @endcomponent
             <!-- /Page Header -->
 
-            <!-- Filter Bar: Tipe Kas -> Rentang Tanggal -> Filter dinamis sesuai tipe kas -->
-            <div class="card cash-filter-card mb-3">
+            {{-- Filter Card (Opsi 1 Modern & Eye-Catching): Header beraksen biru + Reset Filter kanan atas --}}
+            <div class="card cash-filter-card op-filter-scope">
+                <div class="cash-filter-header">
+                    <div class="cash-filter-title">
+                        <span class="cash-filter-title-ic"><i class="fe fe-filter" aria-hidden="true"></i></span>
+                        <span>Filter Kas Operasional</span>
+                    </div>
+                    <a href="javascript:void(0);" class="btn btn-clear">
+                        <i class="fe fe-rotate-ccw" aria-hidden="true"></i>
+                        <span>Reset Filter</span>
+                    </a>
+                </div>
                 <div class="card-body">
                     <div class="cash-filter-grid">
-                        <div class="cash-filter-item">
+                        <div class="cash-filter-item cash-filter-item--type">
                             <label class="form-label" for="cashType">Tipe Kas</label>
                             <select class="form-select" id="cashType">
                                 @if ($admin)
@@ -866,7 +1461,7 @@
                         <div class="cash-filter-item">
                             <label class="form-label" for="filter_date_range">Rentang Tanggal</label>
                             <div class="cash-date-wrap">
-                                <i class="fe fe-calendar cash-date-icon" aria-hidden="true"></i>
+                                <span class="cash-filter-date-badge"><i class="fe fe-calendar" aria-hidden="true"></i></span>
                                 <input type="text" id="filter_date_range" class="form-control" placeholder="Pilih rentang tanggal" autocomplete="off" readonly>
                             </div>
                         </div>
@@ -882,12 +1477,6 @@
                                 <option value="2">Diterima</option>
                                 <option value="3">Ditolak</option>
                             </select>
-                        </div>
-                        <div class="cash-filter-clear">
-                            <a href="javascript:void(0);" class="btn btn-outline-secondary btn-clear">
-                                <i class="fe fe-rotate-ccw" aria-hidden="true"></i>
-                                <span>Clear</span>
-                            </a>
                         </div>
                     </div>
                 </div>

@@ -1,26 +1,29 @@
   <div class="modal modal-lg custom-modal fade" id="add_cash_sales" role="dialog" data-bs-backdrop="static"
     data-bs-keyboard="false">
-    <div class="modal-dialog modal-dialog-centered modal-md">
-      <div class="modal-content">
-        <div class="modal-header border-0 pb-0">
-          <div class="form-header modal-header-title  text-start mb-0">
-            <h4 class="mb-0 modal-title">Tambah Aktivitas Sales</h4>
-            {{-- GitHub #216: ref dokumen pembayaran API (PB/…), hanya terisi dari PMO --}}
-            <small class="cash-ref-payment-number text-muted d-none">
-                Ref. Pembayaran
-                <i class="fe fe-info ms-1" style="font-size:11px;cursor:help" data-bs-toggle="tooltip" data-bs-placement="top" title="Referensi dari dokumen pembayaran Pegasus Management Order (PMO)."></i>:
-                <span class="fw-semibold text-dark"></span>
-            </small>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content armada-modal-content">
+        <div class="modal-header armada-modal-header">
+          <div class="armada-modal-head-left">
+            <span class="armada-modal-ic"><i class="fe fe-user-check" aria-hidden="true"></i></span>
+            <div class="form-header modal-header-title text-start mb-0">
+              <h4 class="mb-0 modal-title">Tambah Aktivitas Sales</h4>
+              {{-- GitHub #216: ref dokumen pembayaran API (PB/…), hanya terisi dari PMO --}}
+              <small class="cash-ref-payment-number text-muted d-none">
+                  Ref. Pembayaran
+                  <i class="fe fe-info ms-1" style="font-size:11px;cursor:help" data-bs-toggle="tooltip" data-bs-placement="top" title="Referensi dari dokumen pembayaran Pegasus Management Order (PMO)."></i>:
+                  <span class="fw-semibold text-dark"></span>
+              </small>
+            </div>
           </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup">
+          <button type="button" class="btn-close armada-modal-close" data-bs-dismiss="modal" aria-label="Tutup">
           </button>
         </div>
         <form action="#">
-          <div class="modal-body">
+          <div class="modal-body armada-modal-body">
             <div class="form-groups-item border-0 pb-0">
-              <div class="row">
+              <div class="row g-3">
                 <div class="col-12 col-lg-6">
-                  <div class="input-block mb-3">
+                  <div class="input-block mb-0">
                     <label>Jenis Aktivitas</label>
                     <select class="form-select" id="jenis_input_sales">
                       <option value="saldo">Manajemen Saldo Kas</option>
@@ -28,32 +31,37 @@
                     </select>
                   </div>
                 </div>
-                <div class="col-12 col-lg-6"></div>
+                <div class="col-12 col-lg-6 saldo_kas">
+                  <div class="input-block mb-0">
+                    <label>Aksi Dana<span class="text-danger">*</span></label>
+                    <select class="form-select fill" id="aksi_sales">
+                      <option value=1>Pemasukan</option>
+                      <option value=2>Setor ke Bank</option>
+                      <option value=3>Pengembalian</option>
+                    </select>
+                  </div>
+                </div>
                 <div class="col-12">
-                <div class="row g-2" id="inputModal">
-                  <div class="col-12 col-lg-6 saldo_kas">
-                    <div class="input-block mb-3">
-                      <label>Aksi Dana<span class="text-danger">*</span></label>
-                      <select class="form-select fill" id="aksi_sales">
-                        <option value=1>Pemasukan</option>
-                        <option value=2>Setor ke Bank</option>
-                        <option value=3>Pengembalian</option>
-                      </select>
-                    </div>
-                  </div>
+                <div class="row g-3" id="inputModal">
                   <div class="col-12 col-lg-6">
-                    <div class="input-block mb-3">
+                    <div class="input-block mb-0">
                       <label>Tanggal<span class="text-danger">*</span></label>
-                      <input type="date" class="form-control fill" id="date_sales"></input>
+                      <input type="date" class="form-control fill" id="date_sales">
                     </div>
                   </div>
                   <div class="col-12 col-lg-6">
-                    <div class="input-block mb-3" id="row-cash">
+                    <div class="input-block mb-0" id="row-cash">
                       <label>Nama Sales<span class="text-danger">*</span></label>
                       <select class="form-select fill" id="staff_id_sales"></select>
                     </div>
                   </div>
-                  <div class="col-12 col-lg-6 foto operasional mb-3">
+                  <div class="col-12 pengembalian_docs" style="display:none">
+                    <div class="input-block mb-0" id="row-penagihan-pengembalian">
+                      <label>No. Penagihan<span class="text-danger">*</span></label>
+                      <select class="form-select" id="return_docs_sales" multiple></select>
+                    </div>
+                  </div>
+                  <div class="col-12 col-lg-6 foto operasional">
                     <label class="form-label d-flex">
                       Bukti Foto<span class="text-danger">*</span>
                       <span id="check_foto_sales" style="display: none" class="ms-2">
@@ -72,23 +80,23 @@
                     <input type="hidden" name="" id="bukti_sales">
                   </div>
                   <div class="col-12 col-lg-6 saldo_kas banks">
-                    <div class="input-block mb-3" id="row-bank">
+                    <div class="input-block mb-0" id="row-bank">
                       <label>Bank Account<span class="text-danger">*</span></label>
                       <select class="form-select fill" id="bank_account"></select>
                     </div>
                   </div>
                   <div class="col-12 col-lg-6 saldo_kas">
-                    <div class="input-block mb-3">
+                    <div class="input-block mb-0">
                       <label>Nominal<span class="text-danger">*</span></label>
                       <div class="input-group fix-nominal">
-                        <span class="input-group-text">Rp </span>
+                        <span class="input-group-text">Rp</span>
                         <input class="form-control fill number-minus nominal_minus saldos" id="oc_nominal_sales"
-                          placeholder="Contoh: 10.000"></input>
+                          placeholder="Contoh: 10.000">
                       </div>
                     </div>
                   </div>
                   <div class="col-12 col-lg-6 saldo_kas">
-                    <div class="input-block mb-3">
+                    <div class="input-block mb-0">
                       <label>Keterangan<span class="text-danger">*</span></label>
                       <input type="text" class="form-control fill saldos" id="oc_notes_sales"
                         placeholder="Contoh: Pengembalian kas harian">

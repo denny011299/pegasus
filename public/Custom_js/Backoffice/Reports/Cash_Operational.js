@@ -158,19 +158,35 @@
         };
     }
 
+    function cashRefStackHtml(docs, fallback) {
+        var nos = [];
+        (Array.isArray(docs) ? docs : []).forEach(function (doc) {
+            var no = String((doc && doc.no) || '').trim();
+            if (no) nos.push(no);
+        });
+        if (!nos.length) {
+            String(fallback || '').split(',').forEach(function (part) {
+                var no = part.trim();
+                if (no) nos.push(no);
+            });
+        }
+        if (!nos.length) return '<span class="text-muted">-</span>';
+        return nos.map(function (no) {
+            return '<div>' + $('<div>').text(no).html() + '</div>';
+        }).join('');
+    }
+
     // Dompet Virtual Armada: tampilkan nomor dokumen saja (ref_shipment_no_doc),
     // jangan fallback ke ref_shipment_id (id internal PMO).
     function refShipmentColumn() {
         return {
             data: 'ref_shipment_no_doc',
             defaultContent: '-',
-            className: 'col-cash-nowrap',
-            width: '10%',
-            visible: type === 'armada',
-            render: function (data) {
-                var val = (data || '').toString().trim();
-                if (!val) return '<span class="text-muted">-</span>';
-                return $('<div>').text(val).html();
+            className: 'col-cash-ref-stack',
+            width: '12%',
+            visible: type === 'armada' || type === 'sales',
+            render: function (data, _type, row) {
+                return cashRefStackHtml(row && row.return_docs, data);
             },
         };
     }
@@ -178,7 +194,7 @@
     function syncRefPaymentNumberColumn() {
         if (!table) return;
         table.column(REF_PAYMENT_NUMBER_COLUMN).visible(type === 'armada' || type === 'sales', false);
-        table.column(REF_SHIPMENT_COLUMN).visible(type === 'armada', false);
+        table.column(REF_SHIPMENT_COLUMN).visible(type === 'armada' || type === 'sales', false);
         table.columns.adjust();
     }
 
@@ -203,7 +219,10 @@
             $('#tableCash thead th').eq(3).text('Staff');
             $('.filter_person').html(`
                 <label class="form-label" for="filter_staff_id">Staff</label>
-                <select class="form-select" id="filter_staff_id"></select>
+                <div class="op-person-wrap">
+                    <i class="fe fe-user op-person-ic" aria-hidden="true"></i>
+                    <select class="form-select" id="filter_staff_id"></select>
+                </div>
             `);
             autocompleteStaff('#filter_staff_id');
             $('.total-summary').hide();
@@ -214,7 +233,10 @@
             $('#tableCash thead th').eq(3).text('Armada');
             $('.filter_person').html(`
                 <label class="form-label" for="filter_customer_id">Armada</label>
-                <select class="form-select" id="filter_customer_id"></select>
+                <div class="op-person-wrap">
+                    <i class="fe fe-truck op-person-ic" aria-hidden="true"></i>
+                    <select class="form-select" id="filter_customer_id"></select>
+                </div>
             `);
             $('.info_card').html(`
                 <span class="cash-summary-icon"><i class="fe fe-dollar-sign"></i></span>
@@ -228,9 +250,13 @@
 
         if (type === 'sales') {
             $('#tableCash thead th').eq(3).text('Sales');
+            $('#tableCash thead th').eq(6).contents().first().replaceWith('Ref. Penagihan ');
             $('.filter_person').html(`
                 <label class="form-label" for="filter_sales_id">Sales</label>
-                <select class="form-select" id="filter_sales_id"></select>
+                <div class="op-person-wrap">
+                    <i class="fe fe-user-check op-person-ic" aria-hidden="true"></i>
+                    <select class="form-select" id="filter_sales_id"></select>
+                </div>
             `);
             $('.info_card').html(`
                 <span class="cash-summary-icon"><i class="fe fe-dollar-sign"></i></span>
@@ -604,6 +630,8 @@
             $('.operasional').hide();
             $('#label_nominal_armada').html('Nominal Pengembalian<span class="text-danger">*</span>');
             $('#oc_notes_armada').attr('placeholder', 'Contoh: Pengembalian kas harian').attr('disabled', false);
+            $('#add_cash_armada .pengembalian_docs').show();
+            initPengirimanPengembalianSelect();
         } else if (jenis == "manajemen_saldo") {
             $('.saldo_kas').show();
             $('.manajemen_saldo_kas').show();
@@ -612,10 +640,12 @@
             $('#aksi_armada').val(2);
             autocompleteRekening('#bank_account_armada', '#add_cash_armada .modal-body');
             $('#oc_notes_armada').attr('placeholder', 'Contoh: Setor ke bank').attr('disabled', true);
+            $('#add_cash_armada .pengembalian_docs').hide();
         } else if (jenis == "operasional") {
             $('.saldo_kas').hide();
             $('.manajemen_saldo_kas').hide();
             $('.operasional').show();
+            $('#add_cash_armada .pengembalian_docs').hide();
         }
         $('#add_cash_armada input').val("");
         $("#oc_date_armada").val(todayStr).attr('disabled', false);
@@ -647,6 +677,7 @@
         } else if ($(this).val() == "operasional") {
             $('.saldo_kas').hide();
             $('.operasional').show();
+            $('#add_cash_sales .pengembalian_docs').hide();
         }
         $('#add_cash_sales input').val("");
         $("#date_sales").val(todayStr).attr('disabled', false);
@@ -750,6 +781,7 @@
             $('#jenis_input_armada').val("operasional").attr('disabled', false).trigger('change');
             autocompleteCustomer('#customer_id_armada', '#add_cash_armada .modal-body');
             autocompleteCashCategory('#cc_id', '#add_cash_armada .modal-body');
+            clearReturnDocSelect('#return_docs_armada');
             armadaSignedDetail = false; // input manual selalu mode lama
             $('.total_armada').html("Rp 0");
             $("#oc_date_armada").val(todayStr).attr('disabled', false);
@@ -780,6 +812,7 @@
             $('#aksi_sales').val(1).attr('disabled', false).trigger('change');
             autocompleteStaffSales('#staff_id_sales', '#add_cash_sales .modal-body');
             autocompleteCashCategory('#cc_id_sales', '#add_cash_sales .modal-body');
+            clearReturnDocSelect('#return_docs_sales');
             autocompleteRekening('#bank_account', '#add_cash_sales .modal-body');
             salesSignedDetail = false; // input manual selalu mode lama
             $('.total_sales').html("Rp 0");
@@ -841,6 +874,91 @@
         $input.val(formatRupiahMinus(n)).attr('disabled', false);
     }
 
+    function clearReturnDocSelect(sel) {
+        var $el = $(sel);
+        if ($el.hasClass('select2-hidden-accessible')) {
+            $el.val(null).trigger('change');
+        } else {
+            $el.empty();
+        }
+    }
+
+    function returnDocPayload(sel, idKey) {
+        var docs = [];
+        (($(sel).select2('data')) || []).forEach(function (row) {
+            var no = String(row.id || row.text || '').trim();
+            if (!no) return;
+            docs.push({ id: String(row[idKey] || '').trim(), no: no });
+        });
+        return docs;
+    }
+
+    function fillReturnDocSelect(sel, docs, disabled) {
+        var $el = $(sel);
+        $el.empty();
+        (docs || []).forEach(function (doc) {
+            var no = String(doc.no || '').trim();
+            if (!no) return;
+            var opt = new Option(no, no, true, true);
+            $(opt).data('data', { id: no, text: no, pengiriman_id: doc.id || '', penagihan_id: doc.id || '' });
+            $el.append(opt);
+        });
+        $el.prop('disabled', !!disabled).trigger('change');
+    }
+
+    function initReturnDocSelect(sel, url, parent, extraData, placeholder) {
+        var $el = $(sel);
+        if ($el.hasClass('select2-hidden-accessible')) {
+            $el.select2('destroy');
+        }
+        $el.select2({
+            ajax: {
+                url: url,
+                dataType: 'json',
+                type: 'post',
+                delay: 250,
+                data: function (params) {
+                    return $.extend({
+                        keyword: params.term,
+                        _token: token
+                    }, typeof extraData === 'function' ? extraData() : {});
+                },
+                processResults: function (data) {
+                    return { results: data.data || [] };
+                }
+            },
+            placeholder: placeholder,
+            closeOnSelect: false,
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $(parent)
+        });
+    }
+
+    function initPengirimanPengembalianSelect() {
+        initReturnDocSelect('#return_docs_armada', '/autocompletePengirimanPengembalian', '#add_cash_armada .modal-body', function () {
+            return {
+                customer_id: $('#customer_id_armada').val() || '',
+                cr_id: mode == 2 ? ($('#add_cash_armada').attr('cr_id') || '') : ''
+            };
+        }, 'Pilih No. Pengiriman');
+    }
+
+    function initPenagihanPengembalianSelect() {
+        initReturnDocSelect('#return_docs_sales', '/autocompletePenagihanPengembalian', '#add_cash_sales .modal-body', function () {
+            return {
+                staff_id: $('#staff_id_sales').val() || '',
+                cs_id: mode == 2 ? ($('#add_cash_sales').attr('cs_id') || '') : ''
+            };
+        }, 'Pilih No. Penagihan');
+    }
+
+    function toggleSalesPenagihanSelect() {
+        var show = $('#jenis_input_sales').val() == 'saldo' && String($('#aksi_sales').val()) == '3';
+        $('#add_cash_sales .pengembalian_docs').toggle(show);
+        if (show) initPenagihanPengembalianSelect();
+    }
+
     function fillArmadaNominalFromSaldo() {
         var jenis = $('#jenis_input_armada').val();
         if (mode != 1 || (jenis != 'saldo' && jenis != 'manajemen_saldo')) return;
@@ -895,6 +1013,10 @@
 
     $(document).on('change', '#customer_id_armada', function(){
         fillArmadaNominalFromSaldo();
+        if ($('#jenis_input_armada').val() == "saldo") {
+            clearReturnDocSelect('#return_docs_armada');
+            initPengirimanPengembalianSelect();
+        }
     })
 
     $(document).on('change', '#bank_account_armada, #oc_date_armada', function () {
@@ -929,6 +1051,7 @@
             } else {
                 $('#oc_nominal_sales').val("").attr('disabled', false);
             }
+            toggleSalesPenagihanSelect();
         }
     })
 
@@ -946,6 +1069,10 @@
     $(document).on('change', '#staff_id_sales', function(){
         if ($('#jenis_input_sales').val() == "saldo" && $('#aksi_sales').val() >= 2){
             fillSalesNominalFromSaldo();
+        }
+        if ($('#jenis_input_sales').val() == "saldo" && String($('#aksi_sales').val()) == "3") {
+            clearReturnDocSelect('#return_docs_sales');
+            initPenagihanPengembalianSelect();
         }
     })
 
@@ -2049,6 +2176,12 @@
             return false;
         }
 
+        if (jenis_input == "saldo" && returnDocPayload('#return_docs_armada', 'pengiriman_id').length === 0) {
+            notifikasi('error', "Gagal Insert", 'Pilih minimal 1 No. Pengiriman');
+            ResetLoadingButton('.btn-save-armada', mode == 1?"Tambah Aktivitas" : "Update Aktivitas");
+            return false;
+        }
+
         param = {
             cr_date: $('#oc_date_armada').val(),
             customer_id:$('#customer_id_armada').val(),
@@ -2057,6 +2190,7 @@
             cr_nominal: crNominalSave,
             bank_id: (jenis_input == "manajemen_saldo" ? $('#bank_account_armada').val() : 0),
             items: JSON.stringify(items),
+            return_docs: JSON.stringify(jenis_input == "saldo" ? returnDocPayload('#return_docs_armada', 'pengiriman_id') : []),
             _token:token
         };
         let url = "/insertCashArmada";
@@ -2313,6 +2447,12 @@
         //     }
         // }
 
+        if ($('#jenis_input_sales').val() == "saldo" && String($('#aksi_sales').val()) == "3" && returnDocPayload('#return_docs_sales', 'penagihan_id').length === 0) {
+            notifikasi('error', "Gagal Insert", 'Pilih minimal 1 No. Penagihan');
+            ResetLoadingButton('.btn-save-sales', mode == 1?"Tambah Aktivitas" : "Update Aktivitas");
+            return false;
+        }
+
         param = {
             staff_id:$('#staff_id_sales').val(),
             oc_transaksi: $('#jenis_input_sales').val(),
@@ -2322,6 +2462,7 @@
             bank_id: ($('#aksi_sales').val() == 2 ? $('#bank_account').val() : 0),
             cs_date: $('#date_sales').val(),
             items: JSON.stringify(items),
+            return_docs: JSON.stringify(String($('#aksi_sales').val()) == "3" ? returnDocPayload('#return_docs_sales', 'penagihan_id') : []),
             _token:token
         };
         let url = "/insertCashSales";
@@ -2715,6 +2856,10 @@
         }
 
         $('#customer_id_armada').append(`<option value="${data.customer_id}">${data.customer_notes}</option>`).attr('disabled', true);
+        if (parseInt(data.cr_aksi, 10) === 1) {
+            initPengirimanPengembalianSelect();
+            fillReturnDocSelect('#return_docs_armada', data.return_docs, false);
+        }
 
         $('.is-invalid').removeClass('is-invalid');
         $('.is-invalids').removeClass('is-invalids');
@@ -2792,6 +2937,10 @@
         }
 
         $('#customer_id_armada').append(`<option value="${data.customer_id}">${data.customer_notes}</option>`).attr('disabled', true);
+        if (parseInt(data.cr_aksi, 10) === 1) {
+            initPengirimanPengembalianSelect();
+            fillReturnDocSelect('#return_docs_armada', data.return_docs, true);
+        }
 
         $('.is-invalid').removeClass('is-invalid');
         $('.is-invalids').removeClass('is-invalids');
@@ -2878,6 +3027,8 @@
         } else {
             $('.foto').hide();
             $('#jenis_input_sales').val("saldo").trigger('change').attr('disabled', true);
+            $('#aksi_sales').val(data.cs_aksi).attr('disabled', true);
+            toggleSalesPenagihanSelect();
             $('#oc_transaksi_sales').val(data.cs_aksi).attr('disabled', true);
             $('#oc_notes_sales').val(data.cs_notes).attr('disabled', false);
             $('#oc_nominal_sales').val(formatRupiahMinus(data.cs_nominal)).attr('disabled', false);
@@ -2885,6 +3036,10 @@
 
         $('#date_sales').val(data.cs_date).attr('disabled', false);
         $('#staff_id_sales').append(`<option value="${data.staff_id}">${data.staff_name}</option>`).attr('disabled', true);
+        if (parseInt(data.cs_aksi, 10) === 3) {
+            initPenagihanPengembalianSelect();
+            fillReturnDocSelect('#return_docs_sales', data.return_docs, false);
+        }
 
         $('.is-invalid').removeClass('is-invalid');
         $('.is-invalids').removeClass('is-invalids');
@@ -2958,6 +3113,11 @@
 
         $('#date_sales').val(data.cs_date).attr('disabled', true);
         $('#staff_id_sales').append(`<option value="${data.staff_id}">${data.staff_name}</option>`).attr('disabled', true);
+        if (parseInt(data.cs_aksi, 10) === 3) {
+            $('#add_cash_sales .pengembalian_docs').show();
+            initPenagihanPengembalianSelect();
+            fillReturnDocSelect('#return_docs_sales', data.return_docs, true);
+        }
 
         $('.is-invalid').removeClass('is-invalid');
         $('.is-invalids').removeClass('is-invalids');
@@ -3475,9 +3635,62 @@
             .find('span:last').text(opt.text).end();
     }
 
+    function syncOpCashTypeTabs() {
+        var $tabs = $('#cashTypeTabs');
+        var $ct = $('#cashType');
+        if (!$tabs.length || !$ct.length) return;
+        var current = String($ct.val() || '');
+        $tabs.find('.cash-type-tab').each(function () {
+            var active = String($(this).attr('data-value') || '') === current;
+            $(this).toggleClass('is-active', active).attr('aria-selected', active ? 'true' : 'false');
+        });
+    }
+
     function initOpCashTypeFilter() {
         var $ct = $('#cashType');
-        if (!$ct.length || typeof $ct.select2 !== 'function') return;
+        var $tabs = $('#cashTypeTabs');
+        if (!$ct.length) return;
+
+        if ($tabs.length) {
+            if ($ct.hasClass('select2-hidden-accessible')) $ct.select2('destroy');
+            var iconMap = {
+                admin:  'fe-briefcase',
+                gudang: 'fe-home',
+                armada: 'fe-truck',
+                sales:  'fe-user-check',
+            };
+            var shortLabelMap = {
+                admin:  'Admin',
+                gudang: 'Gudang',
+                armada: 'Armada',
+                sales:  'Sales',
+            };
+            $tabs.empty();
+            $ct.find('option').each(function () {
+                var val = String($(this).val() || '');
+                var fullLabel = $(this).text();
+                if (!val) return;
+                var ic = iconMap[val] || 'fe-layers';
+                var shortLabel = shortLabelMap[val] || fullLabel;
+                var $btn = $('<button type="button" class="cash-type-tab" role="tab"></button>')
+                    .attr('data-value', val)
+                    .attr('title', fullLabel)
+                    .append($('<i class="fe ' + ic + '" aria-hidden="true"></i>'))
+                    .append($('<span></span>').text(shortLabel));
+                $tabs.append($btn);
+            });
+            syncOpCashTypeTabs();
+
+            $tabs.off('click.opTypeTab').on('click.opTypeTab', '.cash-type-tab', function () {
+                var val = String($(this).attr('data-value') || '');
+                if (!val || val === String($ct.val() || '')) return;
+                $ct.val(val).trigger('change');
+            });
+            $ct.off('change.opTypeTabSync').on('change.opTypeTabSync', syncOpCashTypeTabs);
+            return;
+        }
+
+        if (typeof $ct.select2 !== 'function') return;
         if ($ct.hasClass('select2-hidden-accessible')) $ct.select2('destroy');
         $ct.select2({
             width: '100%',
@@ -3488,10 +3701,97 @@
         });
     }
 
+    function updateOpFilterActiveBadge() {
+        var $badge = $('#opFilterActiveBadge');
+        var $toggle = $('#opFilterToggle');
+        if (!$badge.length) return;
+        var count = 0;
+        if (String($('#filter_date_range').val() || '').trim() !== '') count++;
+        if (String($('#filter_staff_id').val() || '').trim() !== '') count++;
+        if (String($('#filter_status').val() || '').trim() !== '') count++;
+        if (count > 0) {
+            $badge.text($toggle.length ? String(count) : count + ' filter aktif').removeClass('is-empty');
+            $toggle.addClass('has-active');
+        } else {
+            $badge.text('').addClass('is-empty');
+            $toggle.removeClass('has-active');
+        }
+    }
+
     $(function () {
         initCashDateRangePicker();
         initOpCashTypeFilter();
         initOpCashStatusFilter();
+        updateOpFilterActiveBadge();
+
+        // Terapkan panel dropdown modern (.cash-status-dd) + placeholder pencarian ke dropdown Staff / Armada / Sales
+        $(document).on('select2:open', '#filter_staff_id, #filter_customer_id, #filter_sales_id', function () {
+            var $dd = $('.select2-container--open .select2-dropdown');
+            $dd.addClass('cash-status-dd');
+            var id = $(this).attr('id');
+            var ph = id === 'filter_customer_id' ? 'Cari armada...' : (id === 'filter_sales_id' ? 'Cari sales...' : 'Cari staff...');
+            $dd.find('.select2-search__field').attr('placeholder', ph);
+        });
+
+        // Modernisasi semua dropdown di modal Tambah Aktivitas Armada & Sales
+        if ($('#jenis_input_armada').length && typeof $('#jenis_input_armada').select2 === 'function') {
+            $('#jenis_input_armada').select2({
+                width: '100%',
+                minimumResultsForSearch: Infinity,
+                dropdownParent: $('#add_cash_armada .modal-body'),
+                dropdownCssClass: 'armada-modal-dd',
+            });
+        }
+        if ($('#jenis_input_sales').length && typeof $('#jenis_input_sales').select2 === 'function') {
+            $('#jenis_input_sales').select2({
+                width: '100%',
+                minimumResultsForSearch: Infinity,
+                dropdownParent: $('#add_cash_sales .modal-body'),
+                dropdownCssClass: 'armada-modal-dd',
+            });
+        }
+        if ($('#aksi_sales').length && typeof $('#aksi_sales').select2 === 'function') {
+            $('#aksi_sales').select2({
+                width: '100%',
+                minimumResultsForSearch: Infinity,
+                dropdownParent: $('#add_cash_sales .modal-body'),
+                dropdownCssClass: 'armada-modal-dd',
+            });
+        }
+        $(document).on('select2:open', '#add_cash_armada select, #add_cash_sales select', function () {
+            var $dd = $('.select2-container--open .select2-dropdown');
+            $dd.addClass('armada-modal-dd');
+            var id = $(this).attr('id') || '';
+            var phMap = {
+                customer_id_armada: 'Cari armada...',
+                bank_account_armada: 'Cari rekening bank...',
+                cc_id: 'Cari nama pencatatan...',
+                staff_id_sales: 'Cari sales...',
+                bank_account: 'Cari rekening bank...',
+                cc_id_sales: 'Cari nama pencatatan...',
+            };
+            if (phMap[id]) {
+                $dd.find('.select2-search__field').attr('placeholder', phMap[id]);
+            }
+        });
+
+        $('#opFilterToggle').on('click', function () {
+            var $btn = $(this);
+            var $drawer = $('#opFilterDrawer');
+            var willOpen = !$drawer.hasClass('is-open');
+            $drawer.stop(true, true).slideToggle(180, function () {
+                $drawer.toggleClass('is-open', willOpen);
+            });
+            $btn.toggleClass('is-open', willOpen).attr('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        $('#filter_date_range').on('apply.daterangepicker cancel.daterangepicker change', updateOpFilterActiveBadge);
+        $('#filter_staff_id, #filter_status, #cashType').on('change', function () {
+            setTimeout(updateOpFilterActiveBadge, 0);
+        });
+        $(document).on('click', '.btn-clear', function () {
+            setTimeout(updateOpFilterActiveBadge, 0);
+        });
     });
 
     $(document).on('click', '.btn-clear', function(){
