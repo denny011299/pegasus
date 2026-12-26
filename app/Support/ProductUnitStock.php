@@ -508,7 +508,17 @@ class ProductUnitStock
     protected static function relations(int $productVariantId): Collection
     {
         if (! isset(self::$relationsCache[$productVariantId])) {
-            self::preloadRelations([$productVariantId]);
+            self::$relationsCache[$productVariantId] = ProductRelation::query()
+                ->where('status', 1)
+                ->where('product_variant_id', $productVariantId)
+                ->get([
+                    'pr_id',
+                    'product_variant_id',
+                    'pr_unit_id_1',
+                    'pr_unit_value_1',
+                    'pr_unit_id_2',
+                    'pr_unit_value_2',
+                ]);
         }
 
         return self::$relationsCache[$productVariantId];
