@@ -2198,9 +2198,13 @@ function renderPpFormItems() {
 
     if (!ppFormItems.length) {
         $body.html(
-            '<tr class="pg-popup-table-empty"><td colspan="5" class="text-center text-muted py-4">' +
-                "Belum ada item. Pilih produk di atas lalu klik Tambah." +
-                "</td></tr>"
+            '<tr class="pg-popup-table-empty"><td colspan="5">' +
+                '<div class="pp-items-empty-state">' +
+                    '<div class="pp-items-empty-ic"><i class="fe fe-package"></i></div>' +
+                    '<div class="pp-items-empty-title">Belum ada produk ditambahkan</div>' +
+                    '<div class="pp-items-empty-sub">Pilih produk jadi, isi qty &amp; satuan di atas, lalu klik <strong>+ Tambah</strong>.</div>' +
+                '</div>' +
+            '</td></tr>'
         );
         return;
     }
@@ -2285,6 +2289,17 @@ function renderPpFormItems() {
         })
         .join("");
     $body.html(rows);
+    var $addModal = $("#modalAddPlanning");
+    $body.find("select.pp-form-unit").each(function () {
+        var $sel = $(this);
+        if (typeof $sel.select2 === "function") {
+            $sel.select2({
+                width: "100%",
+                minimumResultsForSearch: 6,
+                dropdownParent: $addModal,
+            });
+        }
+    });
     if (typeof feather !== "undefined") feather.replace();
 }
 
@@ -2407,6 +2422,7 @@ function fillPpUnitOptions(units, preferredId) {
     var list = Array.isArray(units) ? units : [];
     if (!list.length) {
         $unit.append('<option value="">Pilih satuan...</option>');
+        $unit.val("").trigger("change.select2");
         return;
     }
     list.forEach(function (u) {
@@ -2426,11 +2442,11 @@ function fillPpUnitOptions(units, preferredId) {
             return String(u.unit_id || u.id) === String(preferredId);
         });
         if (match) {
-            $unit.val(match.unit_short_name || match.unit_name);
+            $unit.val(match.unit_short_name || match.unit_name).trigger("change.select2");
             return;
         }
     }
-    $unit.prop("selectedIndex", 0);
+    $unit.prop("selectedIndex", 0).trigger("change.select2");
 }
 
 function fillPpUnitsFromProductData(data) {
@@ -2446,6 +2462,18 @@ function fillPpUnitsFromProductData(data) {
 
 function initPpFormAutocompletes() {
     var $modal = $("#modalAddPlanning");
+    var $unit = $("#add_pp_unit");
+    if ($unit.length && typeof $unit.select2 === "function") {
+        if ($unit.hasClass("select2-hidden-accessible")) {
+            $unit.select2("destroy");
+        }
+        $unit.select2({
+            width: "100%",
+            minimumResultsForSearch: 6,
+            dropdownParent: $modal,
+            placeholder: "Pilih satuan...",
+        });
+    }
     if (typeof autocompleteProductVariantOnly === "function") {
         autocompleteProductVariantOnly("#add_pp_product", $modal);
         $("#add_pp_product")

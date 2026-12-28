@@ -1193,9 +1193,9 @@
         display: inline-flex;
         flex-wrap: wrap;
         align-items: flex-end;
-        gap: 2px !important;
+        gap: 0 !important;
         background: transparent !important;
-        padding: 0 !important;
+        padding: 4px 0 0 0 !important;
         margin: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
@@ -1204,27 +1204,46 @@
     #pp-main-tabs.custom-premium-tabs .nav-item {
         margin: 0 !important;
         position: relative;
+        transition: z-index 0s;
+    }
+    /* Efek tumpukan arsip: tab berjejer rapat dan sedikit saling menumpuk dari depan ke belakang */
+    #pp-main-tabs.custom-premium-tabs .nav-item:nth-child(1) { z-index: 4; }
+    #pp-main-tabs.custom-premium-tabs .nav-item:nth-child(2) { z-index: 3; }
+    #pp-main-tabs.custom-premium-tabs .nav-item:nth-child(3) { z-index: 2; }
+    #pp-main-tabs.custom-premium-tabs .nav-item:nth-child(4) { z-index: 1; }
+    #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) {
+        margin-left: -10px !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-item:hover {
+        z-index: 9;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-item:has(.nav-link.active) {
+        z-index: 15;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link {
         position: relative;
         display: inline-flex !important;
         align-items: center !important;
-        gap: 7px !important;
-        padding: 9px 14px 10px !important;
+        gap: 6px !important;
+        padding: 8px 15px 9px 14px !important;
+        margin-top: 3px !important;
         margin-bottom: 0 !important;
-        border: 1px solid #dde5ef !important;
-        border-bottom: 1px solid #d5dee9 !important;
-        border-radius: 11px 11px 0 0 !important;
-        background: #eef2f7 !important;
+        border: 1px solid #d5dee9 !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        border-radius: 10px 14px 0 0 !important;
+        background: linear-gradient(180deg, #f3f6fa 0%, #e7edf5 100%) !important;
         color: #64748b !important;
         font-size: 12.5px !important;
         font-weight: 600 !important;
-        box-shadow: none !important;
-        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, padding 0.18s ease;
+        box-shadow: inset 0 -3px 5px -3px rgba(15, 23, 42, 0.08), 3px -1px 6px -3px rgba(15, 23, 42, 0.10) !important;
+        transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) .nav-link {
+        padding-left: 20px !important;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link i {
-        width: 22px;
-        height: 22px;
+        width: 21px;
+        height: 21px;
         border-radius: 6px;
         display: inline-flex;
         align-items: center;
@@ -1235,25 +1254,32 @@
         transition: all 0.18s ease;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link:hover:not(.active) {
-        background: #f6f8fc !important;
+        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
         color: #1e293b !important;
         border-color: #cbd5e1 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.07), 3px 0 8px -3px rgba(15, 23, 42, 0.12) !important;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link:hover:not(.active) i {
         color: #2563eb;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link.active {
-        z-index: 12;
-        padding: 10px 16px 12px !important;
+        z-index: 15;
+        padding: 10px 17px 12px 15px !important;
+        margin-top: 0 !important;
         margin-bottom: -1px !important;
         background: #ffffff !important;
         color: #0f172a !important;
         font-size: 13px !important;
         font-weight: 700 !important;
-        border: 1px solid #d5dee9 !important;
+        border: 1px solid #cbd5e1 !important;
         border-bottom: 0 !important;
-        /* Masking putih ke bawah supaya border atas card hilang total di bawah tab aktif */
-        box-shadow: 0 4px 0 0 #ffffff !important;
+        transform: none !important;
+        /* Mengapung di depan tumpukan arsip + masking putih ke bawah menyatu ke card */
+        box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.06), 4px -1px 10px -4px rgba(15, 23, 42, 0.12), -4px -1px 10px -4px rgba(15, 23, 42, 0.08), 0 4px 0 0 #ffffff !important;
+    }
+    #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) .nav-link.active {
+        padding-left: 20px !important;
     }
     #pp-main-tabs.custom-premium-tabs .nav-link.active::before,
     #pp-main-tabs.custom-premium-tabs .nav-link.active::after {
@@ -1262,6 +1288,18 @@
     #pp-main-tabs.custom-premium-tabs .nav-link.active i {
         background: #eff6ff;
         color: #2563eb;
+    }
+    @media (max-width: 575.98px) {
+        #pp-main-tabs.custom-premium-tabs {
+            gap: 4px !important;
+        }
+        #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) {
+            margin-left: 0 !important;
+        }
+        #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) .nav-link,
+        #pp-main-tabs.custom-premium-tabs .nav-item:not(:first-child) .nav-link.active {
+            padding-left: 14px !important;
+        }
     }
     #pp-main-tabs .pp-tab-badge:not(.is-pending) {
         padding: 1px 7px !important;
@@ -2752,26 +2790,255 @@
         background: #ffffff;
         padding: 24px !important;
     }
-    #modalAddPlanning .select2-container {
+    /* Modern Inputs & Selects inside #modalAddPlanning */
+    #modalAddPlanning .form-control,
+    #modalAddPlanning .form-select {
+        height: 40px !important;
+        min-height: 40px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 9px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+        background-color: #ffffff !important;
+        box-shadow: none !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+    }
+    #modalAddPlanning .form-control::placeholder {
+        color: #94a3b8 !important;
+        font-weight: 400 !important;
+    }
+    #modalAddPlanning .form-control:hover:not(:disabled),
+    #modalAddPlanning .form-select:hover:not(:disabled) {
+        border-color: #94a3b8 !important;
+    }
+    #modalAddPlanning .form-control:focus,
+    #modalAddPlanning .form-select:focus {
+        border-color: #2563eb !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        outline: none !important;
+    }
+    #modalAddPlanning .form-control:disabled,
+    #modalAddPlanning .form-select:disabled {
+        background-color: #f1f5f9 !important;
+        border-color: #e2e8f0 !important;
+        color: #64748b !important;
+        cursor: not-allowed !important;
+    }
+    #modalAddPlanning #tablePpFormItems .form-control,
+    #modalAddPlanning #tablePpFormItems .form-select {
+        height: 34px !important;
+        min-height: 34px !important;
+        border-radius: 8px !important;
+        font-size: 12.5px !important;
+    }
+
+    /* Modern Select2 Trigger & Dropdown — berlaku di seluruh halaman & semua modal Production Planning */
+    .modal .select2-container {
         width: 100% !important;
     }
-    #modalAddPlanning .select2-container .select2-selection--single {
-        height: 38px !important;
+    .modal .select2-container--default .select2-selection--single,
+    .modal .select2-container .select2-selection--single {
+        height: 40px !important;
+        min-height: 40px !important;
         border: 1px solid #cbd5e1 !important;
-        border-radius: 6px !important;
+        border-radius: 9px !important;
+        background-color: #ffffff !important;
         display: flex !important;
         align-items: center !important;
+        position: relative !important;
+        padding: 0 !important;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
     }
-    #modalAddPlanning .select2-container .select2-selection__rendered {
-        line-height: 36px !important;
+    #tablePpFormItems .select2-container--default .select2-selection--single,
+    #tablePpFormItems .select2-container .select2-selection--single {
+        height: 34px !important;
+        min-height: 34px !important;
+        border-radius: 8px !important;
+    }
+    #tablePpFormItems .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 32px !important;
         padding-left: 10px !important;
+        padding-right: 28px !important;
+        font-size: 12.5px !important;
+    }
+    #tablePpFormItems .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 32px !important;
+        width: 24px !important;
+    }
+    .modal .select2-container--default .select2-selection--single:hover {
+        border-color: #94a3b8 !important;
+    }
+    .modal .select2-container--default.select2-container--open .select2-selection--single,
+    .modal .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+    }
+    .modal .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 38px !important;
+        padding-left: 12px !important;
+        padding-right: 44px !important;
         font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+        width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
     }
-    #modalAddPlanning .select2-container .select2-selection__arrow {
-        height: 36px !important;
+    .modal .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #94a3b8 !important;
+        font-weight: 400 !important;
     }
-    #modalAddPlanning .select2-dropdown {
+    .modal .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute !important;
+        right: 28px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        float: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 18px !important;
+        height: 18px !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        color: #94a3b8 !important;
+        font-size: 14px !important;
+        line-height: 1 !important;
+        background: transparent !important;
+        transition: background-color 0.14s ease, color 0.14s ease !important;
+    }
+    .modal .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+        background-color: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+    .modal .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 38px !important;
+        width: 26px !important;
+        right: 6px !important;
+        top: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    .modal .select2-container--default .select2-selection--single .select2-selection__arrow b {
+        position: static !important;
+        display: inline-block !important;
+        width: 6px !important;
+        height: 6px !important;
+        margin: -2px 0 0 0 !important;
+        border: none !important;
+        border-right: 1.5px solid #64748b !important;
+        border-bottom: 1.5px solid #64748b !important;
+        transform: rotate(45deg) !important;
+        transition: transform 0.2s ease, border-color 0.2s ease !important;
+    }
+    .modal .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+        transform: rotate(-135deg) !important;
+        border-color: #2563eb !important;
+        margin-top: 2px !important;
+    }
+    .modal .select2-container--default.select2-container--disabled .select2-selection--single {
+        background-color: #f1f5f9 !important;
+        border-color: #e2e8f0 !important;
+        box-shadow: none !important;
+        cursor: not-allowed !important;
+    }
+    .modal .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__rendered {
+        color: #64748b !important;
+    }
+    .modal .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__clear,
+    .modal .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__arrow {
+        display: none !important;
+    }
+    .select2-dropdown {
         z-index: 1065 !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+        padding: 6px !important;
+        margin-top: 5px !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+    }
+    .select2-dropdown .select2-search--dropdown {
+        padding: 2px 2px 6px !important;
+    }
+    .select2-dropdown .select2-search--dropdown .select2-search__field {
+        height: 36px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        padding: 4px 11px !important;
+        font-size: 13px !important;
+        color: #1e293b !important;
+        background: #f8fafc !important;
+        outline: none !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+    }
+    .select2-dropdown .select2-search--dropdown .select2-search__field:focus {
+        background: #ffffff !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+    }
+    .select2-dropdown .select2-results__options {
+        max-height: 230px !important;
+        padding: 0 !important;
+    }
+    .select2-dropdown .select2-results__options::-webkit-scrollbar {
+        width: 6px;
+    }
+    .select2-dropdown .select2-results__options::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .select2-dropdown .select2-results__options::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 6px;
+    }
+    .select2-dropdown .select2-results__options::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+    .select2-dropdown .select2-results__option {
+        padding: 8px 11px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #1e293b !important;
+        line-height: 1.4 !important;
+        margin-bottom: 2px !important;
+        position: relative !important;
+        transition: background-color 0.12s ease, color 0.12s ease !important;
+    }
+    .select2-dropdown .select2-results__option:last-child {
+        margin-bottom: 0 !important;
+    }
+    .select2-dropdown .select2-results__option--highlighted[aria-selected],
+    .select2-dropdown .select2-results__option--highlighted {
+        background-color: #eff6ff !important;
+        color: #1d4ed8 !important;
+    }
+    .select2-dropdown .select2-results__option[aria-selected="true"] {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 600 !important;
+        padding-right: 28px !important;
+    }
+    .select2-dropdown .select2-results__option[aria-selected="true"]::after {
+        content: "✓";
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        font-weight: 700;
+        color: #2563eb;
+    }
+    .select2-dropdown .select2-results__message {
+        color: #94a3b8 !important;
+        font-size: 12.5px !important;
+        padding: 8px 10px !important;
     }
     #tablePpFormItems thead th {
         background: #f8fafc !important;
@@ -2792,6 +3059,48 @@
     #tablePpFormItems tbody tr:hover td {
         background-color: #f8fafc !important;
     }
+    #tablePpFormItems tbody tr.pg-popup-table-empty:hover td,
+    #tablePpFormItems tbody tr.pg-popup-table-empty td {
+        background-color: #ffffff !important;
+        border-bottom: 0 !important;
+        padding: 32px 16px !important;
+    }
+    .pp-items-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 5px;
+    }
+    .pp-items-empty-ic {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+        color: #2563eb;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-bottom: 4px;
+    }
+    .pp-items-empty-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.3;
+    }
+    .pp-items-empty-sub {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.45;
+    }
+    .pp-items-empty-sub strong {
+        color: #2563eb;
+        font-weight: 600;
+    }
 
     /* Tombol Tambah Item Modal Buat Planning (Premium Outline) */
     #modalAddPlanning #btn-pp-add-item,
@@ -2800,8 +3109,8 @@
         border: 1.5px solid #2563eb !important;
         color: #2563eb !important;
         font-weight: 600 !important;
-        border-radius: 6px !important;
-        height: 38px !important;
+        border-radius: 9px !important;
+        height: 40px !important;
         font-size: 13px !important;
         line-height: 1 !important;
         display: inline-flex !important;
@@ -2950,8 +3259,12 @@
                             </thead>
                             <tbody id="pp-form-items-body">
                                 <tr class="pg-popup-table-empty">
-                                    <td colspan="5" class="text-center text-muted py-4">
-                                        Belum ada item. Pilih produk di atas lalu klik Tambah.
+                                    <td colspan="5">
+                                        <div class="pp-items-empty-state">
+                                            <div class="pp-items-empty-ic"><i class="fe fe-package"></i></div>
+                                            <div class="pp-items-empty-title">Belum ada produk ditambahkan</div>
+                                            <div class="pp-items-empty-sub">Pilih produk jadi, isi qty &amp; satuan di atas, lalu klik <strong>+ Tambah</strong>.</div>
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>
