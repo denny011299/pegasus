@@ -13,6 +13,11 @@
             word-wrap: break-word;
         }
 
+        #tableProduct tbody td {
+            font-size: 13.5px;
+            color: #1e293b;
+        }
+
         #tableProduct td:last-child,
         #tableProduct th:last-child {
             white-space: nowrap !important;
@@ -115,10 +120,11 @@
                                     <div style="padding: 16px 25px;">
                                         <span class="skel-text" style="width: 250px; height: 38px; border-radius: 20px;"></span>
                                     </div>
-                                    <div class="dt-skeleton-head" style="grid-template-columns: 16% 22% 14% 10% 10% 14% 12%;">
+                                    <div class="dt-skeleton-head" style="grid-template-columns: 15% 19% 13% 10% 10% 10% 13% 10%;">
                                         <span style="width:70%"></span>
                                         <span style="width:70%"></span>
                                         <span style="width:65%"></span>
+                                        <span style="width:60%"></span>
                                         <span style="width:60%"></span>
                                         <span style="width:55%"></span>
                                         <span style="width:70%"></span>
@@ -126,10 +132,11 @@
                                     </div>
                                     <div class="dt-skeleton-body">
                                         @for ($i = 0; $i < 5; $i++)
-                                            <div class="dt-skeleton-row" style="grid-template-columns: 16% 22% 14% 10% 10% 14% 12%;">
+                                            <div class="dt-skeleton-row" style="grid-template-columns: 15% 19% 13% 10% 10% 10% 13% 10%;">
                                                 <span class="skel-text" style="width:75%"></span>
                                                 <span class="skel-text" style="width:80%"></span>
                                                 <span class="skel-text" style="width:70%"></span>
+                                                <span class="skel-text" style="width:55%"></span>
                                                 <span class="skel-text" style="width:65%"></span>
                                                 <span class="skel-text" style="width:85%"></span>
                                                 <div style="display:flex;align-items:center;gap:8px;">
@@ -150,8 +157,9 @@
                                             <th>{{ ($productPage['name_label'] ?? 'Nama Produk') }}</th>
                                             <th>Variasi</th>
                                             <th>SKU</th>
-                                            <th>Kategori</th>
+                                            <th>Satuan Eceran</th>
                                             <th>Satuan</th>
+                                            <th>Kategori</th>
                                             <th>Dibuat Oleh</th>
                                             <th class="no-sort">Aksi</th>
                                         </tr>

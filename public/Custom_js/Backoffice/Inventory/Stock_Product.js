@@ -371,9 +371,11 @@
     }
 
     function renderSkuBadge(data) {
+        var sku = data == null || data === "" ? "-" : String(data);
+        if (sku === "-") return '<span style="color:#64748b;">-</span>';
         return (
-            '<span class="badge" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:6px 10px;">' +
-            escapeHtml(data || "-") +
+            '<span class="fw-bold text-dark" style="font-size:13.5px;white-space:nowrap;">' +
+            escapeHtml(sku) +
             "</span>"
         );
     }

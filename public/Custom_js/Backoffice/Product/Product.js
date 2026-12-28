@@ -54,26 +54,37 @@
                 type: "GET",
             },
             columns: [
-                { data: "product_name", width: "16%" },
-                { data: "variant_values", width: "22%" },
+                {
+                    data: "product_name",
+                    width: "15%",
+                    render: function (data, type) {
+                        if (type !== "display") return data || "";
+                        var name = data == null || data === "" ? "-" : String(data);
+                        return '<span class="fw-semibold text-dark">' + $("<div>").text(name).html() + "</span>";
+                    },
+                },
+                { data: "variant_values", width: "19%" },
                 {
                     data: "sku",
-                    width: "14%",
-                    render: function (data) {
+                    width: "13%",
+                    render: function (data, type) {
+                        if (type !== "display") return data || "";
                         var sku = data == null || data === "" ? "-" : String(data);
+                        if (sku === "-") return '<span style="color:#64748b;">-</span>';
                         return (
-                            '<div class="font-monospace small text-dark">' +
+                            '<span class="fw-bold text-dark" style="font-size:13.5px;white-space:nowrap;">' +
                             $("<div>").text(sku).html() +
-                            "</div>"
+                            "</span>"
                         );
                     },
                 },
-                { data: "product_category", width: "10%" },
+                { data: "retail_unit_name", width: "10%", defaultContent: "-" },
                 { data: "unit_values", width: "10%" },
+                { data: "product_category", width: "10%" },
                 {
                     data: "created_by_name",
                     defaultContent: "-",
-                    width: "14%",
+                    width: "13%",
                     render: function (data, type, row) {
                         // renderCreatedBySync: menandai baris yang berasal dari
                         // Sinkronisasi PMO (ref_product_id terisi).
@@ -85,7 +96,7 @@
                 {
                     data: "action",
                     className: "text-center align-middle",
-                    width: "12%",
+                    width: "10%",
                     orderable: false,
                     searchable: false,
                 },
@@ -113,11 +124,12 @@
         if (table) table.ajax.reload(null, false);
     }
 
-    // Nama, kategori, satuan, pembuat, dan aksi milik produk — digabung jika product_id sama dan berurutan.
+    // Nama, satuan, kategori, pembuat, dan aksi milik produk — digabung jika product_id sama dan berurutan.
+    // Satuan eceran (kolom 3) per varian, jadi tidak digabung.
     function mergeSameProductRows(api) {
         var rows = api.rows({ page: "current" }).nodes();
         var data = api.rows({ page: "current" }).data();
-        var mergeCols = [0, 3, 4, 5, 6];
+        var mergeCols = [0, 4, 5, 6, 7];
 
         $(rows).each(function () {
             $(this)

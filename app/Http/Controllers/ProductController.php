@@ -267,14 +267,17 @@ class ProductController extends Controller
             ? 'desc'
             : 'asc';
 
+        $hasRetailUnitCol = Schema::hasColumn('product_variants', 'retail_unit');
+        // Urutan = kolom tabel di Product.js.
         $columns = [
             0 => 'products.product_name',
             1 => 'pv.product_variant_name',
             2 => 'pv.product_variant_sku',
-            3 => 'cat.category_name',
+            3 => $hasRetailUnitCol ? 'ru.unit_name' : 'products.product_name',
             4 => 'products.product_name', // unit_values (derived)
-            5 => 'st.staff_name',
-            6 => 'products.product_id',   // action — no meaningful sort
+            5 => 'cat.category_name',
+            6 => 'st.staff_name',
+            7 => 'products.product_id',   // action — no meaningful sort
         ];
         $orderCol = $columns[$orderColIdx] ?? 'products.product_name';
 
@@ -288,6 +291,9 @@ class ProductController extends Controller
             ->leftJoin('categories as cat', 'cat.category_id', '=', 'products.category_id')
             ->leftJoin('staffs as st', 'st.staff_id', '=', 'products.created_by')
             ->where('products.status', 1);
+        if ($hasRetailUnitCol) {
+            $base->leftJoin('units as ru', 'ru.unit_id', '=', 'pv.retail_unit');
+        }
 
         if (Product::hasKindColumn()) {
             $base->where('products.product_kind', $kind);
@@ -327,7 +333,6 @@ class ProductController extends Controller
 
         $recordsFiltered = (clone $base)->count();
 
-        $hasRetailUnitCol = Schema::hasColumn('product_variants', 'retail_unit');
         $select = [
             'products.product_id',
             'products.product_name',
@@ -385,14 +390,10 @@ class ProductController extends Controller
             }
 
             $variantName = trim((string) ($row->product_variant_name ?? ''));
-            if ($variantName !== '' && $hasRetailUnitCol) {
-                $retailUnitId = (int) ($row->retail_unit ?? 0);
-                $retailUnitName = '-';
-                if ($retailUnitId > 0) {
-                    $unit = $unitsMap->get($retailUnitId);
-                    $retailUnitName = $unit->unit_short_name ?? $unit->unit_name ?? '-';
-                }
-                $variantName = trim($variantName . ' [Eceran: ' . $retailUnitName . ']');
+            $retailUnitName = '-';
+            $retailUnitId = (int) ($row->retail_unit ?? 0);
+            if ($retailUnitId > 0 && ($unit = $unitsMap->get($retailUnitId))) {
+                $retailUnitName = $unit->unit_short_name ?: ($unit->unit_name ?: '-');
             }
 
             $sku = trim((string) ($row->product_variant_sku ?? ''));
@@ -405,6 +406,7 @@ class ProductController extends Controller
                 'unit_values' => $unitNames !== [] ? implode(', ', $unitNames) : '-',
                 'sku' => $sku !== '' ? $sku : '-',
                 'variant_values' => $variantName !== '' ? $variantName : '-',
+                'retail_unit_name' => $retailUnitName,
                 'created_by_name' => $row->created_by_name ?: '-',
                 'action' => $this->buildProductActionHtml(
                     (int) $row->product_id,
