@@ -938,6 +938,7 @@ function ppStageFilterKey() {
 }
 
 function refreshPpStageMiniTables(force) {
+    if (!document.getElementById("pp-stage-tables")) return;
     var key = ppStageFilterKey();
     // Skip jika filter sama + sudah loaded / masih fetch (hindari double first-load)
     if (

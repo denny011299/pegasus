@@ -37,6 +37,11 @@
         #tableSupplies td {
             white-space: normal !important;
             word-wrap: break-word;
+            vertical-align: middle;
+        }
+        #tableSupplies tbody td {
+            font-size: 13.5px;
+            color: #1e293b;
         }
         #tableSupplies td:last-child {
             white-space: nowrap !important;

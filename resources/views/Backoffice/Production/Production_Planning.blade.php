@@ -2569,7 +2569,7 @@
             </div>
         </div>
 
-        <!-- Stage Tables: 4 card (tanpa Draft — draft ada di Daftar Planning) -->
+        {{-- Ringkasan empat tahap dinonaktifkan. Tanpa #pp-stage-tables, JS melewati request ringkasan.
         <div class="row g-3 mb-4" id="pp-stage-tables">
             <!-- 1. Released -->
             <div class="col-xl-3 col-lg-6 col-md-12 d-flex flex-column">
@@ -2727,6 +2727,7 @@
                 </div>
             </div>
         </div>
+        --}}
 
     </div>
 </div>

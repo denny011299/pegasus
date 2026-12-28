@@ -159,7 +159,15 @@
                 },
             },
             columns: [
-                { data: "supplies_name", width: "18%" },
+                {
+                    data: "supplies_name",
+                    width: "18%",
+                    render: function (data, type) {
+                        if (type !== "display") return data || "";
+                        var name = data == null || data === "" ? "-" : String(data);
+                        return '<span class="fw-semibold text-dark">' + $("<div>").text(name).html() + "</span>";
+                    },
+                },
                 {
                     data: "kind_badge",
                     width: "9%",
@@ -184,11 +192,11 @@
                     width: "14%",
                     orderable: false,
                     render: function (data) {
-                        if (!Array.isArray(data) || !data.length) return "-";
+                        if (!Array.isArray(data) || !data.length) return '<span style="color:#64748b;">-</span>';
                         return data
                             .map(function (sku) {
                                 return (
-                                    '<div class="font-monospace small text-dark">' +
+                                    '<div class="fw-bold text-dark" style="font-size:13.5px;line-height:1.5;white-space:nowrap;">' +
                                     $("<div>").text(sku).html() +
                                     "</div>"
                                 );
