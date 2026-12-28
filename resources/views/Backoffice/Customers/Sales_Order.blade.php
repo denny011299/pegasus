@@ -1168,14 +1168,14 @@
                                     <div style="padding:16px 25px;">
                                         <span class="skel-text" style="width:250px;height:38px;border-radius:20px;"></span>
                                     </div>
-                                    <div class="dt-skeleton-head" style="grid-template-columns: 11% 12% 12% 12% 14% 11% 12% 12% 9%;">
+                                    <div class="dt-skeleton-head" style="grid-template-columns: 14% 10% 9% 12% 13% 11% 12% 12% 7%;">
                                         @for ($i = 0; $i < 9; $i++)
                                             <span style="width:55%;height:12px;border-radius:6px;"></span>
                                         @endfor
                                     </div>
                                     <div class="dt-skeleton-body">
                                         @for ($row = 0; $row < 5; $row++)
-                                            <div class="dt-skeleton-row" style="grid-template-columns: 11% 12% 12% 12% 14% 11% 12% 12% 9%;">
+                                            <div class="dt-skeleton-row" style="grid-template-columns: 14% 10% 9% 12% 13% 11% 12% 12% 7%;">
                                                 @for ($col = 0; $col < 9; $col++)
                                                     <span class="skel-text" style="width:65%;height:14px;border-radius:6px;"></span>
                                                 @endfor
@@ -1186,11 +1186,11 @@
                                 <table class="table table-center table-hover" id="tableCustomerReturn">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th class="text-center">Nomor</th>
+                                            <th>Nama Armada</th>
                                             <th>Tanggal</th>
+                                            <th class="text-center">Nomor</th>
                                             <th class="text-center">Tipe</th>
                                             <th class="text-center">No. Ref</th>
-                                            <th>Armada</th>
                                             <th class="text-center">Status</th>
                                             <th>Dibuat Oleh</th>
                                             <th>Diproses Oleh</th>

@@ -363,7 +363,7 @@
             bFilter: true,
             sDom: "fBtlpi",
             searchDelay: 400,
-            order: [[0, "desc"]],
+            order: [[2, "desc"]],
             pageLength: 10,
             lengthMenu: [10, 25, 50, 100],
             ordering: true,
@@ -392,6 +392,32 @@
             },
             columns: [
                 {
+                    data: "customer_name",
+                    width: "190px",
+                    className: "text-start align-middle",
+                    render: function (data, type) {
+                        if (type !== "display") return data;
+                        if (!data || data === "-") return '<span style="color:#64748b;">-</span>';
+                        return '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                            '<div style="width:28px;height:28px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;color:#2563eb;flex-shrink:0;">' +
+                            '<i class="fe fe-truck" style="font-size:13px;"></i>' +
+                            '</div>' +
+                            '<span class="fw-semibold text-dark" style="line-height:1.3;min-width:0;">' + esc(data) + '</span>' +
+                            '</div>';
+                    },
+                },
+                {
+                    data: "return_date",
+                    width: "115px",
+                    className: "text-start align-middle",
+                    render: function (value, type) {
+                        if (type !== "display") return value;
+                        if (!value || value === "-") return '<span style="color:#64748b;">-</span>';
+                        var dateFmt = moment(value).format("D MMM YYYY");
+                        return '<span class="fw-semibold text-dark" style="white-space:nowrap;">' + dateFmt + "</span>";
+                    },
+                },
+                {
                     data: "return_number",
                     defaultContent: "-",
                     width: "105px",
@@ -405,17 +431,6 @@
                             html += '<div class="text-muted" style="font-size:11px;white-space:nowrap;" title="No. Pembayaran PMO">' + esc(row.ref_payment_number) + "</div>";
                         }
                         return html;
-                    },
-                },
-                {
-                    data: "return_date",
-                    width: "115px",
-                    className: "text-start align-middle",
-                    render: function (value, type) {
-                        if (type !== "display") return value;
-                        if (!value || value === "-") return '<span style="color:#64748b;">-</span>';
-                        var dateFmt = moment(value).format("D MMM YYYY");
-                        return '<span class="fw-semibold text-dark" style="white-space:nowrap;">' + dateFmt + "</span>";
                     },
                 },
                 {
@@ -436,21 +451,6 @@
                         var raw = (value || "").toString().trim();
                         if (!raw || raw === "-") return '<span style="color:#64748b;">-</span>';
                         return '<span class="fw-bold text-dark" style="white-space:nowrap;" title="' + esc(raw) + '">' + esc(raw) + "</span>";
-                    },
-                },
-                {
-                    data: "customer_name",
-                    width: "190px",
-                    className: "text-start align-middle",
-                    render: function (data, type) {
-                        if (type !== "display") return data;
-                        if (!data || data === "-") return '<span style="color:#64748b;">-</span>';
-                        return '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-                            '<div style="width:28px;height:28px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;color:#2563eb;flex-shrink:0;">' +
-                            '<i class="fe fe-truck" style="font-size:13px;"></i>' +
-                            '</div>' +
-                            '<span class="fw-semibold text-dark" style="line-height:1.3;min-width:0;">' + esc(data) + '</span>' +
-                            '</div>';
                     },
                 },
                 { data: "status", className: "text-center align-middle", width: "155px", render: statusBadge },

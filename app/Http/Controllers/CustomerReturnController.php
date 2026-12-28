@@ -45,7 +45,7 @@ class CustomerReturnController extends Controller
         $start = max(0, (int) $request->input('start', 0));
         $length = min(100, max(1, (int) $request->input('length', 10)));
         $search = trim((string) data_get($request->all(), 'search.value', ''));
-        $orderIndex = (int) data_get($request->all(), 'order.0.column', 0);
+        $orderIndex = (int) data_get($request->all(), 'order.0.column', 2);
         $orderDirection = strtolower((string) data_get($request->all(), 'order.0.dir', 'desc')) === 'asc'
             ? 'asc'
             : 'desc';
@@ -62,12 +62,13 @@ class CustomerReturnController extends Controller
         $recordsTotal = $this->countUnifiedRows('');
         $recordsFiltered = count($rows);
 
+        // Urutan = kolom tabel Pengembalian (Customer_Return.js).
         $sortKeys = [
-            'return_number',
+            'customer_name',
             'return_date',
+            'return_number',
             'return_type',
             'ref_number',
-            'customer_name',
             'status',
             'created_by_name',
             'acc_by_name',
