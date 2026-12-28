@@ -379,6 +379,8 @@ class CashOperasionalPresenter
             'created_by_name' => $row->created_by_name ?? '-',
             'acc_by' => $row->acc_by ?? null,
             'acc_by_name' => $row->acc_by_name ?? '-',
+            'cash_accepted_at' => $row->cash_accepted_at ?? null,
+            'cash_saldo' => (int) $row->status === 2 && isset($row->cash_saldo) ? (int) $row->cash_saldo : null,
             'detail' => $detail ? collect($detail)->values()->all() : [],
         ]);
     }

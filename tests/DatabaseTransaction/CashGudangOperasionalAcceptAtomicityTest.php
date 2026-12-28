@@ -45,6 +45,22 @@ class CashGudangOperasionalAcceptAtomicityTest extends TestCase
         return (int) CashGudang::orderByDesc('cg_id')->firstOrFail()->cg_id;
     }
 
+    public function test_each_transfer_to_the_same_armada_keeps_its_own_balance(): void
+    {
+        $this->actingAsSuperAdminStaff();
+        $customer = Customer::where('status', 1)->firstOrFail();
+        $start = (int) $customer->customer_saldo;
+        $lastId = CashArmada::max('cr_id') ?? 0;
+        $id = $this->insertOperasionalCashGudang([
+            ['customer_id' => $customer->customer_id, 'cgd_nominal' => 50000, 'cgd_notes' => 'A'],
+            ['customer_id' => $customer->customer_id, 'cgd_nominal' => 75000, 'cgd_notes' => 'B'],
+        ]);
+        $this->post('/acceptCashGudang', ['cg_id' => $id])->assertOk();
+        $values = CashArmada::where('customer_id', $customer->customer_id)
+            ->where('cr_id', '>', $lastId)->orderBy('cr_id')->pluck('cash_saldo')->all();
+        $this->assertSame([$start + 50000, $start + 125000], array_map('intval', $values));
+    }
+
     public function test_approving_a_valid_operasional_entry_mutates_saldo_and_creates_armada_rows_atomically(): void
     {
         $this->actingAsSuperAdminStaff();

@@ -327,6 +327,11 @@
                 { data: "credit_text2", className: "text-end", width: "12%"},
                 {
                     data: "cash_saldo",
+                    createdCell: function (cell, saldo, row) {
+                        if (Number(row.status) === 2 && saldo != null) {
+                            cell.title = row.cash_accepted_at ? 'ACC: ' + row.cash_accepted_at : 'Saldo sebelum pencatatan waktu ACC';
+                        }
+                    },
                     className: "text-end",
                     width: "11%",
                     defaultContent: "",

@@ -209,7 +209,13 @@
     });
 
     $(document).on('show.bs.modal', '#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales', function () {
-        $(this).find('#tableDetail, #tableDetailGudang, #tableDetailArmada, #tableDetailSales').toggleClass('is-view-mode', mode === 3);
+        var isView = mode === 3;
+        $(this).toggleClass('is-view-mode', isView);
+        $(this).find('#tableDetail, #tableDetailGudang, #tableDetailArmada, #tableDetailSales').toggleClass('is-view-mode', isView);
+        if (isView) {
+            $(this).find('select:disabled').prop('disabled', true);
+            $(this).find('.select2-container--focus').removeClass('select2-container--focus');
+        }
     });
 
     function setupCashTypeUi() {
@@ -1148,6 +1154,23 @@
             refShipmentColumn(),
             { data: 'debit_text', className: 'text-end col-cash-nowrap', width: '9%' },
             { data: 'credit_text', className: 'text-end col-cash-nowrap', width: '9%' },
+            {
+                data: 'cash_saldo',
+                createdCell: function (cell, saldo, row) {
+                    if (Number(row.status) === 2 && saldo != null) {
+                        cell.title = row.cash_accepted_at ? 'ACC: ' + row.cash_accepted_at : 'Saldo sebelum pencatatan waktu ACC';
+                    }
+                },
+                className: 'text-end col-cash-nowrap',
+                width: '9%',
+                defaultContent: '',
+                render: function (saldo, _type, row) {
+                    if (parseInt(row.status, 10) !== 2 || saldo === null || saldo === undefined || saldo === '') {
+                        return '';
+                    }
+                    return 'Rp ' + formatRupiahMinus(saldo);
+                },
+            },
             { data: 'created_by_name', width: '6%', defaultContent: '-', render: function (data) { return typeof renderCreatedByName === 'function' ? renderCreatedByName(data) : data; } },
             { data: 'acc_by_name', width: '6%', defaultContent: '-' },
             {

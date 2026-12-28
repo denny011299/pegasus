@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Session;
 
 class CashAdmin extends Model
 {
+    use RecordsCashBalance;
+
+    protected const LEDGER = 'admin';
+
     protected $table = "cash_admins";
     protected $primaryKey = "ca_id";
     public $timestamps = true;

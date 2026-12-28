@@ -67,10 +67,13 @@
                       </span>
                     </label>
                     <div class="d-grid d-md-block gap-2">
-                      <button type="button" class="btn btn-outline-primary" id="btn-foto-bukti-gudang">Foto
-                        Bukti</button>
-                      <button type="button" class="btn btn-outline-primary" id="btn-lihat-bukti-gudang"
-                        style="display: none">Lihat Bukti</button>
+                      <button type="button" class="btn cash-photo-btn cash-photo-btn--upload" id="btn-foto-bukti-gudang">
+                        <span class="cash-photo-btn-inner"><i class="fe fe-camera"></i><span>Foto Bukti</span></span>
+                      </button>
+                      <button type="button" class="btn cash-photo-btn cash-photo-btn--view" id="btn-lihat-bukti-gudang"
+                        style="display: none">
+                        <span class="cash-photo-btn-inner"><i class="fe fe-image"></i><span>Lihat Bukti</span></span>
+                      </button>
                     </div>
                     <input type="hidden" name="" id="bukti_gudang">
                   </div>

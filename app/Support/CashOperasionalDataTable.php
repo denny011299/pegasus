@@ -55,8 +55,10 @@ class CashOperasionalDataTable
 
         $rows = (clone $filtered)
             ->orderBy('status', 'asc')
+            ->orderByRaw('CASE WHEN status = 2 THEN cash_accepted_at END DESC')
             ->orderBy('ca_date', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('ca_id')
             ->skip($dt['start'])
             ->take($dt['length'])
             ->get();
@@ -102,8 +104,10 @@ class CashOperasionalDataTable
 
         $rows = (clone $filtered)
             ->orderBy('status', 'asc')
+            ->orderByRaw('CASE WHEN status = 2 THEN cash_accepted_at END DESC')
             ->orderBy('cg_date', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('cg_id')
             ->skip($dt['start'])
             ->take($dt['length'])
             ->get();
@@ -181,8 +185,10 @@ class CashOperasionalDataTable
 
         $rows = (clone $filtered)
             ->orderBy('status', 'asc')
+            ->orderByRaw('CASE WHEN status = 2 THEN cash_accepted_at END DESC')
             ->orderBy('cr_date', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('cr_id')
             ->skip($dt['start'])
             ->take($dt['length'])
             ->get();
@@ -245,8 +251,10 @@ class CashOperasionalDataTable
 
         $rows = (clone $filtered)
             ->orderBy('status', 'asc')
+            ->orderByRaw('CASE WHEN status = 2 THEN cash_accepted_at END DESC')
             ->orderBy('cs_date', 'desc')
             ->orderBy('created_at', 'desc')
+            ->orderByDesc('cs_id')
             ->skip($dt['start'])
             ->take($dt['length'])
             ->get();

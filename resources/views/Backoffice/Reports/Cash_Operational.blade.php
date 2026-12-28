@@ -550,11 +550,11 @@
 
         #tableCash {
             width: 100% !important;
-            min-width: 1240px;
+            min-width: 1360px;
         }
 
         #tableCash-wrap[data-cash-type="armada"] #tableCash {
-            min-width: 1420px;
+            min-width: 1540px;
         }
 
         #tableCash thead th {
@@ -644,7 +644,7 @@
             gap: 12px;
             padding: 16px 24px;
             border-radius: 0;
-            grid-template-columns: 3% 8% 9% 10% 17% 10% 10% 9% 9% 6% 6% 3%;
+            grid-template-columns: 3% 7% 8% 9% 16% 9% 9% 8% 8% 8% 6% 6% 3%;
         }
 
         #tableCash-wrap .dt-skeleton-body {
@@ -653,19 +653,19 @@
 
         #tableCash-wrap .dt-skeleton-row {
             gap: 12px;
-            grid-template-columns: 3% 8% 9% 10% 17% 10% 10% 9% 9% 6% 6% 3%;
+            grid-template-columns: 3% 7% 8% 9% 16% 9% 9% 8% 8% 8% 6% 6% 3%;
         }
 
         #tableCash-wrap[data-cash-type="sales"] .dt-skeleton-head,
         #tableCash-wrap[data-cash-type="sales"] .dt-skeleton-row {
-            grid-template-columns: 3% 8% 9% 10% 17% 10% 10% 9% 9% 6% 6% 3%;
+            grid-template-columns: 3% 7% 8% 9% 16% 9% 9% 8% 8% 8% 6% 6% 3%;
         }
 
         #tableCash-wrap[data-cash-type="admin"] .dt-skeleton-head,
         #tableCash-wrap[data-cash-type="admin"] .dt-skeleton-row,
         #tableCash-wrap[data-cash-type="gudang"] .dt-skeleton-head,
         #tableCash-wrap[data-cash-type="gudang"] .dt-skeleton-row {
-            grid-template-columns: 3% 10% 10% 12% 24% 11% 11% 8% 8% 3%;
+            grid-template-columns: 3% 9% 9% 11% 21% 10% 10% 10% 7% 7% 3%;
         }
 
         #tableCash-wrap[data-cash-type="admin"] .skel-col-ref-pay,
@@ -1119,10 +1119,94 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
             outline: none !important;
         }
-        :is(#add_cash_armada, #add_cash_sales) .form-select:disabled,
-        :is(#add_cash_armada, #add_cash_sales) .form-control:disabled {
-            background-color: #f8fafc !important;
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-select:disabled,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-control:disabled {
+            background-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
             color: #64748b !important;
+            cursor: not-allowed !important;
+            box-shadow: none !important;
+            opacity: 1 !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-select:disabled:hover,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-control:disabled:hover,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-select:disabled:focus,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .form-control:disabled:focus {
+            border-color: #e2e8f0 !important;
+            box-shadow: none !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .fix-nominal:has(.form-control:disabled) .input-group-text {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #94a3b8 !important;
+            cursor: not-allowed !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales).is-view-mode .pg-popup-table-input {
+            display: none !important;
+        }
+
+        /* Tombol Bukti Foto (Upload & Lihat Bukti) di semua modal Kas Operasional */
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn {
+            height: 40px !important;
+            padding: 0 16px !important;
+            border-radius: 9px !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            line-height: 1 !important;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn .cash-photo-btn-inner {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 100%;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn i {
+            font-size: 15px;
+            line-height: 1;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn--upload {
+            background: #eff6ff !important;
+            border: 1.5px dashed #93c5fd !important;
+            color: #1d4ed8 !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn--upload:hover {
+            background: #dbeafe !important;
+            border-color: #2563eb !important;
+            border-style: solid !important;
+            color: #1e40af !important;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14) !important;
+            transform: translateY(-1px);
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn--view {
+            background: #eff6ff !important;
+            border: 1px solid #bfdbfe !important;
+            color: #1d4ed8 !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn--view:hover {
+            background: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22) !important;
+            transform: translateY(-1px);
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn:active {
+            transform: translateY(0) !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn:disabled,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .cash-photo-btn:disabled:hover {
+            background: #f1f5f9 !important;
+            border: 1px solid #e2e8f0 !important;
+            color: #94a3b8 !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+            transform: none !important;
+            opacity: 1 !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) :is(#check_foto, #check_foto_gudang, #check_foto_armada, #check_foto_sales) p {
+            margin-bottom: 0 !important;
+            font-size: 12px;
         }
         :is(#add_cash_armada, #add_cash_sales) .fix-nominal .input-group-text {
             height: 40px !important;
@@ -1319,6 +1403,36 @@
             font-size: 13px !important;
             color: #0f172a !important;
             width: 100% !important;
+        }
+
+        /* Disabled Select2 state (single & multiple) across all Operational Cash modals */
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--single,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--single:hover,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple:hover,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled.select2-container--focus .select2-selection--single,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled.select2-container--focus .select2-selection--multiple {
+            background-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__rendered {
+            color: #64748b !important;
+            padding-right: 12px !important;
+            cursor: not-allowed !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__clear,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__arrow,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple .select2-selection__clear,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple .select2-selection__choice__remove,
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple .select2-search--inline {
+            display: none !important;
+        }
+        :is(#add_cash_admin, #add_cash_gudang, #add_cash_armada, #add_cash_sales) .select2-container--default.select2-container--disabled .select2-selection--multiple .select2-selection__choice {
+            background: #e2e8f0 !important;
+            border-color: #cbd5e1 !important;
+            color: #475569 !important;
         }
 
         /* Restore Bootstrap & Select2 .is-invalid / .is-invalids validation highlight */
@@ -1529,6 +1643,7 @@
                                         <span class="skel-col-ref-ship" style="width:80%"></span>
                                         <span style="width:65%;justify-self:end"></span>
                                         <span style="width:65%;justify-self:end"></span>
+                                        <span style="width:65%;justify-self:end"></span>
                                         <span style="width:75%"></span>
                                         <span style="width:80%"></span>
                                         <span style="width:70%;justify-self:center"></span>
@@ -1543,6 +1658,7 @@
                                                 <span class="skel-text" style="width:90%"></span>
                                                 <span class="skel-text skel-col-ref-pay" style="width:85%"></span>
                                                 <span class="skel-text skel-col-ref-ship" style="width:85%"></span>
+                                                <span class="skel-text" style="width:80%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:80%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:80%;justify-self:end"></span>
                                                 <span class="skel-text" style="width:75%"></span>
@@ -1579,6 +1695,14 @@
                                             </th>
                                             <th class="text-end">Masuk</th>
                                             <th class="text-end">Keluar</th>
+                                            <th class="text-end">
+                                                Sisa
+                                                <i class="fe fe-info text-muted ms-1"
+                                                   style="font-size:12px;cursor:help"
+                                                   data-bs-toggle="tooltip"
+                                                   data-bs-placement="top"
+                                                   title="Saldo setelah transaksi Diterima. Dompet Virtual dihitung per armada / sales."></i>
+                                            </th>
                                             <th>Dibuat Oleh</th>
                                             <th>Diapprove/Ditolak Oleh</th>
                                             <th>Actions</th>
@@ -1590,13 +1714,13 @@
                                             <td colspan="7" class="fw-bold">Total : </td>
                                             <td class="fw-bold text-end debits text-success">Rp 0</td>
                                             <td class="fw-bold text-end credits text-danger">Rp 0</td>
-                                            <td colspan="2"></td>
+                                            <td colspan="3"></td>
                                             <td class="op-foot-sticky"></td>
                                         </tr>
                                         <tr>
                                             <td colspan="8" class="fw-bold text-end">Sisa Kas : </td>
                                             <td class="fw-bold text-end sisa">Rp 0</td>
-                                            <td colspan="2"></td>
+                                            <td colspan="3"></td>
                                             <td class="op-foot-sticky"></td>
                                         </tr>
                                     </tfoot>

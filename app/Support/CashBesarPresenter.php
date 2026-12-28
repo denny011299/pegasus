@@ -97,6 +97,7 @@ class CashBesarPresenter
             'cash_description' => $row->cash_description ?? '',
             'return_docs' => $row->return_docs ?? [],
             'cash_nominal' => $nominal,
+            'cash_accepted_at' => $row->cash_accepted_at ?? null,
             'cash_saldo' => ((int) $row->status === 2 && $row->cash_saldo !== null && $row->cash_saldo !== '')
                 ? (int) $row->cash_saldo
                 : null,

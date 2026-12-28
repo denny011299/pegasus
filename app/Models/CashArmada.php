@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Session;
 
 class CashArmada extends Model
 {
+    use RecordsCashBalance;
+
+    protected const LEDGER = 'armada';
+
     protected $table = "cash_armadas";
     protected $primaryKey = "cr_id";
     public $timestamps = true;

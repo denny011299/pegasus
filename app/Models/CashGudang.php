@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Session;
 
 class CashGudang extends Model
 {
+    use RecordsCashBalance;
+
+    protected const LEDGER = 'gudang';
+
     protected $table = "cash_gudangs";
     protected $primaryKey = "cg_id";
     public $timestamps = true;
@@ -157,8 +161,14 @@ class CashGudang extends Model
             $t->acc_by = $uid;
             $t->save();
         }
-        $detail = CashGudangDetail::where('cg_id', $t->cg_id)->where('status', 1)->get();
+        $detail = CashGudangDetail::where('cg_id', $t->cg_id)->where('status', 1)->orderBy('cgd_id')->get();
         foreach ($detail as $key => $value) {
+            // Catat saldo per transfer, termasuk bila penerima yang sama muncul dua kali.
+            if (isset($data['cg_id'])) {
+                $customer = Customer::lockForUpdate()->findOrFail($value->customer_id);
+                $customer->customer_saldo += $value->cgd_nominal;
+                $customer->saveOrFail();
+            }
             (new CashArmada())->insertCashArmada([
                 "cr_date" => $t->cg_date,
                 "customer_id" => $value->customer_id,

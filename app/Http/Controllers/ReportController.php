@@ -1655,14 +1655,7 @@ class ReportController extends Controller
             if (isset($data['cg_id'])) {
                 $cgd = CashGudangDetail::where('cg_id', $data['cg_id'])->where('status', 1)->get();
 
-                // Ditambahkan: mutasi customer_saldo di bawah + insert CashArmada di
-                // CashGudang::acceptCashGudang() (dipanggil di akhir method ini) dulu tidak
-                // dibungkus transaction sama sekali — customer_id yang tidak valid di baris ke-N
-                // akan crash dengan sebagian baris sebelumnya sudah permanen menaikkan
-                // customer_saldo. Sekarang dicek dulu (tanpa mutasi) sebelum satu pun saldo
-                // disentuh, dan seluruh mutasi (loop ini + acceptCashGudang() di model) dibungkus
-                // satu DB::transaction() supaya gagal di tengah jalan tidak meninggalkan mutasi
-                // parsial.
+                // Validasi semua penerima sebelum model mencatat transfer per detail.
                 $customer_invalid = [];
                 foreach ($cgd as $value) {
                     if (!Customer::find($value['customer_id'])) {
@@ -1676,12 +1669,6 @@ class ReportController extends Controller
                         "header" => "Gagal ACC",
                         "message" => "Data pelanggan tidak ditemukan untuk: " . implode(', ', array_unique($customer_invalid)),
                     ]);
-                }
-
-                foreach ($cgd as $value) {
-                    $customer = Customer::lockForUpdate()->findOrFail($value['customer_id']);
-                    $customer->customer_saldo += $value['cgd_nominal'];
-                    $customer->save();
                 }
             }
 

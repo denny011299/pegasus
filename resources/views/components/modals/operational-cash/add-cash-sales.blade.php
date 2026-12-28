@@ -72,10 +72,13 @@
                       </span>
                     </label>
                     <div class="d-grid d-md-block gap-2">
-                      <button type="button" class="btn btn-outline-primary" id="btn-foto-bukti-sales">Foto
-                        Bukti</button>
-                      <button type="button" class="btn btn-outline-primary" id="btn-lihat-bukti-sales"
-                        style="display: none">Lihat Bukti</button>
+                      <button type="button" class="btn cash-photo-btn cash-photo-btn--upload" id="btn-foto-bukti-sales">
+                        <span class="cash-photo-btn-inner"><i class="fe fe-camera"></i><span>Foto Bukti</span></span>
+                      </button>
+                      <button type="button" class="btn cash-photo-btn cash-photo-btn--view" id="btn-lihat-bukti-sales"
+                        style="display: none">
+                        <span class="cash-photo-btn-inner"><i class="fe fe-image"></i><span>Lihat Bukti</span></span>
+                      </button>
                     </div>
                     <input type="hidden" name="" id="bukti_sales">
                   </div>

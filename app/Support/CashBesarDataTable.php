@@ -67,6 +67,7 @@ class CashBesarDataTable
 
         $rows = (clone $filtered)
             ->orderBy('status', 'asc')
+            ->orderByRaw('CASE WHEN status = 2 THEN cash_accepted_at END DESC')
             ->orderBy('cash_date', 'desc')
             ->orderBy('created_at', 'desc')
             ->orderByDesc('cash_id')
@@ -74,7 +75,6 @@ class CashBesarDataTable
             ->take($dt['length'])
             ->get();
 
-        CashBesarSaldo::attachToPage($rows);
         Cash::enrichCashRows($rows);
         self::attachReturnDocs($rows);
 
