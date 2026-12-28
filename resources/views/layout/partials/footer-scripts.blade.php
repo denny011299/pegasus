@@ -437,6 +437,40 @@ https://cdn.jsdelivr.net/npm/toastr@2.1.4/toastr.min.js
   }
 
   /**
+   * Filter "Dibuat Oleh" (Select2). Opsi diambil dari data-options-url saat dropdown dibuka,
+   * bukan saat halaman dimuat; server meng-cache daftar per gudang.
+   */
+  function initCreatorFilterSelect2($select) {
+    if (!$select || !$select.length || !$.fn.select2 || $select.hasClass('select2-hidden-accessible')) {
+      return;
+    }
+    $select.select2({
+      width: '100%',
+      placeholder: 'Semua Pembuat',
+      allowClear: true,
+      minimumResultsForSearch: 0,
+      dropdownParent: $select.closest('.input-block'),
+      dropdownCssClass: 'so-filter-dd',
+      ajax: {
+        url: $select.data('options-url'),
+        dataType: 'json',
+        delay: 250,
+        cache: true,
+        data: function (params) { return { q: params.term || '' }; },
+      },
+      language: {
+        noResults: function () { return 'Pembuat tidak ditemukan'; },
+        searching: function () { return 'Memuat...'; },
+        errorLoading: function () { return 'Gagal memuat daftar pembuat'; },
+      },
+    }).on('select2:open', function () {
+      var $dd = $('.select2-container--open .select2-dropdown');
+      $dd.addClass('so-filter-dd');
+      $dd.find('.select2-search__field').attr('placeholder', 'Cari pembuat...');
+    });
+  }
+
+  /**
    * Notifikasi SweetAlert2 bertema PG (rounded-4 + pg-btn-*) — mengganti Swal default ungu.
    * Dipakai lintas modul; iconColor / tombol mengikuti simbol success|error|warning|info|question.
    */

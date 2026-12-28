@@ -152,6 +152,26 @@ class ShipmentApprovalOnlyOpsRequiresMainWarehouseTest extends TestCase
         $this->assertSame(2, (int) $so->status);
     }
 
+    public function test_pmo_shipment_reject_is_blocked_at_both_stages(): void
+    {
+        $id = $this->createPendingShipment();
+        $shipment = SalesOrder::findOrFail($id);
+        $shipment->ref_shipment_id = uniqid('PMO-');
+        $shipment->save();
+        $actor = $this->actingAsStaffWithOnlyPermission('Pengiriman', ['view', 'others'], ['role_id' => RoleIds::DIREKSI]);
+        $this->withActiveWarehouse(\App\Support\SalesOrderStock::mainWarehouseId());
+        foreach (['qc', 'ops'] as $stage) {
+            $this->postJson('/rejectShipment', ['so_id' => $id, 'type' => $stage, 'reason' => 'Test'])
+                ->assertJson(['status' => -1, 'message' => 'Pengiriman dari PMO hanya bisa di-ACC.']);
+            $this->assertSame(1, (int) $shipment->refresh()->status);
+            if ($stage === 'qc') {
+                $shipment->qc_approved_by = $actor->staff_id;
+                $shipment->qc_approved_at = now();
+                $shipment->save();
+            }
+        }
+    }
+
     public function test_reject_at_qc_stage_also_does_not_require_main_warehouse(): void
     {
         $soId = $this->createPendingShipment();

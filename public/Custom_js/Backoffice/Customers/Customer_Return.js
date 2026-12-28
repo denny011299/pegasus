@@ -38,8 +38,9 @@
         setCrModalMode("form");
     }
 
-    function showCrAccButtons() {
-        $("#cr-accept,#cr-decline").removeClass("d-none");
+    function showCrAccButtons(record) {
+        $("#cr-accept").removeClass("d-none");
+        $("#cr-decline").toggleClass("d-none", !!record.from_pmo);
         setCrModalMode("confirm");
         syncCrAcceptEnabled();
     }
@@ -70,6 +71,10 @@
     }
 
     function statusBadge(status, type, row) {
+        return statusBadgeOnly(status, row);
+    }
+
+    function statusBadgeOnly(status, row) {
         status = parseInt(status, 10);
         if (status === 1) {
             if (row && row.qc_approved) {
@@ -88,12 +93,12 @@
 
     function typeBadge(type) {
         if (type === "mixed") {
-            return '<span class="badge" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;padding:6px 10px;border-radius:20px;font-weight:600;">Campuran</span>';
+            return '<span class="badge" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;">Campuran</span>';
         }
         if (type === "product") {
-            return '<span class="badge" style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:6px 10px;border-radius:20px;font-weight:600;">Produk Jadi</span>';
+            return '<span class="badge" style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;">Produk Jadi</span>';
         }
-        return '<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 10px;border-radius:20px;font-weight:600;">Bahan Mentah</span>';
+        return '<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 12px;border-radius:20px;font-weight:600;font-size:12px;">Bahan Mentah</span>';
     }
 
     /** GitHub #203 follow-up: penanda dokumen yang dibuat lewat POST /shipments/returns (PMO). */
@@ -103,8 +108,16 @@
     }
 
     function renderStaff(data, approved) {
-        if (!data || data === "-") return '<span class="text-muted">—</span>';
-        return '<span class="text-dark" title="' + esc(data) + '">' + esc(data) + "</span>";
+        if (!data || data === "-") return '<span style="color:#64748b;">-</span>';
+        if (approved) {
+            return '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                '<div style="width:28px;height:28px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;display:flex;align-items:center;justify-content:center;color:#059669;flex-shrink:0;">' +
+                '<i class="fe fe-user-check" style="font-size:13px;"></i>' +
+                '</div>' +
+                '<span class="fw-semibold text-dark" style="white-space:nowrap;" title="' + esc(data) + '">' + esc(data) + '</span>' +
+                '</div>';
+        }
+        return '<span class="fw-semibold text-dark" style="white-space:nowrap;" title="' + esc(data) + '">' + esc(data) + '</span>';
     }
 
     function adjustTable() {
@@ -146,6 +159,8 @@
 
     function initCustomerReturnFilters() {
         if (!$("#cr_filter_date").length) return;
+
+        if (typeof initCreatorFilterSelect2 === "function") initCreatorFilterSelect2($("#cr_filter_creator"));
 
         var $date = $("#cr_filter_date");
         if (typeof $date.daterangepicker === "function" && typeof moment === "function") {
@@ -253,7 +268,7 @@
             $(".customer-return-filter .pg-filter-dd").removeClass("is-open").find(".pg-filter-dd-trigger").attr("aria-expanded", "false");
         });
 
-        $(document).on("change", "#cr_filter_status, #cr_filter_type", function () {
+        $(document).on("change", "#cr_filter_status, #cr_filter_type, #cr_filter_creator", function () {
             if (crFilterClearing) return;
             refreshCustomerReturn();
         });
@@ -264,6 +279,7 @@
             crFilterState.date_to = "";
             $("#cr_filter_status").val("");
             $("#cr_filter_type").val("");
+            $("#cr_filter_creator").val("").trigger("change.select2");
             $("#cr_filter_date").val("");
             $(".customer-return-filter .pg-filter-dd").each(function () {
                 syncCustomFilterDd($(this), "");
@@ -283,6 +299,7 @@
                 date_to: crFilterState.date_to || "",
                 status: $("#cr_filter_status").val() || "",
                 return_type: $("#cr_filter_type").val() || "",
+                created_by: $("#cr_filter_creator").val() || "",
             }),
             beforeSend: function () { setTableLoading(true); },
             success: callback,
@@ -300,8 +317,10 @@
         var status = parseInt(row.status, 10);
         var pending = status === 1;
         var canView = can("view_detail");
-        var canConfirm = pending && (row.can_approve_qc || row.can_approve_ops || row.can_confirm_qc) && can("others");
-        var unlocked = pending && !row.qc_approved;
+        // Pengiriman asal belum di-ACC: hanya Lihat Detail (backend juga menolak aksi).
+        var shipmentBlocked = !!row.shipment_pending;
+        var canConfirm = pending && !shipmentBlocked && (row.can_approve_qc || row.can_approve_ops || row.can_confirm_qc) && can("others");
+        var unlocked = pending && !shipmentBlocked && !row.qc_approved;
         var canEdit = unlocked && can("edit");
         var canDelete = unlocked && can("delete");
         var key = esc(row.doc_key);
@@ -366,41 +385,42 @@
             },
             createdRow: function (row, data) {
                 if (data && data.missing_master) $(row).addClass("missing-master-row");
+                if (data && data.shipment_pending) {
+                    var tip = data.shipment_block || (data.shipment_missing ? "Pengiriman tidak ada di IPM" : "Pengiriman belum di-ACC");
+                    $(row).addClass("shipment-pending-row").attr("title", tip);
+                }
             },
             columns: [
                 {
                     data: "return_number",
                     defaultContent: "-",
-                    width: "130px",
+                    width: "105px",
                     className: "text-center align-middle",
                     render: function (value, type, row) {
                         if (type !== "display") return value;
-                        if (!value || value === "-") return '<span class="text-muted">—</span>';
-                        var html = '<span class="badge" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:6px 10px;">' + esc(value) + "</span>";
-                        if (row && row.ref_shipment_id) {
-                            html += "<br>" + pmoBadge(row.ref_shipment_id);
-                        }
-                        // GitHub #216: No. Dokumen Pembayaran PMO (retur dari potongan barang).
-                        if (row && row.ref_payment_number) {
-                            html += '<br><small class="text-muted" title="No. Pembayaran PMO">' + esc(row.ref_payment_number) + "</small>";
+                        if (!value || value === "-") return '<span style="color:#64748b;">-</span>';
+                        var html = '<span class="fw-bold text-dark" style="white-space:nowrap;">' + esc(value) + "</span>";
+                        // GitHub #216: tampilkan ref_payment_number hanya bila berbeda dari kolom No. Ref.
+                        if (row && row.ref_payment_number && String(row.ref_payment_number).trim() !== String(row.ref_number || "").trim()) {
+                            html += '<div class="text-muted" style="font-size:11px;white-space:nowrap;" title="No. Pembayaran PMO">' + esc(row.ref_payment_number) + "</div>";
                         }
                         return html;
                     },
                 },
                 {
                     data: "return_date",
-                    width: "120px",
+                    width: "115px",
                     className: "text-start align-middle",
                     render: function (value, type) {
                         if (type !== "display") return value;
-                        if (!value || value === "-") return '<span class="text-muted">—</span>';
+                        if (!value || value === "-") return '<span style="color:#64748b;">-</span>';
                         var dateFmt = moment(value).format("D MMM YYYY");
-                        return '<span class="text-nowrap">' + dateFmt + "</span>";
+                        return '<span class="fw-semibold text-dark" style="white-space:nowrap;">' + dateFmt + "</span>";
                     },
                 },
                 {
                     data: "return_type",
-                    width: "130px",
+                    width: "145px",
                     className: "text-center align-middle",
                     render: function (value, type) {
                         if (type !== "display") return value;
@@ -409,50 +429,66 @@
                 },
                 {
                     data: "ref_number",
-                    width: "300px",
+                    width: "185px",
                     className: "text-center align-middle",
                     render: function (value, type) {
                         if (type !== "display") return value || "";
-                        if (!value || value === "-") return '<span class="text-muted">—</span>';
-                        // Nomor referensi bisa panjang tanpa spasi (mis. ref_payment_id PMO
-                        // "G987857131020260121390") — kolomnya dibuat cukup lebar supaya tampil utuh
-                        // satu baris tanpa meluber ke kolom Armada (tabel table-layout:fixed).
-                        return '<span class="badge" style="background:#f8fafc;color:#475569;border:1px solid #e2e8f0;padding:6px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;" title="' + esc(value) + '">' + esc(value) + "</span>";
+                        var raw = (value || "").toString().trim();
+                        if (!raw || raw === "-") return '<span style="color:#64748b;">-</span>';
+                        return '<span class="fw-bold text-dark" style="white-space:nowrap;" title="' + esc(raw) + '">' + esc(raw) + "</span>";
                     },
                 },
                 {
                     data: "customer_name",
-                    width: "180px",
+                    width: "190px",
                     className: "text-start align-middle",
                     render: function (data, type) {
                         if (type !== "display") return data;
-                        if (!data || data === "-") return '<span class="text-muted">—</span>';
-                        return '<span class="fw-semibold text-dark">' + esc(data) + "</span>";
+                        if (!data || data === "-") return '<span style="color:#64748b;">-</span>';
+                        return '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                            '<div style="width:28px;height:28px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;color:#2563eb;flex-shrink:0;">' +
+                            '<i class="fe fe-truck" style="font-size:13px;"></i>' +
+                            '</div>' +
+                            '<span class="fw-semibold text-dark" style="line-height:1.3;min-width:0;">' + esc(data) + '</span>' +
+                            '</div>';
                     },
                 },
-                { data: "status", className: "text-center align-middle", width: "140px", render: statusBadge },
+                { data: "status", className: "text-center align-middle", width: "155px", render: statusBadge },
                 {
                     data: "created_by_name",
                     defaultContent: "-",
-                    width: "150px",
+                    width: "170px",
                     className: "text-start align-middle",
-                    render: function (data, type) {
+                    render: function (data, type, row) {
                         if (type !== "display") return data;
-                        return typeof renderCreatedByName === "function"
-                            ? renderCreatedByName(data)
+                        return typeof renderCreatedBySync === "function"
+                            ? renderCreatedBySync(data, row)
                             : renderStaff(data, false);
                     },
                 },
                 {
                     data: "acc_by_name",
                     defaultContent: "-",
-                    width: "135px",
+                    width: "200px",
                     className: "text-start align-middle",
-                    render: function (data, type) {
-                        return type === "display" ? renderStaff(data, true) : data;
+                    render: function (data, type, row) {
+                        if (type !== "display") return data;
+                        if (row && row.shipment_pending && (!data || data === "-")) {
+                            var label = row.shipment_missing
+                                ? "Pengiriman tidak ada di IPM"
+                                : "Pengiriman harus di-ACC terlebih dahulu";
+                            var tip = row.shipment_block || label;
+                            return '<div style="display:flex;align-items:center;gap:8px;min-width:0;" title="' + esc(tip) + '">' +
+                                '<div style="width:28px;height:28px;border-radius:8px;background:#ffffff;border:1px solid #fca5a5;display:flex;align-items:center;justify-content:center;color:#dc2626;flex-shrink:0;">' +
+                                '<i class="fe fe-alert-circle" style="font-size:13px;"></i>' +
+                                '</div>' +
+                                '<span style="color:#b91c1c;font-size:12px;font-weight:600;line-height:1.3;min-width:0;">' + label + '</span>' +
+                                '</div>';
+                        }
+                        return renderStaff(data, true);
                     },
                 },
-                { data: null, orderable: false, searchable: false, className: "text-center align-middle", width: "130px", render: actionButtons },
+                { data: null, orderable: false, searchable: false, className: "text-center align-middle", width: "145px", render: actionButtons },
             ],
             drawCallback: function () {
                 setTableLoading(false);
@@ -1230,7 +1266,7 @@
         productLines = [];
         crContext = null;
         crExistingProofUrl = "";
-        $("#cr-pmo-badge").addClass("d-none");
+        $("#cr-pmo-badge, #cr-shipment-pending").addClass("d-none");
         $("#cr-ref-payment-number").addClass("d-none").find("span").text("");
         $("#cr-doc-key,#cr-ref-number,#cr-notes,#cr-supply-qty,#cr-product-qty").val("");
         // Lokal (WIB), bukan toISOString/UTC — dini hari UTC+7 jangan jadi kemarin.
@@ -1476,13 +1512,14 @@
                 var status = parseInt(record.status, 10);
                 // Confirm: pending + Pengembalian|others. Edit: pending + Pengembalian|edit.
                 // Tanpa hak → fallback view (tombol Acc/Edit juga di-hide di bawah).
+                var shipmentBlocked = !!record.shipment_pending;
                 var confirmMode =
-                    intent === "confirm" && status === 1 && can("others") &&
+                    intent === "confirm" && status === 1 && can("others") && !shipmentBlocked &&
                     (record.can_approve_qc || record.can_approve_ops || record.can_confirm_qc);
                 if (intent === "confirm" && !confirmMode) {
                     intent = "view";
                 }
-                if (intent === "edit" && (status !== 1 || record.qc_approved || !can("edit"))) {
+                if (intent === "edit" && (status !== 1 || record.qc_approved || shipmentBlocked || !can("edit"))) {
                     intent = "view";
                 }
                 crMode = intent;
@@ -1542,6 +1579,8 @@
                     .attr("title", record.ref_shipment_id ? ("ref_shipment_id: " + record.ref_shipment_id) : "");
                 $("#cr-ref-payment-number").toggleClass("d-none", !record.ref_payment_number)
                     .find("span").text(record.ref_payment_number || "");
+                $("#cr-shipment-pending").toggleClass("d-none", !shipmentBlocked)
+                    .find("span").text(record.shipment_block || "");
 
                 var number = record.return_number || key;
                 if (intent === "edit") {
@@ -1561,11 +1600,11 @@
                     $("#cr-print").toggleClass("d-none", status !== 2 || !can("view_detail"));
                     // Edit hanya Pending (status 1). Diterima/Ditolak: selalu sembunyikan.
                     $("#cr-edit-toggle").addClass("d-none");
-                    if (status === 1 && !record.qc_approved && can("edit")) {
+                    if (status === 1 && !record.qc_approved && !shipmentBlocked && can("edit")) {
                         $("#cr-edit-toggle").removeClass("d-none").html('<i class="fe fe-edit me-1"></i>Edit');
                     }
                     if (confirmMode) {
-                        showCrAccButtons();
+                        showCrAccButtons(record);
                         var opsStage = record.approval_stage === "ops" || record.can_approve_ops;
                         $("#cr-accept").html(opsStage
                             ? '<i class="fe fe-check-circle me-1"></i>ACC Kepala Ops'

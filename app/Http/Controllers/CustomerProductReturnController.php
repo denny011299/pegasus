@@ -7,6 +7,7 @@ use App\Models\CustomerProductReturnDetail;
 use App\Support\CustomerReturnApproval;
 use App\Support\ProductUnitStock;
 use App\Support\CustomerReturnAccess;
+use App\Support\ReturnShipmentGate;
 use App\Support\RoleAccess;
 use App\Support\SalesOrderStock;
 use Illuminate\Http\JsonResponse;
@@ -67,6 +68,10 @@ class CustomerProductReturnController extends Controller
         $rows = $base
             ->select([
                 'cpr.return_id',
+                'cpr.return_group',
+                'cpr.ref_shipment_id',
+                'cpr.qc_approved_by',
+                'cpr.ops_approved_by',
                 'cpr.return_number',
                 'cpr.return_date',
                 'cpr.ref_number',
@@ -81,8 +86,14 @@ class CustomerProductReturnController extends Controller
             ->limit($length)
             ->get();
 
+        $groups = $rows->whereNull('ref_shipment_id')->pluck('return_group')->filter()->unique();
+        $refs = DB::table('customer_supply_returns')->whereIn('return_group', $groups)
+            ->where('status', '>', 0)->pluck('ref_shipment_id', 'return_group');
+        $lookup = ReturnShipmentGate::lookup($rows->pluck('ref_shipment_id')->concat($refs->values()));
         foreach ($rows as $row) {
-            $row->can_confirm_qc = $this->legacyActorRole($row) !== null;
+            $ref = $row->ref_shipment_id ?: $refs->get($row->return_group);
+            $row->shipment_pending = (int) $row->status === 1 && ReturnShipmentGate::blockMessage($ref, $lookup) !== null;
+            $row->can_confirm_qc = ! $row->shipment_pending && $this->legacyActorRole($row) !== null;
         }
 
         return response()->json([
@@ -126,7 +137,12 @@ class CustomerProductReturnController extends Controller
             return response()->json(['message' => 'Pengembalian tidak ditemukan.'], 404);
         }
 
+        $sibling = ReturnShipmentGate::sibling($header, 'customer_supply_returns');
+        $header->from_pmo = ReturnShipmentGate::fromPmo($header, $sibling);
+        $ref = $header->ref_shipment_id ?: ($sibling->ref_shipment_id ?? null);
+        $header->shipment_pending = (int) $header->status === 1 && ReturnShipmentGate::blockMessage($ref) !== null;
         if (in_array($intent, ['edit', 'confirm'], true)) {
+            abort_if($header->shipment_pending, 403);
             if ($intent === 'edit') {
                 abort_if(CustomerReturnApproval::isLocked($header), 403);
             }
@@ -223,6 +239,7 @@ class CustomerProductReturnController extends Controller
                 if ((int) $record->status !== 1 || CustomerReturnApproval::isQcApproved($record)) {
                     throw ValidationException::withMessages(['status' => 'Hanya pengembalian Pending yang belum di-ACC QC yang dapat diubah.']);
                 }
+                ReturnShipmentGate::assertProcessable(ReturnShipmentGate::refForSide($record, 'customer_supply_returns'));
 
                 $this->validateDetails($details);
                 $oldProofPath = $record->proof_path;
@@ -259,6 +276,7 @@ class CustomerProductReturnController extends Controller
             if ((int) $record->status !== 1 || CustomerReturnApproval::isQcApproved($record)) {
                 throw ValidationException::withMessages(['status' => 'Hanya pengembalian Pending yang belum di-ACC QC yang dapat dihapus.']);
             }
+            ReturnShipmentGate::assertProcessable(ReturnShipmentGate::refForSide($record, 'customer_supply_returns'));
             $record->status = 0;
             $record->save();
             CustomerProductReturnDetail::where('return_id', $returnId)->update(['status' => 0]);
@@ -279,6 +297,9 @@ class CustomerProductReturnController extends Controller
         }
         if (! $record) {
             return response()->json(['success' => false, 'message' => 'Pengembalian tidak ditemukan.'], 404);
+        }
+        if ($block = ReturnShipmentGate::blockMessage(ReturnShipmentGate::refForSide($record, 'customer_supply_returns'))) {
+            return response()->json(['success' => false, 'message' => $block], 422);
         }
         if ($resolved['error']) {
             return response()->json(['success' => false, 'message' => $resolved['error']], $resolved['status']);
@@ -308,6 +329,7 @@ class CustomerProductReturnController extends Controller
             if ((int) $record->status !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses dan tidak dapat di-ACC ulang.']);
             }
+            ReturnShipmentGate::assertProcessable(ReturnShipmentGate::refForSide($record, 'customer_supply_returns'));
             $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $type, $record);
             if ($resolved['error'] || $resolved['type'] !== $type) {
                 throw ValidationException::withMessages(['status' => $resolved['error'] ?: 'Tahap approval berubah. Muat ulang.']);
@@ -401,6 +423,9 @@ class CustomerProductReturnController extends Controller
         if (! $record) {
             return response()->json(['success' => false, 'message' => 'Pengembalian tidak ditemukan.'], 404);
         }
+        if ($block = ReturnShipmentGate::blockMessage(ReturnShipmentGate::refForSide($record, 'customer_supply_returns'))) {
+            return response()->json(['success' => false, 'message' => $block], 422);
+        }
         if ($resolved['error']) {
             return response()->json(['success' => false, 'message' => $resolved['error']], $resolved['status']);
         }
@@ -414,6 +439,7 @@ class CustomerProductReturnController extends Controller
             if ((int) $record->status !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses.']);
             }
+            ReturnShipmentGate::assertDeclinable($record, ReturnShipmentGate::sibling($record, 'customer_supply_returns'));
             $again = CustomerReturnApproval::resolveRequest(Session::get('user'), $resolved['type'], $record);
             if ($again['error']) {
                 throw ValidationException::withMessages(['status' => $again['error']]);

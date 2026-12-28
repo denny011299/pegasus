@@ -103,6 +103,10 @@
                             <i class="fe fe-info ms-1" style="font-size:11px;cursor:help" data-bs-toggle="tooltip" data-bs-placement="top" title="Referensi dari dokumen pembayaran Pegasus Management Order (PMO)."></i>:
                             <span class="fw-semibold"></span>
                         </div>
+                        {{-- Diisi dari shipment_block; aksi disembunyikan selama Pengiriman asal belum di-ACC --}}
+                        <div id="cr-shipment-pending" class="d-none shipment-pending-note mt-1" style="font-size:12px;color:#b91c1c;font-weight:600;">
+                            <i class="fe fe-alert-triangle me-1"></i><span></span>
+                        </div>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>

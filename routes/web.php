@@ -376,6 +376,7 @@ Route::middleware(checkLogin::class)->group(function () {
 
     Route::middleware('check.access:Pengiriman|view')->group(function () {
         Route::get('/getSalesOrder', [CustomerController::class, 'getSalesOrder'])->name('getSalesOrder');
+        Route::get('/salesOrder/creatorOptions', [CustomerController::class, 'shipmentCreatorOptions'])->name('salesOrder.creatorOptions');
         Route::get('/salesOrderDetail/{id}', [CustomerController::class, 'SalesOrderDetail'])->name('salesOrderDetail');
         Route::get('/getSoDelivery', [CustomerController::class, 'getSoDelivery'])->name('getSoDelivery');
         Route::get('/getSoInvoice', [CustomerController::class, 'getSoInvoice'])->name('getSoInvoice');
@@ -427,6 +428,7 @@ Route::middleware(checkLogin::class)->group(function () {
         Route::get('/customerProductReturns/{returnId}', [CustomerProductReturnController::class, 'show'])->name('customerProductReturns.show');
         Route::get('/customerReturns', [CustomerReturnController::class, 'index'])->name('customerReturns.index');
         Route::get('/customerReturns/context', [CustomerReturnController::class, 'context'])->name('customerReturns.context');
+        Route::get('/customerReturns/creatorOptions', [CustomerReturnController::class, 'creatorFilterOptions'])->name('customerReturns.creatorOptions');
         Route::get('/customerReturns/{docKey}', [CustomerReturnController::class, 'show'])->name('customerReturns.show')->where('docKey', '[A-Za-z0-9:_-]+');
     });
     Route::middleware('check.access:Pengembalian|create')->group(function () {

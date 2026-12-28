@@ -22,6 +22,35 @@
         tr.missing-master-row > td {
             background: #fef2f2 !important;
         }
+        #tableCustomerReturn tbody tr.shipment-pending-row > td {
+            --bs-table-bg: #fee2e2;
+            --bs-table-accent-bg: #fee2e2;
+            background-color: #fee2e2 !important;
+            box-shadow: inset 0 0 0 9999px rgba(254, 226, 226, 0.72) !important;
+            border-bottom-color: #fecaca !important;
+        }
+        #tableCustomerReturn tbody tr.shipment-pending-row > td:first-child {
+            box-shadow: inset 3px 0 0 #ef4444, inset 0 0 0 9999px rgba(254, 226, 226, 0.72) !important;
+        }
+        #tableCustomerReturn tbody tr.shipment-pending-row:hover > td {
+            --bs-table-hover-bg: #fecaca;
+            background-color: #fecaca !important;
+            box-shadow: inset 0 0 0 9999px rgba(254, 202, 202, 0.75) !important;
+        }
+        #tableCustomerReturn tbody tr.shipment-pending-row:hover > td:first-child {
+            box-shadow: inset 3px 0 0 #dc2626, inset 0 0 0 9999px rgba(254, 202, 202, 0.75) !important;
+        }
+        .shipment-pending-badge {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #fee2e2;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
         .missing-master-badge {
             display: inline-block;
             margin-left: 6px;
@@ -110,38 +139,175 @@
             background: #fde68a;
         }
 
-        /* Filter Card Styling */
+        /* Filter Card Styling — Modern & Serasi dengan Filter Kas Operasional */
         .sales-order-filter,
         .customer-return-filter {
             border: 1px solid #e2e8f0 !important;
             border-radius: 12px !important;
             background: #ffffff !important;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-            margin-bottom: 16px !important;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+            margin-bottom: 18px !important;
+            overflow: visible !important;
+        }
+        .so-filter-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 20px;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            border-radius: 12px 12px 0 0;
+        }
+        .so-filter-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin: 0;
+        }
+        .so-filter-title-ic {
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .so-filter-active-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 9px;
+            border-radius: 20px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .so-filter-reset-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            height: 34px !important;
+            min-height: 34px !important;
+            max-height: 34px !important;
+            padding: 0 13px !important;
+            border-radius: 8px !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #ffffff !important;
+            color: #475569 !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            line-height: 1 !important;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+        }
+        .so-filter-reset-btn:hover {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        .so-filter-reset-btn.has-active {
+            background: #eff6ff !important;
+            border-color: #bfdbfe !important;
+            color: #1d4ed8 !important;
+        }
+        .so-filter-reset-btn.has-active:hover {
+            background: #dbeafe !important;
+            border-color: #93c5fd !important;
+            color: #1e40af !important;
+        }
+        .sales-order-filter .card-body,
+        .customer-return-filter .card-body {
+            padding: 16px 20px 20px !important;
+        }
+        /* Adaptive grid: kolom selalu mengisi penuh 100% (termasuk tab Dijadwalkan saat Status disembunyikan) */
+        @media (min-width: 992px) {
+            .sales-order-filter .card-body > .row > [class*="col-"],
+            .customer-return-filter .card-body > .row > [class*="col-"] {
+                flex: 1 1 0%;
+                width: auto;
+                max-width: none;
+            }
+        }
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .sales-order-filter .card-body > .row > [class*="col-"],
+            .customer-return-filter .card-body > .row > [class*="col-"] {
+                flex: 1 1 calc(50% - 16px);
+                width: auto;
+                max-width: none;
+            }
         }
         .sales-order-filter .input-block label,
         .customer-return-filter .input-block label {
-            font-size: 12px;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 6px;
+            display: block !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            color: #475569 !important;
+            margin-bottom: 7px !important;
+            line-height: 1.3 !important;
+        }
+        .so-date-wrap,
+        .so-creator-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .so-creator-wrap > .select2-container,
+        .so-creator-wrap > .select2-container--open {
+            position: relative;
+            z-index: 1 !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .input-block > .select2-container--open {
+            z-index: 1050 !important;
+        }
+        .so-field-ic {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 13.5px;
+            pointer-events: none;
+            z-index: 10 !important;
+            transition: color 0.16s ease;
+        }
+        .so-date-wrap:focus-within .so-field-ic,
+        .so-creator-wrap:focus-within .so-field-ic,
+        .so-date-wrap.is-filter-active .so-field-ic,
+        .so-creator-wrap.is-filter-active .so-field-ic {
+            color: #2563eb;
+        }
+        .so-date-wrap .form-control {
+            padding-left: 36px !important;
+            cursor: pointer;
         }
         .sales-order-filter .form-control,
         .sales-order-filter .form-select,
         .customer-return-filter .form-control,
         .customer-return-filter .form-select {
-            height: 42px !important;
+            height: 40px !important;
+            min-height: 40px !important;
             border-radius: 8px !important;
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid #e2e8f0 !important;
             font-size: 13px !important;
+            font-weight: 500 !important;
             color: #1e293b !important;
             background-color: #ffffff !important;
+            box-shadow: none !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
         }
         .sales-order-filter .form-control:hover,
         .sales-order-filter .form-select:hover,
         .customer-return-filter .form-control:hover,
         .customer-return-filter .form-select:hover {
-            border-color: #94a3b8 !important;
+            border-color: #cbd5e1 !important;
         }
         .sales-order-filter .form-control:focus,
         .sales-order-filter .form-select:focus,
@@ -153,19 +319,201 @@
         }
 
         /* Custom Modern Dropdown untuk Filter Pengiriman & Pengembalian */
-        .sales-order-filter,
-        .customer-return-filter {
-            overflow: visible !important;
-        }
         .pg-filter-dd {
             position: relative;
             width: 100%;
         }
+        .sales-order-filter .input-block,
+        .customer-return-filter .input-block {
+            position: relative;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container {
+            width: 100% !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single {
+            height: 40px !important;
+            min-height: 40px !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 8px !important;
+            background-color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single:hover {
+            border-color: #cbd5e1 !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .so-creator-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 38px !important;
+            padding-left: 33px !important;
+            padding-right: 44px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #94a3b8 !important;
+            font-weight: 400 !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute !important;
+            right: 28px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            float: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 18px !important;
+            height: 18px !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: #94a3b8 !important;
+            font-size: 14px !important;
+            line-height: 1 !important;
+            background: transparent !important;
+            transition: background-color 0.14s ease, color 0.14s ease !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+            background-color: #fee2e2 !important;
+            color: #dc2626 !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 38px !important;
+            width: 26px !important;
+            right: 6px !important;
+            top: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            position: static !important;
+            display: inline-block !important;
+            width: 6px !important;
+            height: 6px !important;
+            margin: -2px 0 0 0 !important;
+            border: none !important;
+            border-right: 1.5px solid #64748b !important;
+            border-bottom: 1.5px solid #64748b !important;
+            transform: rotate(45deg) !important;
+            transition: transform 0.2s ease, border-color 0.2s ease !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+            transform: rotate(-135deg) !important;
+            border-color: #2563eb !important;
+            margin-top: 2px !important;
+        }
+        :is(.sales-order-filter, .customer-return-filter) .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .select2-dropdown.so-filter-dd,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+            padding: 6px !important;
+            margin-top: 5px !important;
+            background: #ffffff !important;
+            overflow: hidden !important;
+            z-index: 1050 !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-search--dropdown,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-search--dropdown {
+            padding: 2px 2px 6px !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-search--dropdown .select2-search__field,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-search--dropdown .select2-search__field {
+            height: 34px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            padding: 4px 11px !important;
+            font-size: 12.5px !important;
+            color: #1e293b !important;
+            background: #f8fafc !important;
+            outline: none !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-search--dropdown .select2-search__field:focus,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-search--dropdown .select2-search__field:focus {
+            background: #ffffff !important;
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__options,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__options {
+            max-height: 230px !important;
+            padding: 0 !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__options::-webkit-scrollbar,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__options::-webkit-scrollbar {
+            width: 6px;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__options::-webkit-scrollbar-track,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__options::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__options::-webkit-scrollbar-thumb,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__options::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__options::-webkit-scrollbar-thumb:hover,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__options::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__option,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__option {
+            padding: 8px 11px !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #334155 !important;
+            margin-bottom: 2px !important;
+            position: relative !important;
+            transition: background-color 0.12s ease, color 0.12s ease !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__option:last-child,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__option:last-child {
+            margin-bottom: 0 !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__option--highlighted[aria-selected],
+        .select2-dropdown.so-filter-dd .select2-results__option--highlighted,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__option--highlighted[aria-selected] {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__option[aria-selected="true"],
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__option[aria-selected="true"] {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: 600 !important;
+            padding-right: 28px !important;
+        }
+        .select2-dropdown.so-filter-dd .select2-results__option[aria-selected="true"]::after,
+        :is(.sales-order-filter, .customer-return-filter) .select2-dropdown .select2-results__option[aria-selected="true"]::after {
+            content: "✓";
+            position: absolute;
+            right: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+        .so-date-wrap.is-filter-active .form-control,
+        .pg-filter-dd.is-filter-active .pg-filter-dd-trigger,
+        .so-creator-wrap.is-filter-active .select2-container--default .select2-selection--single {
+            border-color: #93c5fd !important;
+            background-color: #f8fbff !important;
+        }
         .pg-filter-dd-trigger {
             width: 100%;
-            height: 42px;
-            padding: 0 12px 0 14px;
-            border: 1px solid #cbd5e1;
+            height: 40px;
+            padding: 0 12px 0 13px;
+            border: 1px solid #e2e8f0;
             border-radius: 8px;
             background: #ffffff;
             color: #1e293b;
@@ -216,14 +564,14 @@
             position: absolute;
             left: 0;
             right: 0;
-            top: calc(100% + 6px);
+            top: calc(100% + 5px);
             min-width: 190px;
             padding: 6px;
             border-radius: 12px;
             background: #ffffff;
             border: 1px solid #e2e8f0;
             box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
-            z-index: 60;
+            z-index: 1050;
             transform-origin: top center;
             animation: pgFilterDdPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -239,7 +587,8 @@
             border: 0;
             background: transparent;
             border-radius: 8px;
-            padding: 8px 10px;
+            padding: 8px 11px;
+            margin-bottom: 2px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -249,15 +598,18 @@
             color: #334155;
             cursor: pointer;
             text-align: left;
-            transition: background-color 0.14s ease, color 0.14s ease;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .pg-filter-dd-item:last-child {
+            margin-bottom: 0;
         }
         .pg-filter-dd-item:hover {
-            background: #f8fafc;
-            color: #0f172a;
-        }
-        .pg-filter-dd-item.is-selected {
             background: #eff6ff;
             color: #1d4ed8;
+        }
+        .pg-filter-dd-item.is-selected {
+            background: #f1f5f9;
+            color: #0f172a;
             font-weight: 600;
         }
         .pg-filter-dd-item-left {
@@ -280,15 +632,7 @@
             opacity: 1;
         }
 
-        .sales-order-filter .btn-clear-so-filter,
-        .customer-return-filter .btn-clear-cr-filter {
-            height: 42px !important;
-            min-height: 42px !important;
-            max-height: 42px !important;
-            padding: 0 12px !important;
-            line-height: 1 !important;
-            box-sizing: border-box !important;
-        }
+        /* Reset button styling handled by .so-filter-reset-btn in card header */
 
         #tableSalesOrder tbody td a.btn-action-icon,
         #tableSalesOrderScheduled tbody td a.btn-action-icon,
@@ -442,7 +786,7 @@
         }
 
         #tableCustomerReturn {
-            min-width: 1350px;
+            min-width: 1405px;
         }
 
         #tableSalesOrder th,
@@ -493,13 +837,9 @@
 
         #tableCustomerReturn td:last-child,
         #tableCustomerReturn th:last-child {
-            white-space: normal !important;
-            width: 130px !important;
+            white-space: nowrap !important;
+            width: 145px !important;
             text-align: center;
-        }
-
-        #tableCustomerReturn td:last-child {
-            padding: 8px !important;
         }
 
         #tableSalesOrder td:last-child,
@@ -846,10 +1186,10 @@
                                 <table class="table table-center table-hover" id="tableCustomerReturn">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th>Nomor</th>
+                                            <th class="text-center">Nomor</th>
                                             <th>Tanggal</th>
                                             <th class="text-center">Tipe</th>
-                                            <th>No. Ref</th>
+                                            <th class="text-center">No. Ref</th>
                                             <th>Armada</th>
                                             <th class="text-center">Status</th>
                                             <th>Dibuat Oleh</th>
@@ -1009,6 +1349,51 @@
             $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
                 syncHeaderButtons($(e.target).attr('id'));
             });
+
+            function updateSoFilterIndicators() {
+                var dateVal = String($('#so_filter_date').val() || '').trim();
+                var statusVisible = $('#so_filter_status').closest('.col-xl-3, .col-lg-3, .col-md-6').is(':visible');
+                var statusVal = statusVisible ? String($('#so_filter_status').val() || '').trim() : '';
+                var sourceVal = String($('#so_filter_source').val() || '').trim();
+                var creatorVal = String($('#so_filter_creator').val() || '').trim();
+
+                $('#so_filter_date').closest('.so-date-wrap').toggleClass('is-filter-active', dateVal !== '');
+                $('.pg-filter-dd[data-target="#so_filter_status"]').toggleClass('is-filter-active', statusVal !== '');
+                $('.pg-filter-dd[data-target="#so_filter_source"]').toggleClass('is-filter-active', sourceVal !== '');
+                $('#so_filter_creator').closest('.so-creator-wrap').toggleClass('is-filter-active', creatorVal !== '');
+
+                var count = (dateVal ? 1 : 0) + (statusVal ? 1 : 0) + (sourceVal ? 1 : 0) + (creatorVal ? 1 : 0);
+                $('#soFilterActiveBadge').text(count + ' aktif').toggleClass('d-none', count === 0);
+                $('.btn-clear-so-filter').toggleClass('has-active', count > 0);
+            }
+
+            function updateCrFilterIndicators() {
+                var dateVal = String($('#cr_filter_date').val() || '').trim();
+                var statusVal = String($('#cr_filter_status').val() || '').trim();
+                var typeVal = String($('#cr_filter_type').val() || '').trim();
+                var creatorVal = String($('#cr_filter_creator').val() || '').trim();
+
+                $('#cr_filter_date').closest('.so-date-wrap').toggleClass('is-filter-active', dateVal !== '');
+                $('.pg-filter-dd[data-target="#cr_filter_status"]').toggleClass('is-filter-active', statusVal !== '');
+                $('.pg-filter-dd[data-target="#cr_filter_type"]').toggleClass('is-filter-active', typeVal !== '');
+                $('#cr_filter_creator').closest('.so-creator-wrap').toggleClass('is-filter-active', creatorVal !== '');
+
+                var count = (dateVal ? 1 : 0) + (statusVal ? 1 : 0) + (typeVal ? 1 : 0) + (creatorVal ? 1 : 0);
+                $('#crFilterActiveBadge').text(count + ' aktif').toggleClass('d-none', count === 0);
+                $('.btn-clear-cr-filter').toggleClass('has-active', count > 0);
+            }
+
+            $('#so_filter_date').on('apply.daterangepicker cancel.daterangepicker change', updateSoFilterIndicators);
+            $('#so_filter_status, #so_filter_source, #so_filter_creator').on('change', updateSoFilterIndicators);
+            $(document).on('click', '.btn-clear-so-filter', function () { setTimeout(updateSoFilterIndicators, 0); });
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function () { setTimeout(updateSoFilterIndicators, 0); });
+
+            $('#cr_filter_date').on('apply.daterangepicker cancel.daterangepicker change', updateCrFilterIndicators);
+            $('#cr_filter_status, #cr_filter_type, #cr_filter_creator').on('change', updateCrFilterIndicators);
+            $(document).on('click', '.btn-clear-cr-filter', function () { setTimeout(updateCrFilterIndicators, 0); });
+
+            updateSoFilterIndicators();
+            updateCrFilterIndicators();
         });
     </script>
 @if ($shipping)

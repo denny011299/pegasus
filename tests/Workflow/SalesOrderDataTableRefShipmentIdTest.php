@@ -151,6 +151,31 @@ class SalesOrderDataTableRefShipmentIdTest extends TestCase
         $this->assertNotContains($pmoSoId, $ids);
     }
 
+    public function test_creator_filter_matches_the_displayed_creator_in_both_tabs(): void
+    {
+        $staff = \App\Models\Staff::firstOrFail();
+        $local = $this->createFixtureSo(null);
+        $other = $this->createFixtureSo(null);
+        $pmo = $this->createFixtureSo('SHP-DT-'.uniqid());
+        SalesOrder::whereIn('so_id', [$local, $pmo])->update(['created_by' => $staff->staff_id]);
+        SalesOrder::where('so_id', $other)->update(['created_by' => null]);
+        $model = new SalesOrder();
+        $this->assertArrayHasKey($staff->staff_id, $model->shipmentCreators(self::MAIN_WAREHOUSE_ID));
+        foreach (['', '4'] as $status) {
+            $params = [
+                'active_warehouse_id' => self::MAIN_WAREHOUSE_ID, 'status' => $status,
+                'order' => [['column' => 7, 'dir' => 'desc']], 'length' => 100,
+            ];
+            $result = $model->getSalesOrderDataTable($params + ['created_by' => $staff->staff_id]);
+            $ids = collect($result['data'])->pluck('so_id');
+            $this->assertContains($local, $ids);
+            $this->assertNotContains($other, $ids);
+            $this->assertNotContains($pmo, $ids);
+            $result = $model->getSalesOrderDataTable($params + ['created_by' => 'pmo']);
+            $this->assertContains($pmo, collect($result['data'])->pluck('so_id'));
+        }
+    }
+
     public function test_source_filter_empty_returns_both(): void
     {
         $pmoSoId = $this->createFixtureSo('SHP-DT-'.uniqid());

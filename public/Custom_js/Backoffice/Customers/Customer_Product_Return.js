@@ -115,7 +115,7 @@
     function actionButtons(row) {
         var html = '<div class="d-flex justify-content-center align-items-center gap-2">';
         var status = parseInt(row.status, 10);
-        var pending = status === 1;
+        var pending = status === 1 && !row.shipment_pending;
         var canView = can("view_detail");
         var canConfirm = pending && row.can_confirm_qc && can("others");
         var canEdit = pending && can("edit");
@@ -552,7 +552,8 @@
                     $("#cpr-btn-upload-proof").addClass("d-none");
                     $("#cpr-line-form,#cpr-save").addClass("d-none");
                     if (mode === "confirm" && parseInt(record.status, 10) === 1 && can("others")) {
-                        $("#cpr-accept,#cpr-decline").removeClass("d-none");
+                        $("#cpr-accept").removeClass("d-none");
+                        $("#cpr-decline").toggleClass("d-none", !!record.from_pmo);
                         setCprModalMode("confirm");
                         $("#customer-product-return-modal .modal-title").text(
                             "Konfirmasi Pengembalian Produk " + record.return_number,

@@ -12,8 +12,10 @@ use App\Models\StockTransfer;
 use App\Models\StockTransferDetail;
 use App\Models\SuppliesStock;
 use App\Support\CustomerReturnApproval;
+use App\Support\CreatorFilterOptions;
 use App\Support\CustomerReturnCreation;
 use App\Support\ProductUnitStock;
+use App\Support\ReturnShipmentGate;
 use App\Support\RoleAccess;
 use App\Support\CustomerReturnAccess;
 use App\Support\SalesOrderStock;
@@ -53,6 +55,7 @@ class CustomerReturnController extends Controller
             'date_to' => trim((string) $request->input('date_to', '')),
             'status' => trim((string) $request->input('status', '')),
             'return_type' => trim((string) $request->input('return_type', '')),
+            'created_by' => trim((string) $request->input('created_by', '')),
         ];
 
         $rows = $this->applyListFilters($this->buildUnifiedRows($search), $filters);
@@ -86,6 +89,7 @@ class CustomerReturnController extends Controller
         $user = Session::get('user');
         $mainWh = SalesOrderStock::mainWarehouseId();
         $activeWh = $this->activeWarehouseId();
+        $shipments = ReturnShipmentGate::lookup(array_column($page, 'ref_shipment_id'));
         foreach ($page as &$row) {
             $state = (object) [
                 'status' => (int) ($row['status'] ?? 0),
@@ -95,6 +99,10 @@ class CustomerReturnController extends Controller
             ];
             $actor = CustomerReturnApproval::resolveActorRole($user, $mainWh, $state);
             if ($actor === 'ops' && ! CustomerReturnApproval::isAtWarehouseForApproval($user, $mainWh, $activeWh)) {
+                $actor = null;
+            }
+            $row = array_merge($row, ReturnShipmentGate::flags($row['ref_shipment_id'] ?? null, $state->status, $shipments));
+            if ($row['shipment_pending']) {
                 $actor = null;
             }
             $row['qc_approved'] = CustomerReturnApproval::isQcApproved($state);
@@ -134,10 +142,11 @@ class CustomerReturnController extends Controller
         }
 
         $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) ($bundle['status'] ?? 0));
+        $shipmentFlags = ReturnShipmentGate::flags($bundle['header']['ref_shipment_id'] ?? null, (int) ($bundle['header']['status'] ?? 0));
         if ($intent === 'edit') {
-            abort_if(CustomerReturnApproval::isLocked($approval), 403);
+            abort_if(CustomerReturnApproval::isLocked($approval) || $shipmentFlags['shipment_pending'], 403);
         }
-        $actor = $this->returnActorRole($approval);
+        $actor = $shipmentFlags['shipment_pending'] ? null : $this->returnActorRole($approval);
         if ($intent === 'confirm') {
             abort_unless((int) ($bundle['header']['status'] ?? 0) === 1, 403);
             abort_if($actor === null, 403);
@@ -159,6 +168,7 @@ class CustomerReturnController extends Controller
         $header['can_approve_ops'] = $actor === 'ops';
         $header['can_confirm_qc'] = $actor !== null;
         $header['reject_reason'] = $bundle['supply']->reject_reason ?? $bundle['product']->reject_reason ?? null;
+        $header = array_merge($header, $shipmentFlags);
 
         return response()->json($header);
     }
@@ -234,6 +244,7 @@ class CustomerReturnController extends Controller
                 if (CustomerReturnApproval::isQcApproved($approval)) {
                     throw ValidationException::withMessages(['status' => 'Pengembalian sudah di-ACC QC dan tidak dapat diubah.']);
                 }
+                ReturnShipmentGate::assertProcessable($bundle['header']['ref_shipment_id'] ?? null);
 
                 $this->validateSupplyDetails($supplyDetails);
                 $this->validateProductDetails($productDetails);
@@ -267,10 +278,11 @@ class CustomerReturnController extends Controller
                             'ref_number' => $data['ref_number'] ?: null,
                             // GitHub #216: sisi baru ikut membawa No. Pembayaran PMO dokumennya.
                             'ref_payment_number' => $bundle['header']['ref_payment_number'] ?? null,
+                            'ref_shipment_id' => $bundle['header']['ref_shipment_id'] ?? null,
                             'notes' => $data['notes'] ?: null,
                             'proof_path' => $proofPath,
                             'status' => 1,
-                            'created_by' => $this->userId(),
+                            'created_by' => $bundle['header']['from_pmo'] ? null : $this->userId(),
                             'qc_staff_id' => $data['qc_staff_id'],
                         ]);
                         $this->replaceSupplyDetails($supply->return_id, $supplyDetails);
@@ -308,10 +320,11 @@ class CustomerReturnController extends Controller
                             'ref_number' => $data['ref_number'] ?: null,
                             // GitHub #216: sisi baru ikut membawa No. Pembayaran PMO dokumennya.
                             'ref_payment_number' => $bundle['header']['ref_payment_number'] ?? null,
+                            'ref_shipment_id' => $bundle['header']['ref_shipment_id'] ?? null,
                             'notes' => $data['notes'] ?: null,
                             'proof_path' => $proofPath,
                             'status' => 1,
-                            'created_by' => $this->userId(),
+                            'created_by' => $bundle['header']['from_pmo'] ? null : $this->userId(),
                             'qc_staff_id' => $data['qc_staff_id'],
                         ]);
                         $this->replaceProductDetails($product->return_id, $productDetails);
@@ -366,6 +379,7 @@ class CustomerReturnController extends Controller
             if (CustomerReturnApproval::isQcApproved($approval)) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah di-ACC QC dan tidak dapat dihapus.']);
             }
+            ReturnShipmentGate::assertProcessable($bundle['header']['ref_shipment_id'] ?? null);
             if ($bundle['supply']) {
                 $bundle['supply']->status = 0;
                 $bundle['supply']->save();
@@ -421,6 +435,7 @@ class CustomerReturnController extends Controller
             if ((int) $bundle['status'] !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses dan tidak dapat di-ACC ulang.']);
             }
+            ReturnShipmentGate::assertProcessable($bundle['header']['ref_shipment_id'] ?? null);
 
             $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
             $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $type, $approval);
@@ -515,6 +530,7 @@ class CustomerReturnController extends Controller
             if ((int) $bundle['status'] !== 1) {
                 throw ValidationException::withMessages(['status' => 'Pengembalian sudah diproses.']);
             }
+            ReturnShipmentGate::assertDeclinable($bundle['supply'], $bundle['product']);
             $approval = CustomerReturnApproval::stateFromSides($bundle['supply'], $bundle['product'], (int) $bundle['status']);
             $resolved = CustomerReturnApproval::resolveRequest(Session::get('user'), $type, $approval);
             if ($resolved['error']) {
@@ -878,11 +894,43 @@ class CustomerReturnController extends Controller
         return count($this->buildUnifiedRows($search));
     }
 
+    public function creatorFilterOptions(Request $request): JsonResponse
+    {
+        $this->authorizeAbility('view');
+        $warehouseId = $this->activeWarehouseId();
+
+        return CreatorFilterOptions::response('return', $warehouseId, $request->input('q'), fn () => $this->creatorOptions($warehouseId));
+    }
+
+    /**
+     * Staf pembuat Pengembalian non-PMO di gudang aktif (DISTINCT, tanpa membangun list penuh).
+     *
+     * @return array<int, string> staff_id => staff_name
+     */
+    public function creatorOptions(int $warehouseId): array
+    {
+        $ids = [];
+        foreach (['customer_supply_returns' => 'csr', 'customer_product_returns' => 'cpr'] as $table => $alias) {
+            $query = DB::table("{$table} as {$alias}")
+                ->where("{$alias}.status", '>', 0)
+                ->whereNull("{$alias}.ref_shipment_id")
+                ->whereNotNull("{$alias}.created_by")
+                ->distinct();
+            $this->applyWarehouseScope($query, $alias, $warehouseId);
+            array_push($ids, ...$query->pluck("{$alias}.created_by")->all());
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        return Staff::whereIn('staff_id', array_unique($ids))->orderBy('staff_name')->pluck('staff_name', 'staff_id')->all();
+    }
+
     /**
      * Filter list setelah unify (tipe campuran dihitung di merge).
      *
      * @param  array<int, array<string, mixed>>  $rows
-     * @param  array{date_from: string, date_to: string, status: string, return_type: string}  $filters
+     * @param  array{date_from: string, date_to: string, status: string, return_type: string, created_by?: string}  $filters
      * @return array<int, array<string, mixed>>
      */
     private function applyListFilters(array $rows, array $filters): array
@@ -891,11 +939,21 @@ class CustomerReturnController extends Controller
         $dateTo = $filters['date_to'] ?? '';
         $status = $filters['status'] ?? '';
         $type = $filters['return_type'] ?? '';
-        if ($dateFrom === '' && $dateTo === '' && $status === '' && $type === '') {
+        $creator = $filters['created_by'] ?? '';
+        if ($dateFrom === '' && $dateTo === '' && $status === '' && $type === '' && $creator === '') {
             return $rows;
         }
 
-        return array_values(array_filter($rows, function ($row) use ($dateFrom, $dateTo, $status, $type) {
+        return array_values(array_filter($rows, function ($row) use ($dateFrom, $dateTo, $status, $type, $creator) {
+            // Sama dengan renderCreatedBySync: dokumen ber-ref_shipment_id tampil sebagai "Sinkronisasi PMO".
+            $isPmo = trim((string) ($row['ref_shipment_id'] ?? '')) !== '';
+            if ($creator === 'pmo' && ! $isPmo) {
+                return false;
+            }
+            if ($creator !== '' && $creator !== 'pmo'
+                && ($isPmo || ! ctype_digit($creator) || (int) ($row['created_by'] ?? 0) !== (int) $creator)) {
+                return false;
+            }
             $date = substr((string) ($row['return_date'] ?? ''), 0, 10);
             if ($dateFrom !== '' && ($date === '' || $date < $dateFrom)) {
                 return false;
@@ -1133,6 +1191,7 @@ class CustomerReturnController extends Controller
                 'csr.ref_payment_number',
                 'csr.status',
                 'csr.notes',
+                'csr.created_by',
                 'c.customer_notes as customer_name',
                 'creator.staff_name as created_by_name',
                 'approver.staff_name as acc_by_name',
@@ -1168,6 +1227,7 @@ class CustomerReturnController extends Controller
                 'cpr.ref_payment_number',
                 'cpr.status',
                 'cpr.notes',
+                'cpr.created_by',
                 'c.customer_notes as customer_name',
                 'creator.staff_name as created_by_name',
                 'approver.staff_name as acc_by_name',
@@ -1231,6 +1291,7 @@ class CustomerReturnController extends Controller
             'ref_payment_number' => $row->ref_payment_number,
             'customer_name' => $row->customer_name,
             'status' => (int) $row->status,
+            'created_by' => (int) ($row->created_by ?? 0) ?: null,
             'created_by_name' => $row->created_by_name,
             'acc_by_name' => $row->acc_by_name,
             'qc_approved_by' => (int) ($row->qc_approved_by ?? 0),
@@ -1284,6 +1345,7 @@ class CustomerReturnController extends Controller
             $target['customer_name'] = $row->customer_name;
         }
         if ($row->created_by_name) {
+            $target['created_by'] = (int) ($row->created_by ?? 0) ?: null;
             $target['created_by_name'] = $row->created_by_name;
         }
         if ($row->acc_by_name) {
@@ -1482,6 +1544,7 @@ class CustomerReturnController extends Controller
             'supply_details' => $supplyDetails,
             'product_details' => $productDetails,
             'header' => [
+                'from_pmo' => ReturnShipmentGate::fromPmo($supply, $product),
                 'customer_id' => (int) $customerId,
                 'customer_name' => $customerName,
                 'customer_code' => $customer?->customer_code,

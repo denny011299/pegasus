@@ -26,7 +26,7 @@ var soFilterClearing = false;
 // #cr_filter_type utk tab Pengembalian) karena sama-sama pakai class .form-select tapi BUKAN
 // bagian modal.
 var SO_MODAL_FORM_SELECT_KEEP =
-    "#so_payment, #retail_warehouse_id, #so_filter_status, #so_filter_source, #cr_filter_status, #cr_filter_type";
+    "#so_payment, #retail_warehouse_id, #so_filter_status, #so_filter_source, #so_filter_creator, #cr_filter_status, #cr_filter_type, #cr_filter_creator";
 
 function soHasAccess(moduleName, action) {
     return (
@@ -496,6 +496,7 @@ function openSalesOrderDetailModal(data, intent) {
         var approveType = soCanApproveQc ? "qc" : "ops";
         var approveLabel = soCanApproveQc ? "Staf QC & Gudang" : "Kepala Operasional";
         showSoQcOpsButtons();
+        if (data.ref_shipment_id != null) $(".btn-so-qcops-decline").removeClass("d-inline-flex").addClass("d-none");
         $("#add_sales_order .modal-title").html("Konfirmasi Pengiriman (" + approveLabel + ")");
         $(".btn-so-qcops-accept, .btn-so-qcops-decline")
             .attr("so_id", data.so_id)
@@ -504,6 +505,7 @@ function openSalesOrderDetailModal(data, intent) {
     } else if (confirmMode) {
         hideSoQcOpsButtons();
         showSoAccButtons();
+        if (data.ref_shipment_id != null) $(".btn_decline").removeClass("d-inline-flex").addClass("d-none");
         $("#add_sales_order .modal-title").html("Konfirmasi Pengiriman");
         $(".btn_acc").attr("so_id", data.so_id);
         $(".btn_acc").data("items", data.items);
@@ -1716,6 +1718,7 @@ function salesOrderAjax(data, callback, opts) {
             date_to: soFilterState.date_to || "",
             status: opts && opts.status !== undefined ? opts.status : $("#so_filter_status").val() || "",
             source: $("#so_filter_source").val() || "",
+            created_by: $("#so_filter_creator").val() || "",
             shortage_history: isShortage ? "1" : "",
         }),
         beforeSend: function () {
@@ -2370,6 +2373,8 @@ function refreshSalesOrderResetPage() {
 function initSalesOrderFilters() {
     if (!$("#so_filter_date").length) return;
 
+    if (typeof initCreatorFilterSelect2 === "function") initCreatorFilterSelect2($("#so_filter_creator"));
+
     var $date = $("#so_filter_date");
     if (typeof $date.daterangepicker === "function" && typeof moment === "function") {
         $date.daterangepicker(
@@ -2480,7 +2485,7 @@ function initSalesOrderFilters() {
         if (soFilterClearing) return;
         refreshSalesOrderResetPage();
     });
-    $(document).on("change", "#so_filter_source", function () {
+    $(document).on("change", "#so_filter_source, #so_filter_creator", function () {
         if (soFilterClearing) return;
         refreshSalesOrderResetPage();
     });
@@ -2491,6 +2496,7 @@ function initSalesOrderFilters() {
         soFilterState.date_to = "";
         $("#so_filter_status").val("");
         $("#so_filter_source").val("");
+        $("#so_filter_creator").val("").trigger("change.select2");
         $("#so_filter_date").val("");
         $(".sales-order-filter .pg-filter-dd").each(function () {
             syncSoCustomFilterDd($(this), "");

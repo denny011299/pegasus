@@ -158,6 +158,21 @@ class SalesOrder extends Model
         return $result;
     }
 
+    public function shipmentCreators(int $warehouseId): array
+    {
+        if ($warehouseId <= 0 || ! Schema::hasColumn($this->getTable(), 'created_by')) {
+            return [];
+        }
+
+        $orders = self::query()->select('sales_orders.created_by')
+            ->where('sales_orders.status', '>=', 1)
+            ->whereNull('sales_orders.ref_shipment_id')
+            ->whereNotNull('sales_orders.created_by');
+        $this->applyActiveWarehouseFilter($orders, $warehouseId, Schema::hasColumn($this->getTable(), 'retail_warehouse_id'));
+
+        return Staff::whereIn('staff_id', $orders)->orderBy('staff_name')->pluck('staff_name', 'staff_id')->all();
+    }
+
     /**
      * Server-side DataTables untuk list Pengiriman.
      */
@@ -267,6 +282,19 @@ class SalesOrder extends Model
                 ->whereNotNull('sales_orders.qc_approved_by')
                 ->whereNull('sales_orders.ops_approved_by');
         }
+        // Sama dengan renderCreatedBySync: baris PMO tidak ditampilkan sebagai staf lokal.
+        $creatorFilter = trim((string) ($data['created_by'] ?? ''));
+        if ($creatorFilter === 'pmo') {
+            $base->whereNotNull('sales_orders.ref_shipment_id');
+        } elseif ($creatorFilter !== '') {
+            if ($hasCreatedBy && ctype_digit($creatorFilter) && (int) $creatorFilter > 0) {
+                $base->whereNull('sales_orders.ref_shipment_id')
+                    ->where('sales_orders.created_by', (int) $creatorFilter);
+            } else {
+                $base->whereRaw('1 = 0');
+            }
+        }
+
         if ($sourceFilter === 'pmo') {
             $base->whereNotNull('sales_orders.ref_shipment_id');
         } elseif ($sourceFilter === 'internal') {
@@ -289,7 +317,7 @@ class SalesOrder extends Model
             });
         }
 
-        $hasListFilter = $search !== '' || $dateFrom !== '' || $dateTo !== '' || $statusFilter !== '' || $sourceFilter !== '';
+        $hasListFilter = $search !== '' || $dateFrom !== '' || $dateTo !== '' || $statusFilter !== '' || $sourceFilter !== '' || $creatorFilter !== '';
         $recordsFiltered = $hasListFilter
             ? (clone $base)->distinct()->count('sales_orders.so_id')
             : $recordsTotal;

@@ -36,6 +36,18 @@ class CustomerController extends Controller
         return view('Backoffice.Customers.Sales_Order');
     }
 
+    public function shipmentCreatorOptions(Request $request)
+    {
+        $warehouseId = (int) Session::get('active_warehouse_id');
+
+        return \App\Support\CreatorFilterOptions::response(
+            'shipment',
+            $warehouseId,
+            $request->input('q'),
+            fn () => (new SalesOrder())->shipmentCreators($warehouseId)
+        );
+    }
+
     public function SalesOrderDetail($id)
     {
         $param["data"] = (new SalesOrder())->getSalesOrder(["so_id" => $id, "with_items" => true])[0];
@@ -1250,6 +1262,9 @@ class CustomerController extends Controller
                 $locked = SalesOrder::where('so_id', $soId)->where('status', 1)->lockForUpdate()->first();
                 if (! $locked) {
                     throw new \RuntimeException('Pengiriman sudah diproses');
+                }
+                if ($locked->ref_shipment_id !== null) {
+                    throw new \RuntimeException('Pengiriman dari PMO hanya bisa di-ACC.');
                 }
                 if (ShipmentApproval::isRejected($locked)) {
                     throw new \RuntimeException('Pengiriman sudah ditolak sebelumnya');

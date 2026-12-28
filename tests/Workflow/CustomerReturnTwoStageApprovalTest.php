@@ -100,6 +100,28 @@ class CustomerReturnTwoStageApprovalTest extends TestCase
         $this->assertSame($before + 3, $this->stockOf($fx['supplies']->supplies_id, $fx['unit']->unit_id, $warehouseId));
     }
 
+    public function test_pmo_payment_return_allows_approval_only_on_both_routes(): void
+    {
+        $warehouseId = $this->mainWarehouseId();
+        $this->actingAsSuperAdminStaff();
+        Warehouse::whereKey($warehouseId)->update(['sidebar_menus' => null]);
+        $this->withActiveWarehouse($warehouseId);
+        $record = $this->makePendingReturn($warehouseId)['record'];
+        $record->idempotency_key = hash('sha256', uniqid());
+        $record->save();
+        $url = '/customerReturns/S:'.$record->return_id;
+        $this->getJson($url)->assertOk()->assertJson(['from_pmo' => true]);
+        foreach (['qc', 'ops'] as $stage) {
+            foreach ([$url, '/customerSupplyReturns/'.$record->return_id] as $path) {
+                $this->postJson($path.'/decline', ['type' => $stage, 'reason' => 'Test'])
+                    ->assertStatus(422)->assertJsonValidationErrors('status');
+                $this->assertSame(1, (int) $record->refresh()->status);
+            }
+            $this->postJson($url.'/accept', ['type' => $stage])->assertOk();
+        }
+        $this->assertSame(2, (int) $record->refresh()->status);
+    }
+
     public function test_ops_cannot_skip_qc_and_decline_requires_reason(): void
     {
         $warehouseId = $this->mainWarehouseId();
